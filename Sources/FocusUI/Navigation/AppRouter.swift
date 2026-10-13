@@ -1,0 +1,22 @@
+import Foundation
+import Observation
+
+/// Every destination of the app. New flows (readiness, drills, focus session, results)
+/// are added here in later phases.
+public enum AppRoute: Hashable, Sendable {
+    case history
+    case sessionDetail(UUID)
+    case about
+}
+
+/// Single navigation stack, so flows can be pushed/reset programmatically.
+@MainActor
+@Observable
+public final class AppRouter {
+    public var path: [AppRoute] = []
+
+    public init() {}
+
+    public func show(_ route: AppRoute) { path.append(route) }
+    public func popToRoot() { path.removeAll() }
+}

@@ -1,0 +1,39 @@
+import Foundation
+import Testing
+@testable import FocusCore
+
+@Suite struct StimulusPlannerTests {
+    let params = DrillCatalog.continuousShapes.stimulus!
+
+    @Test func sameSeedReproducesExactSequence() {
+        #expect(StimulusPlanner.plan(params, seed: 42) == StimulusPlanner.plan(params, seed: 42))
+        #expect(StimulusPlanner.plan(params, seed: 42) != StimulusPlanner.plan(params, seed: 43))
+    }
+
+    @Test func everyBlockHasExactTargetShare() {
+        let plan = StimulusPlanner.plan(params, seed: 7)
+        #expect(plan.count == params.totalTrials)
+        for block in 0..<params.blockCount {
+            let inBlock = plan.filter { $0.block == block }
+            #expect(inBlock.count == params.trialsPerBlock)
+            #expect(inBlock.filter { $0.targetClass == .target }.count == 48)
+        }
+    }
+
+    @Test func stimulusMatchesTargetClass() {
+        for trial in StimulusPlanner.plan(params, seed: 1) {
+            #expect(trial.stimulus == (trial.targetClass == .target ? .circle : .triangle))
+        }
+    }
+
+    @Test func foreperiodsAreJitteredWithinBounds() {
+        let fps = StimulusPlanner.plan(params, seed: 3).map(\.foreperiodMs)
+        #expect(fps.allSatisfy { (params.minForeperiodMs...params.maxForeperiodMs).contains($0) })
+        #expect(Set(fps).count > 50, "foreperiods should vary to prevent rhythmic anticipation")
+    }
+
+    @Test func simpleReactionHasOnlyTargets() {
+        let plan = StimulusPlanner.plan(DrillCatalog.stableResponse.stimulus!, seed: 9)
+        #expect(plan.allSatisfy { $0.targetClass == .target && $0.stimulus == .dot })
+    }
+}

@@ -1,0 +1,90 @@
+import Foundation
+import Testing
+@testable import FocusCore
+
+@Suite struct SessionEngineTests {
+    func engine(_ drill: DrillDefinition = DrillCatalog.continuousShapes, seed: UInt64 = 11) throws -> SessionEngine {
+        try SessionEngine(drill: drill, sessionId: UUID(), userId: UUID(), seed: seed)
+    }
+
+    /// Starts a trial at `t`, shows the stimulus exactly on plan + `lag`, returns onset.
+    func show(_ e: inout SessionEngine, at t: Double, lag: Double = 0) -> Double {
+        let trial = e.startNextTrial(at: t)!
+        let onset = trial.plannedOnsetMs + lag
+        e.recordStimulusOnset(actualMs: onset)
+        return onset
+    }
+
+    @Test func fixationDrillIsRejected() {
+        #expect(throws: SessionEngineError.drillHasNoStimulusParameters("central-fixation")) {
+            try SessionEngine(drill: DrillCatalog.centralFixation, sessionId: UUID(), userId: UUID(), seed: 1)
+        }
+    }
+
+    @Test func classifiesHitOmissionCommissionAndCorrectRejection() throws {
+        var e = try engine()
+        var t = 0.0
+        var seen: Set<TrialOutcome> = []
+        while !e.isFinished, seen.count < 4 {
+            let onset = show(&e, at: t)
+            // Respond on every other trial regardless of class, so all four outcomes occur.
+            if e.records.count % 2 == 0 {
+                _ = e.recordResponse(at: onset + 400)
+            }
+            let r = e.closeActiveTrial(at: e.windowEndMs!)!
+            seen.insert(r.outcome)
+            switch r.outcome {
+            case .hit: #expect(r.reactionTimeMs == 400 && r.correct && !r.isLapse)
+            case .omission: #expect(r.omission && r.isLapse && r.reactionTimeMs == nil)
+            case .commission: #expect(r.commission && !r.correct && r.reactionTimeMs == 400)
+            case .correctRejection: #expect(r.correct)
+            case .invalid: Issue.record("unexpected invalid trial")
+            }
+            t = e.windowEndMs ?? (onset + 900)
+        }
+        #expect(seen == [.hit, .omission, .commission, .correctRejection])
+    }
+
+    @Test func prematureExtraAndLateResponses() throws {
+        var e = try engine(DrillCatalog.continuousShapes)
+        let trial = e.startNextTrial(at: 0)!
+        #expect(e.recordResponse(at: trial.plannedOnsetMs - 50) == .premature)  // before onset
+        e.recordStimulusOnset(actualMs: trial.plannedOnsetMs)
+        #expect(e.recordResponse(at: trial.plannedOnsetMs + 60) == .premature)  // < 100 ms anticipation
+        #expect(e.recordResponse(at: trial.plannedOnsetMs + 320) == .accepted(reactionTimeMs: 320, endsTrial: false))
+        #expect(e.recordResponse(at: trial.plannedOnsetMs + 500) == .extra)
+        #expect(e.recordResponse(at: trial.plannedOnsetMs + 950) == .late)
+        let r = e.closeActiveTrial(at: trial.plannedOnsetMs + 900)!
+        #expect(r.prematureResponses == 2)
+        #expect(r.extraResponses == 2)
+        #expect(r.allResponseTimestampsMs.count == 5)
+        #expect(r.reactionTimeMs == 320)
+    }
+
+    @Test func simpleReactionResponseEndsTrialAndSlowHitIsLapse() throws {
+        var e = try engine(DrillCatalog.stableResponse)
+        let onset = show(&e, at: 0)
+        #expect(e.recordResponse(at: onset + 620) == .accepted(reactionTimeMs: 620, endsTrial: true))
+        let r = e.closeActiveTrial(at: onset + 620)!
+        #expect(r.outcome == .hit && r.isLapse)
+    }
+
+    @Test func interruptionInvalidatesActiveTrialAndBlocksNewTrials() throws {
+        var e = try engine()
+        _ = show(&e, at: 0)
+        e.beginInterruption(at: 300, reason: .appBackgrounded)
+        #expect(e.records.last?.outcome == .invalid)
+        #expect(e.startNextTrial(at: 400) == nil)
+        e.endInterruption(at: 5_000)
+        #expect(e.startNextTrial(at: 5_000) != nil)
+        #expect(e.interruptions == [Interruption(startMs: 300, endMs: 5_000, reason: .appBackgrounded)])
+    }
+
+    @Test func storesPlannedAndActualOnset() throws {
+        var e = try engine()
+        let onset = show(&e, at: 1_000, lag: 12)
+        let r = e.closeActiveTrial(at: onset + 900)!
+        #expect(r.actualStimulusOnsetMs! - r.plannedStimulusOnsetMs == 12)
+        #expect(r.onsetErrorMs == 12)
+    }
+}

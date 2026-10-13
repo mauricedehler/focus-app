@@ -1,0 +1,175 @@
+import Foundation
+
+public enum SessionEngineError: Error, Equatable {
+    case drillHasNoStimulusParameters(String)
+}
+
+/// What happened to a response the UI reported.
+public enum ResponseDisposition: Equatable, Sendable {
+    /// Before onset or faster than the anticipation threshold.
+    case premature
+    /// First valid response of the trial. `endsTrial` is true for simple-reaction drills.
+    case accepted(reactionTimeMs: Double, endsTrial: Bool)
+    /// Further response after the accepted one.
+    case extra
+    /// After the response window closed.
+    case late
+    case noActiveTrial
+}
+
+/// Clock-agnostic trial state machine for trial-based drills.
+///
+/// The UI owns the clock and passes monotonic timestamps in ms since session start:
+/// 1. `startNextTrial(at:)` → schedule the stimulus at `plannedOnsetMs`
+/// 2. `recordStimulusOnset(actualMs:)` with the time the frame was actually presented
+/// 3. `recordResponse(at:)` for every touch (use the event's own timestamp, not "now")
+/// 4. `closeActiveTrial(at:)` once `windowEndMs` passed or the response ended the trial
+public struct SessionEngine: Sendable {
+    public struct ActiveTrial: Sendable, Equatable {
+        public let planned: PlannedTrial
+        public let trialStartMs: Double
+        public let plannedOnsetMs: Double
+        public fileprivate(set) var actualOnsetMs: Double?
+        public fileprivate(set) var responses: [Double] = []
+        public fileprivate(set) var acceptedResponseMs: Double?
+        public fileprivate(set) var prematureCount = 0
+        public fileprivate(set) var extraCount = 0
+        public fileprivate(set) var invalidated = false
+    }
+
+    public let drill: DrillDefinition
+    public let params: StimulusParameters
+    public let sessionId: UUID
+    public let userId: UUID
+    public let seed: UInt64
+    public let plan: [PlannedTrial]
+
+    public private(set) var records: [TrialRecord] = []
+    public private(set) var activeTrial: ActiveTrial?
+    public private(set) var interruptions: [Interruption] = []
+    private var nextIndex = 0
+
+    public init(drill: DrillDefinition, sessionId: UUID, userId: UUID, seed: UInt64) throws {
+        guard let params = drill.stimulus else {
+            throw SessionEngineError.drillHasNoStimulusParameters(drill.id)
+        }
+        self.drill = drill
+        self.params = params
+        self.sessionId = sessionId
+        self.userId = userId
+        self.seed = seed
+        self.plan = StimulusPlanner.plan(params, seed: seed)
+    }
+
+    public var isFinished: Bool { nextIndex >= plan.count && activeTrial == nil }
+    public var isInterrupted: Bool { interruptions.last.map { $0.endMs == nil } ?? false }
+    public var progress: Double { plan.isEmpty ? 1 : Double(records.count) / Double(plan.count) }
+
+    /// When the UI should close the active trial (nil until the stimulus was shown).
+    public var windowEndMs: Double? {
+        activeTrial?.actualOnsetMs.map { $0 + params.responseWindowMs }
+    }
+
+    @discardableResult
+    public mutating func startNextTrial(at nowMs: Double) -> ActiveTrial? {
+        guard activeTrial == nil, !isInterrupted, nextIndex < plan.count else { return nil }
+        let planned = plan[nextIndex]
+        nextIndex += 1
+        let trial = ActiveTrial(planned: planned, trialStartMs: nowMs, plannedOnsetMs: nowMs + planned.foreperiodMs)
+        activeTrial = trial
+        return trial
+    }
+
+    public mutating func recordStimulusOnset(actualMs: Double) {
+        guard activeTrial?.actualOnsetMs == nil else { return }
+        activeTrial?.actualOnsetMs = actualMs
+    }
+
+    public mutating func recordResponse(at timestampMs: Double) -> ResponseDisposition {
+        guard var trial = activeTrial else { return .noActiveTrial }
+        trial.responses.append(timestampMs)
+        defer { activeTrial = trial }
+
+        guard let onset = trial.actualOnsetMs, timestampMs - onset >= params.anticipationThresholdMs else {
+            trial.prematureCount += 1
+            return .premature
+        }
+        if timestampMs - onset > params.responseWindowMs {
+            trial.extraCount += 1
+            return .late
+        }
+        if trial.acceptedResponseMs != nil {
+            trial.extraCount += 1
+            return .extra
+        }
+        trial.acceptedResponseMs = timestampMs
+        return .accepted(reactionTimeMs: timestampMs - onset, endsTrial: drill.paradigm == .simpleReaction)
+    }
+
+    @discardableResult
+    public mutating func closeActiveTrial(at nowMs: Double) -> TrialRecord? {
+        guard let trial = activeTrial else { return nil }
+        activeTrial = nil
+
+        let isTarget = trial.planned.targetClass == .target
+        let responded = trial.acceptedResponseMs != nil
+        var rt: Double?
+        if let response = trial.acceptedResponseMs, let onset = trial.actualOnsetMs {
+            rt = response - onset
+        }
+
+        let outcome: TrialOutcome
+        if trial.invalidated || trial.actualOnsetMs == nil {
+            outcome = .invalid
+        } else if isTarget {
+            outcome = responded ? .hit : .omission
+        } else {
+            outcome = responded ? .commission : .correctRejection
+        }
+        let isLapse = outcome == .omission || (outcome == .hit && (rt ?? 0) >= params.lapseThresholdMs)
+
+        let record = TrialRecord(
+            sessionId: sessionId, userId: userId, drillId: drill.id, drillVersion: drill.version,
+            trialIndex: trial.planned.index, block: trial.planned.block,
+            stimulusType: trial.planned.stimulus, targetClass: trial.planned.targetClass,
+            difficultyLevel: params.difficultyLevel, distractorPresent: false, distractorType: nil,
+            trialStartMs: trial.trialStartMs, plannedStimulusOnsetMs: trial.plannedOnsetMs,
+            actualStimulusOnsetMs: trial.actualOnsetMs, responseTimestampMs: trial.acceptedResponseMs,
+            reactionTimeMs: rt, allResponseTimestampsMs: trial.responses,
+            prematureResponses: trial.prematureCount, extraResponses: trial.extraCount,
+            outcome: outcome,
+            correct: outcome == .hit || outcome == .correctRejection,
+            omission: outcome == .omission, commission: outcome == .commission,
+            isLapse: isLapse
+        )
+        records.append(record)
+        return record
+    }
+
+    /// Invalidates and closes the active trial. No new trials start until `endInterruption`.
+    public mutating func beginInterruption(at nowMs: Double, reason: InterruptionReason) {
+        guard !isInterrupted else { return }
+        if activeTrial != nil {
+            activeTrial?.invalidated = true
+            closeActiveTrial(at: nowMs)
+        }
+        interruptions.append(Interruption(startMs: nowMs, endMs: nil, reason: reason))
+    }
+
+    public mutating func endInterruption(at nowMs: Double) {
+        guard isInterrupted else { return }
+        interruptions[interruptions.count - 1].endMs = nowMs
+    }
+
+    public func makeSessionRecord(
+        kind: SessionKind, startedAt: Date, endedAt: Date, appVersion: String,
+        device: DeviceContext, readiness: ReadinessCheck?
+    ) -> SessionRecord {
+        SessionRecord(
+            id: sessionId, userId: userId, kind: kind, drillId: drill.id, drillVersion: drill.version,
+            seed: seed, startedAt: startedAt, endedAt: endedAt, completed: isFinished,
+            appVersion: appVersion, device: device, readiness: readiness,
+            interruptions: interruptions, trials: records
+        )
+    }
+}

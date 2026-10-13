@@ -1,0 +1,46 @@
+# Focus App — Arbeitsregeln für Claude
+
+Eigenständige iOS-App für Aufmerksamkeits-/Fokustraining. **Komplett getrennt von der
+"Performance App" (`~/projekte/performance-lab`)** — keine Architektur, Marke, Features oder Konzepte mischen.
+
+Vollständiger Produkt-Brief: [docs/PROJECT_BRIEF.md](docs/PROJECT_BRIEF.md). Bei Zweifeln dort nachlesen.
+
+## Aktueller Stand
+- v0.1 = **Sustained Attention Lab** (vertikaler Slice: ASSESS → PRIME → TRAIN → TRANSFER → MEASURE).
+  Nicht alle sieben Fähigkeiten auf einmal bauen.
+- Umsetzung in **kontrollierten Phasen**; nach jeder Phase stoppen und auf Freigabe warten.
+  Phase 1 (Foundation) ist umgesetzt — keine Drills, kein F-CPT.
+- Schichten: `FocusCore` (reine Domäne, kein SwiftUI/UIKit) ← `FocusUI` (SwiftUI-Shell) ← `App/` (`@main`).
+- `swift build` / `swift test` laufen mit den Command Line Tools. Einschränkung: SwiftUI-Makros
+  (`@State`) brauchen Xcode → im Package kein `@State` verwenden, State gehört in `App/`.
+- `Drafts/Phase2/`: Trial-Engine/StimulusPlanner-Entwürfe (nicht im Build), in Phase 2 prüfen.
+  `Drafts/superseded/`: ersetzte Vor-Phase-1-Dateien.
+- Formel-Parameter (Lapse-Schwelle, d′-Korrektur, Slow-Tail-Anteil) sind pro Drill **explizit**
+  in `MetricConfiguration` zu setzen — keine stillen Defaults.
+
+## Prioritäten (in dieser Reihenfolge)
+1. korrekte Task-Logik 2. zuverlässiges Event-Logging 3. saubere Datenmodelle
+4. reproduzierbare Sessions (Seed) 5. Metriken 6. sichere Progression 7. UX 8. Optik
+
+## Harte Regeln
+- **Keine erfundenen Neuro-Claims** („aktiviert den Frontallappen", „Dopamin-Reset", Diagnosen).
+  Funktional formulieren: „trainiert visuelle Zielstabilität", „Reaktionszeiten heute weniger stabil".
+- Keine Diagnose (kein ADHS-Tool, keine Medizin). Green-Zone-Sicherheit, Stopp-Kriterien beachten.
+- **Trial-Rohdaten immer erhalten**; Metriken werden aus Rohdaten neu berechnet, nie nur Aggregate speichern.
+- Geplanter **und** tatsächlicher Stimulus-Onset speichern; Zeitfehler sichtbar machen, nicht verstecken.
+- Keine finalen Gewichtungs-/Score-Formeln erfinden — erst empirisch validieren.
+- Capacity ≠ Today's Performance ≠ Readiness.
+- Ein-Variablen-Progression, Mastery-basiert, blockweise (nicht trial-weise).
+- Kein Gamification/Social/Leaderboard/Streak-Druck/Slot-Machine-Rewards. Ruhiges, minimales UI;
+  während Fokus-Sessions keine Interaktion.
+- Privacy by design: Verhaltens-Metadaten statt Inhalte; App muss ohne Kamera funktionieren.
+- Drills als Daten (`DrillDefinition`) hinzufügen, nicht als hart codierte Einzel-Screens.
+- **Vor größeren Produkt-/Architekturänderungen fragen.**
+
+Prüffrage für jedes Feature: *„Hilft das dem Nutzer, Aufmerksamkeit in der echten Welt bewusster zu steuern?"*
+
+## Konventionen
+- Code/Identifier Englisch, Doku Deutsch. Commit-Messages Deutsch mit `feat:`/`fix:`-Prefix.
+- Swift 6, strict concurrency; Typen `Sendable`/`Codable`.
+- Zeiten in der Engine: Millisekunden seit Session-Start aus monotoner Uhr
+  (`CACurrentMediaTime` / `UITouch.timestamp`), nie `Date()` für RT.

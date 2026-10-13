@@ -1,0 +1,66 @@
+import Foundation
+
+public enum TaskParadigm: String, Codable, Sendable, CaseIterable {
+    /// Every stimulus is a target; respond as consistently as possible.
+    case simpleReaction
+    /// Respond to targets, withhold to non-targets.
+    case goNoGo
+    /// Maintain gaze on a target for a duration; no trials.
+    case fixation
+    /// Untimed real-world focus block (reading, writing …); no trials.
+    case realWorldFocus
+
+    public var isTrialBased: Bool { self == .simpleReaction || self == .goNoGo }
+}
+
+/// Declarative description of a drill. New drills are added as data plus — if the paradigm is new —
+/// one runtime for that paradigm; never as one-off hard-coded screens.
+public struct DrillDefinition: Codable, Sendable, Hashable, Identifiable {
+    public let id: String
+    /// Bump whenever task logic or parameters change; stored on every trial.
+    public let version: Int
+    public var name: String
+    public var category: DrillCategory
+    public var primarySkill: AttentionSkill
+    public var secondarySkills: [AttentionSkill]
+    public var phase: TrainingPhase
+    public var paradigm: TaskParadigm
+    public var evidence: EvidenceMetadata
+    public var safety: SafetyMetadata
+    /// Planned dosage for one run.
+    public var nominalDurationSeconds: Int
+    /// Ordered difficulty levels; empty for non-trial paradigms.
+    public var difficultyLevels: [DifficultyConfiguration]
+    public var progression: ProgressionRules
+    /// How metrics are computed for this drill. Required for trial-based paradigms.
+    public var scoring: MetricConfiguration?
+    public var transferTargets: [TransferDomain]
+
+    public init(
+        id: String, version: Int, name: String, category: DrillCategory,
+        primarySkill: AttentionSkill, secondarySkills: [AttentionSkill], phase: TrainingPhase,
+        paradigm: TaskParadigm, evidence: EvidenceMetadata, safety: SafetyMetadata,
+        nominalDurationSeconds: Int, difficultyLevels: [DifficultyConfiguration],
+        progression: ProgressionRules, scoring: MetricConfiguration?, transferTargets: [TransferDomain]
+    ) {
+        self.id = id
+        self.version = version
+        self.name = name
+        self.category = category
+        self.primarySkill = primarySkill
+        self.secondarySkills = secondarySkills
+        self.phase = phase
+        self.paradigm = paradigm
+        self.evidence = evidence
+        self.safety = safety
+        self.nominalDurationSeconds = nominalDurationSeconds
+        self.difficultyLevels = difficultyLevels
+        self.progression = progression
+        self.scoring = scoring
+        self.transferTargets = transferTargets
+    }
+
+    public func difficulty(level: Int) -> DifficultyConfiguration? {
+        difficultyLevels.first { $0.level == level }
+    }
+}

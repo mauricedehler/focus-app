@@ -1,0 +1,58 @@
+import Foundation
+
+/// The seven functionally separable abilities of the global focus model.
+/// They overlap neurologically but stay separate for assessment, scoring, training and personalization.
+/// v0.1 only trains `.sustainedAttention`; the others exist so data and drills can be tagged correctly.
+public enum AttentionSkill: String, Codable, Sendable, CaseIterable {
+    case arousalControl
+    case selectiveAttention
+    case sustainedAttention
+    case inhibitoryControl
+    case workingMemory
+    case cognitiveFlexibility
+    case focusRecovery
+}
+
+/// Core training loop: REGULATE -> STABILIZE -> SUSTAIN -> RESIST -> RECOVER -> TRANSFER.
+public enum TrainingPhase: String, Codable, Sendable, CaseIterable {
+    case regulate, stabilize, sustain, resist, recover, transfer
+}
+
+/// Drill families (currently those defined for sustained attention).
+public enum DrillCategory: String, Codable, Sendable, CaseIterable {
+    case attentionEndurance
+    case vigilance
+    case attentionStability
+    case focusedAttention
+    case visualAttentionControl
+    case auditoryAttentionControl
+    case distractionResistance
+    case focusRecovery
+    case realWorldDeepFocus
+}
+
+/// Role of a session in ASSESS -> PRIME -> TRAIN -> TRANSFER -> MEASURE.
+public enum SessionKind: String, Codable, Sendable, CaseIterable {
+    case assessment
+    case primer
+    case training
+    case transfer
+}
+
+/// Real-world transfer domains a drill or session can target.
+public enum TransferDomain: String, Codable, Sendable, CaseIterable {
+    case reading
+    case studying
+    case writing
+    case deepWork
+    case sport
+    case digitalSelfControl
+}
+
+public enum SensoryModality: String, Codable, Sendable, CaseIterable {
+    case visual
+    case auditory
+    case tactile
+    case vestibular
+    case proprioceptive
+}

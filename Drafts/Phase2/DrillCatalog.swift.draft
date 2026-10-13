@@ -1,0 +1,83 @@
+import Foundation
+
+/// v0.1 drills. Parameters are starting points for piloting, not validated values.
+public enum DrillCatalog {
+    public static let centralFixation = DrillDefinition(
+        id: "central-fixation",
+        version: 1,
+        name: "Central Fixation",
+        category: .attentionStability,
+        primarySkill: .sustainedAttention,
+        secondarySkills: [.arousalControl],
+        phase: .stabilize,
+        neuroRole: .neuroPrimer,
+        evidenceTier: .e1Mechanistic,
+        paradigm: .fixation,
+        nominalDurationSeconds: 45,
+        stimulus: nil,
+        progressionVariables: [.duration],
+        safety: SafetyMetadata(
+            visualLoad: true, vestibularLoad: false,
+            stopCriteria: SafetyMetadata.standardStopCriteria,
+            neverWhile: SafetyMetadata.standardNeverWhile
+        )
+    )
+
+    /// PVT-like task. Instruction: fast enough, accurate, consistent — not maximum speed.
+    public static let stableResponse = DrillDefinition(
+        id: "stable-response",
+        version: 1,
+        name: "Stable Response",
+        category: .attentionStability,
+        primarySkill: .sustainedAttention,
+        secondarySkills: [.arousalControl],
+        phase: .stabilize,
+        neuroRole: .none,
+        evidenceTier: .e2ResearchSupported,
+        paradigm: .simpleReaction,
+        nominalDurationSeconds: 180,
+        stimulus: StimulusParameters(
+            blockCount: 3, trialsPerBlock: 20,
+            minForeperiodMs: 1_000, maxForeperiodMs: 4_000,
+            stimulusDurationMs: nil, responseWindowMs: 1_500,
+            lapseThresholdMs: 500, targetProbability: 1.0,
+            targetStimulus: .dot, nonTargetStimulus: nil
+        ),
+        progressionVariables: [.duration, .temporalPredictability],
+        safety: SafetyMetadata(
+            visualLoad: false, vestibularLoad: false,
+            stopCriteria: [], neverWhile: SafetyMetadata.standardNeverWhile
+        )
+    )
+
+    /// Continuous go/no-go: circle = respond, triangle = withhold.
+    public static let continuousShapes = DrillDefinition(
+        id: "continuous-shapes",
+        version: 1,
+        name: "Continuous Shapes",
+        category: .attentionEndurance,
+        primarySkill: .sustainedAttention,
+        secondarySkills: [.inhibitoryControl],
+        phase: .sustain,
+        neuroRole: .none,
+        evidenceTier: .e2ResearchSupported,
+        paradigm: .goNoGo,
+        nominalDurationSeconds: 280,
+        stimulus: StimulusParameters(
+            blockCount: 4, trialsPerBlock: 60,
+            minForeperiodMs: 150, maxForeperiodMs: 350,
+            stimulusDurationMs: 250, responseWindowMs: 900,
+            lapseThresholdMs: 700, targetProbability: 0.8,
+            targetStimulus: .circle, nonTargetStimulus: .triangle
+        ),
+        progressionVariables: [.duration, .targetFrequency, .stimulusRate, .stimulusSimilarity],
+        safety: SafetyMetadata(
+            visualLoad: false, vestibularLoad: false,
+            stopCriteria: [], neverWhile: SafetyMetadata.standardNeverWhile
+        )
+    )
+
+    public static let all: [DrillDefinition] = [centralFixation, stableResponse, continuousShapes]
+
+    public static func drill(id: String) -> DrillDefinition? { all.first { $0.id == id } }
+}

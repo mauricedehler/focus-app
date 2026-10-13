@@ -1,0 +1,56 @@
+import Foundation
+
+/// SplitMix64 — tiny, fast and fully reproducible across platforms for a given seed.
+public struct SeededGenerator: RandomNumberGenerator, Sendable {
+    private var state: UInt64
+
+    public init(seed: UInt64) { state = seed }
+
+    public mutating func next() -> UInt64 {
+        state &+= 0x9E37_79B9_7F4A_7C15
+        var z = state
+        z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+        return z ^ (z >> 31)
+    }
+}
+
+public struct PlannedTrial: Codable, Sendable, Hashable {
+    public let index: Int
+    public let block: Int
+    public let stimulus: StimulusKind
+    public let targetClass: TargetClass
+    /// Jittered delay from trial start to stimulus onset (prevents rhythmic anticipation).
+    public let foreperiodMs: Double
+}
+
+public enum StimulusPlanner {
+    /// Builds the full trial sequence. Each block contains exactly
+    /// `round(trialsPerBlock * targetProbability)` targets in shuffled order.
+    public static func plan(_ params: StimulusParameters, seed: UInt64) -> [PlannedTrial] {
+        var rng = SeededGenerator(seed: seed)
+        var trials: [PlannedTrial] = []
+        trials.reserveCapacity(params.totalTrials)
+
+        let targetsPerBlock = Int((Double(params.trialsPerBlock) * params.targetProbability).rounded())
+        for block in 0..<params.blockCount {
+            var classes = Array(repeating: TargetClass.target, count: targetsPerBlock)
+                + Array(repeating: TargetClass.nonTarget, count: params.trialsPerBlock - targetsPerBlock)
+            classes.shuffle(using: &rng)
+
+            for targetClass in classes {
+                let foreperiod = params.minForeperiodMs < params.maxForeperiodMs
+                    ? Double.random(in: params.minForeperiodMs...params.maxForeperiodMs, using: &rng).rounded()
+                    : params.minForeperiodMs
+                let stimulus = targetClass == .target
+                    ? params.targetStimulus
+                    : (params.nonTargetStimulus ?? params.targetStimulus)
+                trials.append(PlannedTrial(
+                    index: trials.count, block: block, stimulus: stimulus,
+                    targetClass: targetClass, foreperiodMs: foreperiod
+                ))
+            }
+        }
+        return trials
+    }
+}

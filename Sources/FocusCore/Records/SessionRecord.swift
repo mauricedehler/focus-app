@@ -1,0 +1,99 @@
+import Foundation
+
+/// Bump when the persisted shape of `SessionRecord` changes.
+public let focusSchemaVersion = 1
+
+public enum InputMethod: String, Codable, Sendable {
+    case touch
+    case hardwareKey
+}
+
+/// Clock that produced all session-relative millisecond values.
+public enum TimingClock: String, Codable, Sendable {
+    /// `CACurrentMediaTime` / `UITouch.timestamp` (mach absolute time, monotonic).
+    case machAbsoluteTime
+    /// Synthetic times (tests, simulations).
+    case simulated
+}
+
+public struct DeviceContext: Codable, Sendable, Hashable {
+    public var model: String
+    public var osVersion: String
+    public var inputMethod: InputMethod
+    public var displayRefreshRateHz: Int?
+
+    public init(model: String, osVersion: String, inputMethod: InputMethod, displayRefreshRateHz: Int?) {
+        self.model = model
+        self.osVersion = osVersion
+        self.inputMethod = inputMethod
+        self.displayRefreshRateHz = displayRefreshRateHz
+    }
+}
+
+/// Which drill (and exact configuration) a session ran.
+public struct DrillReference: Codable, Sendable, Hashable {
+    public var drillId: String
+    public var drillVersion: Int
+    public var difficultyLevel: Int?
+    /// RNG seed of the stimulus sequence, so the exact sequence can be reproduced.
+    public var stimulusSeed: UInt64?
+
+    public init(drillId: String, drillVersion: Int, difficultyLevel: Int?, stimulusSeed: UInt64?) {
+        self.drillId = drillId
+        self.drillVersion = drillVersion
+        self.difficultyLevel = difficultyLevel
+        self.stimulusSeed = stimulusSeed
+    }
+}
+
+/// Everything about one session. Raw trials are preserved; metrics are always recomputed from them.
+public struct SessionRecord: Codable, Sendable, Hashable, Identifiable {
+    public var schemaVersion: Int
+    public let id: UUID
+    public let userId: UUID
+    public let kind: SessionKind
+    public var drill: DrillReference?
+    public var lifecycle: SessionLifecycle
+    public var appVersion: String
+    public var device: DeviceContext
+    public var timingClock: TimingClock
+    public var readiness: ReadinessResponse?
+    public var trials: [TrialRecord]
+
+    public init(
+        id: UUID = UUID(), userId: UUID, kind: SessionKind, drill: DrillReference? = nil,
+        createdAt: Date, appVersion: String, device: DeviceContext, timingClock: TimingClock,
+        readiness: ReadinessResponse? = nil, trials: [TrialRecord] = []
+    ) {
+        self.schemaVersion = focusSchemaVersion
+        self.id = id
+        self.userId = userId
+        self.kind = kind
+        self.drill = drill
+        self.lifecycle = SessionLifecycle(createdAt: createdAt)
+        self.appVersion = appVersion
+        self.device = device
+        self.timingClock = timingClock
+        self.readiness = readiness
+        self.trials = trials
+    }
+
+    public var phase: SessionPhase { lifecycle.phase }
+    public var createdAt: Date { lifecycle.createdAt }
+
+    /// Appends a trial after checking it belongs to this session and keeps trial order.
+    public mutating func append(_ trial: TrialRecord) throws {
+        guard trial.sessionId == id, trial.userId == userId else { throw SessionRecordError.foreignTrial }
+        guard phase == .running || phase == .interrupted else { throw SessionRecordError.notRunning(phase) }
+        if let last = trials.last, trial.trialIndex <= last.trialIndex {
+            throw SessionRecordError.trialOutOfOrder(trial.trialIndex)
+        }
+        trials.append(trial)
+    }
+}
+
+public enum SessionRecordError: Error, Equatable {
+    case foreignTrial
+    case notRunning(SessionPhase)
+    case trialOutOfOrder(Int)
+}
