@@ -18,6 +18,12 @@ public struct RootView: View {
                     case .history: SessionHistoryView()
                     case .sessionDetail(let id): SessionDetailView(sessionId: id)
                     case .about: AboutView()
+                    case .trialDrill(let id):
+                        #if canImport(UIKit)
+                        TrialDrillView(drillId: id)
+                        #else
+                        Text("Nur auf iOS verfügbar.")
+                        #endif
                     #if DEBUG && canImport(UIKit)
                     case .timingDiagnostics: TimingDiagnosticsView()
                     #endif

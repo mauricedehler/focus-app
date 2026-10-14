@@ -1,0 +1,194 @@
+import SwiftUI
+import FocusCore
+
+/// Neutral, behavioral results. No norms, no composite score, no neuro claims.
+struct DrillResultView: View {
+    let session: SessionRecord
+    let drill: DrillDefinition?
+    /// DEBUG: frame statistics of the run just finished (frames are not persisted).
+    var liveFrames: FrameStatistics?
+    var saveError: String?
+
+    var body: some View {
+        List {
+            if let saveError {
+                Section("Speichern") { Text(saveError).foregroundStyle(.red) }
+            }
+            if let analysis = session.analysis {
+                quality(analysis.quality)
+                if let rt = analysis.metrics.reactionTime {
+                    reactionTime(rt)
+                    stability(rt)
+                }
+                errors(analysis.metrics.counts)
+                if let lapses = analysis.metrics.lapses { slowResponses(lapses) }
+                timeOnTask(analysis.timeOnTask)
+                Section {
+                    Text("Reaktionszeiten sind vorläufig: gemessene Touch-Zeit minus geschätzter Darstellungszeitpunkt. Die Prüfung auf echten Geräten steht noch aus. Vergleiche vor allem mit deinen eigenen früheren Sessions auf demselben Gerät.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            } else {
+                Section { Text("Für diese Session liegt keine Auswertung vor.").foregroundStyle(.secondary) }
+            }
+            #if DEBUG
+            Section("Entwicklung") {
+                NavigationLink("Entwickler-Details") {
+                    DrillDebugView(session: session, frames: liveFrames)
+                }
+            }
+            #endif
+        }
+        .navigationTitle(drill?.name ?? "Ergebnis")
+    }
+
+    private func quality(_ q: DataQualityAssessment) -> some View {
+        Section {
+            LabeledContent("Datenqualität", value: q.status.displayName)
+            ForEach(q.reasons, id: \.self) { reason in
+                Text(reason.displayName).font(.footnote).foregroundStyle(.secondary)
+            }
+            LabeledContent("Gültige Durchgänge", value: "\(q.validScoredTrials) / \(q.scoredTrials)")
+        }
+    }
+
+    private func reactionTime(_ rt: ReactionTimeSummary) -> some View {
+        Section("Reaktionszeit") {
+            LabeledContent("Median", value: ms(rt.medianMs))
+            LabeledContent("Mittelwert", value: ms(rt.meanMs))
+            LabeledContent("Schnellste / langsamste", value: "\(ms(rt.minMs)) / \(ms(rt.maxMs))")
+        }
+    }
+
+    private func stability(_ rt: ReactionTimeSummary) -> some View {
+        Section {
+            LabeledContent("Standardabweichung", value: rt.sdMs.map(ms) ?? "–")
+            LabeledContent("Variationskoeffizient", value: rt.coefficientOfVariation.map { pct($0) } ?? "–")
+            LabeledContent("Interquartilsabstand", value: ms(rt.iqrMs))
+        } header: {
+            Text("Reaktionsstabilität")
+        } footer: {
+            Text("Kleinere Werte bedeuten gleichmäßigere Reaktionen.")
+        }
+    }
+
+    private func errors(_ c: OutcomeCounts) -> some View {
+        Section("Auslassungen & vorzeitige Reaktionen") {
+            LabeledContent("Auslassungen", value: "\(c.omissions)")
+            LabeledContent("Vorzeitige Reaktionen", value: "\(c.prematureResponses)")
+            LabeledContent("Ungültige Durchgänge", value: "\(c.invalid)")
+        }
+    }
+
+    private func slowResponses(_ l: LapseSummary) -> some View {
+        Section {
+            LabeledContent("Anzahl", value: "\(l.count)")
+            LabeledContent("Anteil", value: l.rate.map { pct($0) } ?? "–")
+            LabeledContent("Schwelle", value: ms(l.thresholdMs))
+        } header: {
+            Text("Deutlich verzögerte oder ausgelassene Reaktionen")
+        } footer: {
+            Text("Vorläufige, nicht-klinische Schwelle: max(500 ms, Median + 2,5 × MAD) dieser Session. Auslassungen zählen mit.")
+        }
+    }
+
+    private func timeOnTask(_ t: TimeOnTaskAnalysis) -> some View {
+        Section {
+            ForEach(t.segments, id: \.position) { s in
+                LabeledContent(s.position.displayName) {
+                    Text(segmentSummary(s)).monospacedDigit()
+                }
+            }
+            if let change = t.medianRTChangeLateVsEarlyMs {
+                LabeledContent("Median Ende − Anfang", value: signedMs(change))
+            }
+        } header: {
+            Text("Fokus über Zeit")
+        } footer: {
+            Text("Hauptteil in drei gleich große Abschnitte geteilt: Median-Reaktionszeit · Variationskoeffizient · Auslassungen. Beschreibend, keine Ermüdungsbewertung.")
+        }
+    }
+
+    private func segmentSummary(_ s: TimeOnTaskSegment) -> String {
+        let median = s.reactionTime.map { ms($0.medianMs) } ?? "–"
+        let cv = s.reactionTime?.coefficientOfVariation.map { pct($0) } ?? "–"
+        return "\(median) · \(cv) · \(s.omissions)"
+    }
+
+    private func ms(_ v: Double) -> String { "\(Int(v.rounded())) ms" }
+    private func signedMs(_ v: Double) -> String { (v >= 0 ? "+" : "−") + "\(Int(abs(v).rounded())) ms" }
+    private func pct(_ v: Double) -> String { v.formatted(.percent.precision(.fractionLength(1))) }
+}
+
+#if DEBUG
+/// Raw timestamps, classification, estimates and metric inputs — developers only.
+struct DrillDebugView: View {
+    let session: SessionRecord
+    let frames: FrameStatistics?
+
+    var body: some View {
+        List {
+            Section("Session") {
+                LabeledContent("ID", value: String(session.id.uuidString.prefix(8)))
+                LabeledContent("Status", value: session.phase.rawValue)
+                LabeledContent("Schema", value: "v\(session.schemaVersion)")
+                LabeledContent("Gerät", value: "\(session.device.model)\(session.device.isSimulator ? " (Simulator)" : "")")
+                LabeledContent("Eingabe", value: session.device.inputMethod.rawValue)
+                LabeledContent("Seed", value: session.drill?.stimulusSeed.map(String.init) ?? "–")
+                LabeledContent("Lifecycle", value: session.lifecycle.events.map(\.phase.rawValue).joined(separator: " → "))
+            }
+            if let a = session.analysis {
+                Section("Lapse-Schwelle (vorläufig)") {
+                    if let l = a.metrics.lapses {
+                        LabeledContent("Strategie", value: "\(l.strategy)")
+                        LabeledContent("Median / MAD", value: "\(f(l.basisMedianMs)) / \(f(l.basisMadMs)) ms")
+                        LabeledContent("Schwelle", value: "\(f(l.thresholdMs)) ms (n=\(l.basisCount))")
+                    }
+                }
+                Section("Metriken (Definitionen v\(a.metricDefinitionsVersion))") {
+                    if let rt = a.metrics.reactionTime {
+                        LabeledContent("n RT", value: "\(rt.count)")
+                        LabeledContent("Median / Mittel / SD", value: "\(f(rt.medianMs)) / \(f(rt.meanMs)) / \(f(rt.sdMs))")
+                        LabeledContent("CV / IQR / MAD", value: "\(f(rt.coefficientOfVariation, 4)) / \(f(rt.iqrMs)) / \(f(rt.madMs))")
+                    }
+                    LabeledContent("Steigung ms/min", value: f(a.timeOnTask.rtSlopeMsPerMinute))
+                    LabeledContent("Counts", value: "valid \(a.metrics.counts.valid) · inv \(a.metrics.counts.invalid) · prac \(a.metrics.counts.practice)")
+                }
+                Section("Timing-Qualität") {
+                    LabeledContent("Status", value: a.quality.status.rawValue)
+                    LabeledContent("Gründe", value: a.quality.reasons.map(\.rawValue).joined(separator: ", "))
+                    LabeledContent("Späte Callbacks", value: "\(a.quality.lateCallbackPresentations) / \(a.quality.presentedTrials)")
+                    LabeledContent("> 1 Frame", value: "\(a.quality.onsetsBeyondOneFrame)")
+                    LabeledContent("Onset-Fehler Mittel / p95", value: "\(f(a.metrics.timing.meanOnsetErrorMs)) / \(f(a.metrics.timing.p95OnsetErrorMs)) ms")
+                }
+            }
+            if let frames {
+                Section("Frames (nur Live-Lauf, nicht gespeichert)") {
+                    LabeledContent("Beobachtete Rate", value: "\(f(frames.observedRefreshHz, 1)) Hz")
+                    LabeledContent("Intervall Median / SD", value: "\(f(frames.interval?.median)) / \(f(frames.interval?.sd)) ms")
+                    LabeledContent("Verpasste Frames", value: "\(frames.droppedFrames)")
+                    LabeledContent("Callback-Latenz p99", value: "\(f(frames.callbackLatency?.p99)) ms")
+                }
+            }
+            Section("Trials (Rohdaten)") {
+                ForEach(session.trials, id: \.trialIndex) { t in
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("#\(t.trialIndex) · B\(t.block)\(t.isPractice ? " · Übung" : "") · \(t.outcome.rawValue)\(t.invalidReason.map { " (\($0.rawValue))" } ?? "")")
+                            .font(.footnote.weight(.semibold))
+                        Text("geplant \(f(t.plannedStimulusOnsetMs)) · geschätzt \(f(t.estimatedStimulusOnsetMs)) · Δ \(f(t.estimatedOnsetErrorMs))")
+                        Text("Methode \(t.onsetPresentation?.estimateMethod.rawValue ?? "–") · Callback nach Target: \(t.onsetCallbackAfterTarget.map { $0 ? "ja" : "nein" } ?? "–")")
+                        Text("ISI \(f(t.plannedForeperiodMs)) · Antwort \(f(t.responseTimestampMs)) · RT \(f(t.reactionTimeMs))")
+                        Text("roh \(t.rawResponseTimestampsMs.map { f($0) }.joined(separator: ", ")) · vorzeitig \(t.prematureResponseCount) · extra \(t.extraResponseCount) · vor Start \(t.responsesBeforeTrialStartCount)")
+                    }
+                    .font(.caption2.monospacedDigit())
+                }
+            }
+        }
+        .navigationTitle("Entwickler-Details")
+    }
+
+    private func f(_ v: Double?, _ digits: Int = 1) -> String {
+        v.map { $0.formatted(.number.precision(.fractionLength(digits))) } ?? "–"
+    }
+}
+#endif

@@ -39,6 +39,18 @@ public enum SessionKind: String, Codable, Sendable, CaseIterable {
     case transfer
 }
 
+/// Functional sub-targets of sustained attention (brief §11). Used to tag what a drill trains;
+/// no weighting or composite score is attached to them.
+public enum SustainedAttentionTarget: String, Codable, Sendable, CaseIterable {
+    case attentionStability
+    case attentionEndurance
+    case lapseControl
+    case internalFocusControl
+    case distractionResistance
+    case responseControl
+    case focusRecovery
+}
+
 /// Real-world transfer domains a drill or session can target.
 public enum TransferDomain: String, Codable, Sendable, CaseIterable {
     case reading

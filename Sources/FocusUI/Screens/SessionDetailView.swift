@@ -9,6 +9,13 @@ struct SessionDetailView: View {
     var body: some View {
         if let session = model.session(id: sessionId) {
             List {
+                if session.analysis != nil {
+                    Section {
+                        NavigationLink("Ergebnis anzeigen") {
+                            DrillResultView(session: session, drill: session.drill.flatMap { model.drillRegistry.drill(id: $0.drillId) })
+                        }
+                    }
+                }
                 Section("Übersicht") {
                     LabeledContent("Art", value: session.kind.displayName)
                     LabeledContent("Status", value: session.phase.displayName)

@@ -107,8 +107,8 @@ public struct TimingDiagnosticConfiguration: Codable, Sendable, Hashable {
 
 /// Complete raw record of one diagnostic run, kept for later inspection.
 public struct TimingDiagnosticRun: Codable, Sendable, Hashable, Identifiable {
-    /// v2: trials carry `PresentationTiming` (see `focusSchemaVersion`).
-    public var schemaVersion = 2
+    /// Follows `focusSchemaVersion`, since runs embed `TrialRecord`s.
+    public var schemaVersion = focusSchemaVersion
     public let id: UUID
     public let startedAt: Date
     public var device: DeviceContext
@@ -210,8 +210,6 @@ public struct TimingDiagnosticSummary: Codable, Sendable, Hashable {
         let predictedErrors = presentations.map { $1.targetTimestampMs - $0 }
         let methods = Dictionary(grouping: presentations, by: { $0.1.estimateMethod.rawValue }).mapValues(\.count)
 
-        let ordered = run.frames.sorted { $0.index < $1.index }
-        // The display link is paused deliberately during interruptions; those gaps are not frame drops.
         var pauses: [ClosedRange<Double>] = []
         var pauseStart: Double?
         for event in run.events {
@@ -222,22 +220,11 @@ public struct TimingDiagnosticSummary: Codable, Sendable, Hashable {
             }
         }
         if let start = pauseStart { pauses.append(start...Double.greatestFiniteMagnitude) }
-        func spansPause(_ a: FrameSample, _ b: FrameSample) -> Bool {
-            pauses.contains { $0.overlaps(a.timestampMs...b.timestampMs) }
-        }
-
-        var intervals: [Double] = []
-        var dropped = 0
-        var gaps = 0
-        for (a, b) in zip(ordered, ordered.dropFirst()) where b.index == a.index + 1 && !spansPause(a, b) {
-            let interval = b.timestampMs - a.timestampMs
-            intervals.append(interval)
-            let nominal = a.nominalFrameMs
-            if nominal > 0, interval > 1.5 * nominal {
-                gaps += 1
-                dropped += Int((interval / nominal).rounded()) - 1
-            }
-        }
+        let frameStats = FrameStatistics.compute(run.frames, excludingPauses: pauses)
+        let intervals = frameStats.intervals
+        let dropped = frameStats.droppedFrames
+        let gaps = frameStats.callbacksWithGap
+        let ordered = frameStats.ordered
         let frame = Statistics.median(intervals)
 
         var drift: Double?
@@ -271,5 +258,39 @@ public struct TimingDiagnosticSummary: Codable, Sendable, Hashable {
             responses: run.trials.reduce(0) { $0 + $1.rawResponseTimestampsMs.count },
             interruptions: run.events.filter { $0.kind == .interruptionBegan }.count
         )
+    }
+}
+
+/// Frame-interval statistics from display-link samples. Shared by the diagnostics screen and the
+/// DEBUG details of drills, so both report frames identically.
+public struct FrameStatistics: Sendable {
+    public let ordered: [FrameSample]
+    /// Intervals between consecutive `timestamp`s, excluding intervals overlapping a pause.
+    public let intervals: [Double]
+    /// Σ (round(interval / nominal) − 1) for intervals > 1.5 × nominal.
+    public let droppedFrames: Int
+    public let callbacksWithGap: Int
+
+    public var interval: DistributionSummary? { DistributionSummary(intervals) }
+    public var observedRefreshHz: Double? { Statistics.median(intervals).flatMap { $0 > 0 ? 1000 / $0 : nil } }
+    public var callbackLatency: DistributionSummary? { DistributionSummary(ordered.map(\.callbackLatencyMs)) }
+
+    /// `pauses`: session-ms ranges during which the display link was paused on purpose.
+    public static func compute(_ frames: [FrameSample], excludingPauses pauses: [ClosedRange<Double>]) -> FrameStatistics {
+        let ordered = frames.sorted { $0.index < $1.index }
+        var intervals: [Double] = []
+        var dropped = 0
+        var gaps = 0
+        for (a, b) in zip(ordered, ordered.dropFirst()) where b.index == a.index + 1 {
+            if pauses.contains(where: { $0.overlaps(a.timestampMs...b.timestampMs) }) { continue }
+            let interval = b.timestampMs - a.timestampMs
+            intervals.append(interval)
+            let nominal = a.nominalFrameMs
+            if nominal > 0, interval > 1.5 * nominal {
+                gaps += 1
+                dropped += Int((interval / nominal).rounded()) - 1
+            }
+        }
+        return FrameStatistics(ordered: ordered, intervals: intervals, droppedFrames: dropped, callbacksWithGap: gaps)
     }
 }

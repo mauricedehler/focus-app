@@ -16,6 +16,7 @@ extension DrillDefinition {
         if nominalDurationSeconds <= 0 { issues.append("nominal duration must be > 0") }
         if secondarySkills.contains(primarySkill) { issues.append("primary skill repeated in secondary skills") }
         if evidence.neuroRoles.isEmpty { issues.append("at least one neuro role required") }
+        if let primaryTarget, secondaryTargets.contains(primaryTarget) { issues.append("primary target repeated in secondary targets") }
 
         if let scoring {
             if let f = scoring.slowTailFraction, !(f > 0 && f <= 1) { issues.append("slow tail fraction outside (0, 1]") }

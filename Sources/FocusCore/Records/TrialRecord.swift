@@ -16,6 +16,16 @@ public enum TrialOutcome: String, Codable, Sendable, CaseIterable {
     case invalid
 }
 
+/// Why a trial is `.invalid`. Invalid trials stay in the raw data and are excluded from metrics.
+public enum TrialInvalidReason: String, Codable, Sendable, CaseIterable {
+    /// App backgrounded / system interruption while the trial was active.
+    case interrupted
+    /// The user cancelled the session while the trial was active.
+    case sessionCancelled
+    /// Trial closed without the stimulus ever being presented.
+    case stimulusNotPresented
+}
+
 /// Structured distractor info for a single trial.
 public struct DistractorMetadata: Codable, Sendable, Hashable {
     public var modality: SensoryModality
@@ -73,6 +83,8 @@ public struct TrialRecord: Codable, Sendable, Hashable {
 
     // Timing — PLANNED
     public let trialStartMs: Double
+    /// Jittered interval from trial start to planned onset (the configurable inter-stimulus interval part).
+    public let plannedForeperiodMs: Double
     public let plannedStimulusOnsetMs: Double
 
     // Timing — MEASURED callback + SYSTEM-PREDICTED frame time + ESTIMATE (see PresentationTiming)
@@ -100,6 +112,8 @@ public struct TrialRecord: Codable, Sendable, Hashable {
 
     // Scoring (derived from `outcome`, stored explicitly for exports)
     public let outcome: TrialOutcome
+    /// Set exactly when `outcome == .invalid`.
+    public let invalidReason: TrialInvalidReason?
     public let correct: Bool
     public let omission: Bool
     public let commission: Bool
@@ -116,7 +130,8 @@ public struct TrialRecord: Codable, Sendable, Hashable {
         onsetPresentation: PresentationTiming?, offsetPresentation: PresentationTiming? = nil,
         rawResponseTimestampsMs: [Double], responseTimestampMs: Double?,
         prematureResponseCount: Int = 0, extraResponseCount: Int = 0, responsesBeforeTrialStartCount: Int = 0,
-        outcome: TrialOutcome, thoughtProbe: ThoughtProbeAnswer? = nil, selfCaughtLapse: Bool? = nil
+        outcome: TrialOutcome, invalidReason: TrialInvalidReason? = nil,
+        thoughtProbe: ThoughtProbeAnswer? = nil, selfCaughtLapse: Bool? = nil
     ) {
         self.sessionId = sessionId
         self.userId = userId
@@ -132,6 +147,7 @@ public struct TrialRecord: Codable, Sendable, Hashable {
         self.distractor = distractor
         self.trialStartMs = trialStartMs
         self.plannedStimulusOnsetMs = plannedStimulusOnsetMs
+        self.plannedForeperiodMs = plannedStimulusOnsetMs - trialStartMs
         self.onsetPresentation = onsetPresentation
         self.offsetPresentation = offsetPresentation
         self.estimatedStimulusOnsetMs = onsetPresentation?.estimatedDisplayMs
@@ -147,6 +163,7 @@ public struct TrialRecord: Codable, Sendable, Hashable {
         self.extraResponseCount = extraResponseCount
         self.responsesBeforeTrialStartCount = responsesBeforeTrialStartCount
         self.outcome = outcome
+        self.invalidReason = outcome == .invalid ? (invalidReason ?? .stimulusNotPresented) : nil
         self.correct = outcome == .hit || outcome == .correctRejection
         self.omission = outcome == .omission
         self.commission = outcome == .commission

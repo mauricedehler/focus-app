@@ -20,17 +20,16 @@ struct HomeView: View {
 
             Section {
                 ForEach(model.drills) { drill in
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(drill.name)
-                        Text("\(drill.evidence.tier.rawValue) · \(drill.evidence.neuroRoles.map(\.displayName).joined(separator: " / "))")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
+                    if Self.startableDrills.contains(drill.id) {
+                        NavigationLink(value: AppRoute.trialDrill(drill.id)) { drillLabel(drill) }
+                    } else {
+                        drillLabel(drill)
                     }
                 }
             } header: {
                 Text("Drills")
             } footer: {
-                Text("Definiert, aber noch nicht startbar — die Drill-Bildschirme folgen in der nächsten Phase.")
+                Text("Stable Response ist startbar. Die übrigen Drills sind definiert und folgen später.")
             }
 
             Section("Daten") {
@@ -62,5 +61,17 @@ struct HomeView: View {
             }
         }
         .navigationTitle("Fokus")
+    }
+
+    /// Drills with a finished session flow.
+    static let startableDrills: Set<String> = [DrillCatalog.stableResponse.id]
+
+    private func drillLabel(_ drill: DrillDefinition) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(drill.name)
+            Text("\(drill.evidence.tier.rawValue) · \(drill.evidence.neuroRoles.map(\.displayName).joined(separator: " / "))")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
     }
 }

@@ -65,6 +65,7 @@ public struct TrialStateMachine: Sendable {
         public fileprivate(set) var extraCount = 0
         public fileprivate(set) var beforeStartCount = 0
         public fileprivate(set) var invalidated = false
+        public fileprivate(set) var invalidReason: TrialInvalidReason?
 
         /// ESTIMATED onset used for all scoring decisions.
         public var estimatedOnsetMs: Double? { onset?.estimatedDisplayMs }
@@ -81,6 +82,11 @@ public struct TrialStateMachine: Sendable {
     public private(set) var completed: [TrialRecord] = []
     public private(set) var activeTrial: ActiveTrial?
     public private(set) var isPaused = false
+    /// Blocks before which no trial starts until `releaseHold()` (e.g. `[1]` = pause after practice).
+    /// Holds only apply when at least one earlier trial exists. Timing logic is unaffected.
+    public var holdBeforeBlocks: Set<Int> = []
+    public private(set) var isHeldAtBlockBoundary = false
+    private var releasedBlocks: Set<Int> = []
     private var nextIndex = 0
 
     public init(drill: DrillDefinition, difficultyLevel: Int, sessionId: UUID, userId: UUID, seed: UInt64) throws {
@@ -124,8 +130,12 @@ public struct TrialStateMachine: Sendable {
     /// Starts the next scheduled trial; planned onset = start + foreperiod.
     @discardableResult
     public mutating func startNextTrial(at nowMs: Double) -> ActiveTrial? {
-        guard activeTrial == nil, !isPaused, nextIndex < schedule.count else { return nil }
+        guard activeTrial == nil, !isPaused, !isHeldAtBlockBoundary, nextIndex < schedule.count else { return nil }
         let scheduled = schedule[nextIndex]
+        if nextIndex > 0, holdBeforeBlocks.contains(scheduled.block), !releasedBlocks.contains(scheduled.block) {
+            isHeldAtBlockBoundary = true
+            return nil
+        }
         nextIndex += 1
         let trial = ActiveTrial(scheduled: scheduled, trialStartMs: nowMs, plannedOnsetMs: nowMs + scheduled.foreperiodMs)
         activeTrial = trial
@@ -199,7 +209,8 @@ public struct TrialStateMachine: Sendable {
             rawResponseTimestampsMs: trial.responses, responseTimestampMs: outcome == .invalid ? nil : trial.scoredResponseMs,
             prematureResponseCount: trial.prematureCount, extraResponseCount: trial.extraCount,
             responsesBeforeTrialStartCount: trial.beforeStartCount,
-            outcome: outcome
+            outcome: outcome,
+            invalidReason: outcome == .invalid ? (trial.invalidReason ?? .stimulusNotPresented) : nil
         )
         completed.append(record)
         return record
@@ -210,15 +221,33 @@ public struct TrialStateMachine: Sendable {
     /// App backgrounded, system alert, user pause: the active trial becomes invalid and is closed;
     /// no new trial starts until `resume`. Session-level bookkeeping lives in `SessionLifecycle`.
     @discardableResult
-    public mutating func pause(atMs ms: Double) -> TrialRecord? {
+    public mutating func pause(atMs ms: Double, reason: TrialInvalidReason = .interrupted) -> TrialRecord? {
         guard !isPaused else { return nil }
         isPaused = true
         guard activeTrial != nil else { return nil }
         activeTrial?.invalidated = true
+        activeTrial?.invalidReason = reason
         return closeActiveTrial(atMs: ms)
     }
 
     public mutating func resume() {
         isPaused = false
+    }
+
+    /// Block the machine is waiting before (nil if not held).
+    public var heldBeforeBlock: Int? {
+        isHeldAtBlockBoundary && nextIndex < schedule.count ? schedule[nextIndex].block : nil
+    }
+
+    /// Allows the next block to start.
+    public mutating func releaseHold() {
+        guard let block = heldBeforeBlock else { return }
+        releasedBlocks.insert(block)
+        isHeldAtBlockBoundary = false
+    }
+
+    /// Scored (non-practice) trials completed so far, and in total.
+    public var scoredProgress: (completed: Int, total: Int) {
+        (completed.filter { !$0.isPractice }.count, schedule.filter { !$0.isPractice }.count)
     }
 }

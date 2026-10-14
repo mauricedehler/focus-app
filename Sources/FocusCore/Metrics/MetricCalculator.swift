@@ -49,6 +49,10 @@ public struct ReactionTimeSummary: Codable, Sendable, Hashable {
     public var coefficientOfVariation: Double?
     /// q3 - q1 (linear interpolation percentiles)
     public var iqrMs: Double
+    public var minMs: Double
+    public var maxMs: Double
+    /// Unscaled median absolute deviation: median(|RT − median RT|).
+    public var madMs: Double
     /// Mean of the slowest `MetricConfiguration.slowTailFraction` of RTs.
     public var slowTailMeanMs: Double?
 }
@@ -182,7 +186,8 @@ public enum MetricCalculator {
 
     public static func reactionTimeSummary(_ rts: [Double], slowTailFraction: Double?) -> ReactionTimeSummary? {
         guard let median = Statistics.median(rts), let mean = Statistics.mean(rts),
-              let iqr = Statistics.interquartileRange(rts) else { return nil }
+              let iqr = Statistics.interquartileRange(rts), let minRT = rts.min(), let maxRT = rts.max(),
+              let mad = Statistics.medianAbsoluteDeviation(rts) else { return nil }
         let sd = Statistics.standardDeviation(rts)
         return ReactionTimeSummary(
             count: rts.count,
@@ -191,6 +196,9 @@ public enum MetricCalculator {
             sdMs: sd,
             coefficientOfVariation: sd.flatMap { mean > 0 ? $0 / mean : nil },
             iqrMs: iqr,
+            minMs: minRT,
+            maxMs: maxRT,
+            madMs: mad,
             slowTailMeanMs: slowTailFraction.flatMap { Statistics.slowTailMean(rts, fraction: $0) }
         )
     }

@@ -11,6 +11,8 @@ Produktvorgabe: [docs/PROJECT_BRIEF.md](docs/PROJECT_BRIEF.md) · Arbeitsregeln:
 App/FocusApp.xcodeproj iOS-App-Projekt (bindet das lokale Package ein)
 App/FocusApp/          @main-Einstieg (iOS), hält AppModel + AppRouter
 Sources/FocusUI/       SwiftUI-Shell: Navigation, Home, Verlauf, Session-Detail, Über & Sicherheit
+  Drills/              TrialDrillController + TrialDrillView (Session-Ablauf), DrillResultView (+ DEBUG-Details)
+  Diagnostics/         Timing-Diagnose (nur DEBUG)
   Runtime/             iOS-Timing: DisplayLinkTrialRunner, StimulusCanvasView (UIKit)
 Sources/FocusCore/     reine Domäne, ohne UI-Imports
   Taxonomy/            Fähigkeiten, Trainingsphasen, Drill-Kategorien, Session-Arten
@@ -23,7 +25,8 @@ Sources/FocusCore/     reine Domäne, ohne UI-Imports
   Persistence/         SessionRepository (Protokoll), FileSessionRepository (JSON)
   Runtime/             SessionClock, TrialScheduler (Seed), TrialStateMachine (uhrfrei)
 Tests/FocusCoreTests/  Unit-Tests für Modelle, Lifecycle, Metriken, Persistenz
-docs/TIMING.md         Timing-Architektur, Zeitstempel-Bedeutung, Fehlerquellen
+docs/TIMING.md         Timing-Architektur, Zeitstempel-Bedeutung, Fehlerquellen, Gerätemessplan
+docs/STABLE_RESPONSE.md  Stable Response: Ablauf, Metriken, Datenqualität, Grenzen
 ```
 
 Abhängigkeiten: keine externen. `FocusUI` → `FocusCore`, nie umgekehrt.
@@ -45,4 +48,8 @@ Falls `xcode-select -p` noch auf die Command Line Tools zeigt, `DEVELOPER_DIR=/A
 - [x] **Phase 1 — Foundation:** App-Shell, Navigation, Domänenmodelle, Session-Lifecycle,
       MetricCalculator-Grundlage, lokale Persistenz, Unit-Tests
 - [x] **Phase 2 Foundation:** iOS-Projekt, Trial-Laufzeit + Timing, Metrik-Entscheidungen, 3 Drill-Definitionen
-- [ ] Drill-Bildschirme, Timing-Vermessung auf Gerät (nach Freigabe)
+- [x] **Phase 3 — Timing-Diagnose** (DEBUG), Datenformat v2 → [docs/TIMING.md](docs/TIMING.md)
+- [x] **Phase 4 — Stable Response**: vollständiger Session-Ablauf, Analyse, Datenqualität, Ergebnisanzeige,
+      Datenformat v3 → [docs/STABLE_RESPONSE.md](docs/STABLE_RESPONSE.md)
+- [ ] Gerätemessungen 60/120 Hz (RTs bis dahin vorläufig)
+- [ ] Weitere Drills (Continuous Shapes, Central Fixation), F-CPT — nur nach Freigabe

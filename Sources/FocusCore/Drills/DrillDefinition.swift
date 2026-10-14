@@ -35,13 +35,17 @@ public struct DrillDefinition: Codable, Sendable, Hashable, Identifiable {
     /// How metrics are computed for this drill. Required for trial-based paradigms.
     public var scoring: MetricConfiguration?
     public var transferTargets: [TransferDomain]
+    /// Sub-target trained first and foremost (e.g. attention stability); nil if not specified.
+    public var primaryTarget: SustainedAttentionTarget?
+    public var secondaryTargets: [SustainedAttentionTarget]
 
     public init(
         id: String, version: Int, name: String, category: DrillCategory,
         primarySkill: AttentionSkill, secondarySkills: [AttentionSkill], phase: TrainingPhase,
         paradigm: TaskParadigm, evidence: EvidenceMetadata, safety: SafetyMetadata,
         nominalDurationSeconds: Int, difficultyLevels: [DifficultyConfiguration],
-        progression: ProgressionRules, scoring: MetricConfiguration?, transferTargets: [TransferDomain]
+        progression: ProgressionRules, scoring: MetricConfiguration?, transferTargets: [TransferDomain],
+        primaryTarget: SustainedAttentionTarget? = nil, secondaryTargets: [SustainedAttentionTarget] = []
     ) {
         self.id = id
         self.version = version
@@ -58,6 +62,8 @@ public struct DrillDefinition: Codable, Sendable, Hashable, Identifiable {
         self.progression = progression
         self.scoring = scoring
         self.transferTargets = transferTargets
+        self.primaryTarget = primaryTarget
+        self.secondaryTargets = secondaryTargets
     }
 
     public func difficulty(level: Int) -> DifficultyConfiguration? {

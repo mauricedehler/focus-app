@@ -19,6 +19,8 @@ public final class DisplayLinkTrialRunner: NSObject {
     public let clock: SessionClock
     public var onTrialCompleted: ((TrialRecord) -> Void)?
     public var onFinished: (([TrialRecord]) -> Void)?
+    /// Called (inside the display-link callback) when the machine holds before a block, e.g. after practice.
+    public var onBlockHold: ((Int) -> Void)?
 
     /// Extra wait after a window deadline before closing, so touches that happened before the
     /// deadline but are delivered slightly later are still scored by their own timestamp.
@@ -61,11 +63,26 @@ public final class DisplayLinkTrialRunner: NSObject {
         machine.recordResponse(atMs: clock.sessionMs(fromHostSeconds: hostTimestamp))
     }
 
-    /// App backgrounded / interrupted: invalidates the active trial and halts presentation.
-    public func pause() {
+    /// App backgrounded / interrupted / cancelled: invalidates the active trial (with reason)
+    /// and halts presentation.
+    public func pause(reason: TrialInvalidReason = .interrupted) {
         presenter?.hide()
-        if let record = machine.pause(atMs: nowMs()) { onTrialCompleted?(record) }
+        if let record = machine.pause(atMs: nowMs(), reason: reason) { onTrialCompleted?(record) }
         displayLink?.isPaused = true
+    }
+
+    /// Cancels the run: the active trial is recorded as invalid (`sessionCancelled`), then stopped.
+    public func cancel() {
+        pause(reason: .sessionCancelled)
+        stop()
+    }
+
+    /// Continues after a block hold (e.g. practice → main block).
+    public func continueAfterHold() {
+        guard machine.isHeldAtBlockBoundary else { return }
+        machine.releaseHold()
+        machine.startNextTrial(at: nowMs())
+        displayLink?.isPaused = false
     }
 
     /// Continues with a fresh trial (the interrupted one stays recorded as invalid).
@@ -125,10 +142,18 @@ public final class DisplayLinkTrialRunner: NSObject {
                 }
                 if let record = machine.closeActiveTrial(atMs: atMs) { onTrialCompleted?(record) }
                 // Next trial starts at the logical deadline, so the schedule does not drift with frame jitter.
-                if machine.startNextTrial(at: atMs) == nil, machine.isFinished {
-                    stop()
-                    onFinished?(machine.completed)
-                    return
+                if machine.startNextTrial(at: atMs) == nil {
+                    if machine.isFinished {
+                        stop()
+                        onFinished?(machine.completed)
+                        return
+                    }
+                    if let block = machine.heldBeforeBlock {
+                        presenter?.hide()
+                        displayLink?.isPaused = true
+                        onBlockHold?(block)
+                        return
+                    }
                 }
             }
         }

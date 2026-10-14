@@ -72,10 +72,10 @@ import Testing
 }
 
 @Suite struct SchemaV2Tests {
-    @Test func schemaVersionIsTwo() {
-        #expect(focusSchemaVersion == 2)
+    @Test func schemaVersionIsCurrent() {
+        #expect(focusSchemaVersion == 3)
         #expect(TimingDiagnosticRun(startedAt: Fixtures.t0, device: Fixtures.device, maximumFramesPerSecond: 60, isSimulator: false,
-                                    configuration: .standard, clockStart: ClockReading(sessionMs: 0, wallClock: Fixtures.t0)).schemaVersion == 2)
+                                    configuration: .standard, clockStart: ClockReading(sessionMs: 0, wallClock: Fixtures.t0)).schemaVersion == focusSchemaVersion)
     }
 
     @Test func newTimingFieldsArePersistedUnderExplicitNames() throws {

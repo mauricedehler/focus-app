@@ -59,6 +59,24 @@ public final class AppModel {
         }
     }
 
+    /// Persists a session (raw trials + analysis snapshot) and refreshes the list.
+    /// Returns an error message instead of throwing so the UI can show it without losing the session.
+    @discardableResult
+    public func save(_ session: SessionRecord) -> String? {
+        guard let repository else { return "Kein lokaler Speicher verfügbar." }
+        do {
+            try repository.save(session)
+            load()
+            return nil
+        } catch {
+            return error.localizedDescription
+        }
+    }
+
+    public var appVersion: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.0.0"
+    }
+
     public func session(id: UUID) -> SessionRecord? {
         sessions.first { $0.id == id }
     }

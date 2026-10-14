@@ -3,7 +3,8 @@ import Foundation
 /// Version of the metric definitions in `MetricCalculator`. Bump when any definition changes,
 /// so recomputed results can be traced to the rules that produced them.
 /// v2: practice trials excluded, adaptive lapse threshold, raw + corrected SDT rates.
-public let metricDefinitionsVersion = 2
+/// v3: RT min/max/MAD, time-on-task thirds, data-quality assessment, onset error vs. estimated onset.
+public let metricDefinitionsVersion = 3
 
 /// How extreme hit / false-alarm rates (0 or 1) are handled for d′ and c.
 public enum SignalDetectionCorrection: String, Codable, Sendable, CaseIterable {

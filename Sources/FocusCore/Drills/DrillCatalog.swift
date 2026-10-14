@@ -39,13 +39,14 @@ public enum DrillCatalog {
     )
 
     /// PVT-like. Instruction: fast enough, accurate, consistent — not maximum speed.
+    /// v2: targets attention stability (primary) and response control (secondary).
     public static let stableResponse = DrillDefinition(
         id: "stable-response",
-        version: 1,
+        version: 2,
         name: "Stable Response",
         category: .attentionStability,
         primarySkill: .sustainedAttention,
-        secondarySkills: [.arousalControl],
+        secondarySkills: [],
         phase: .stabilize,
         paradigm: .simpleReaction,
         evidence: EvidenceMetadata(
@@ -64,7 +65,9 @@ public enum DrillCatalog {
         ],
         progression: ProgressionRules(allowedVariables: [.duration, .temporalPredictability]),
         scoring: provisionalScoring,
-        transferTargets: [.deepWork, .studying]
+        transferTargets: [.deepWork, .studying],
+        primaryTarget: .attentionStability,
+        secondaryTargets: [.responseControl]
     )
 
     /// Continuous go/no-go: circle = respond, triangle = withhold.

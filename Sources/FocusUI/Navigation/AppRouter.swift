@@ -7,6 +7,8 @@ public enum AppRoute: Hashable, Sendable {
     case history
     case sessionDetail(UUID)
     case about
+    /// Run a trial-based drill (by DrillDefinition id).
+    case trialDrill(String)
     #if DEBUG && canImport(UIKit)
     /// Developer-only timing check. Not compiled into release builds.
     case timingDiagnostics

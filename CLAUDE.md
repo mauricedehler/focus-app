@@ -19,6 +19,9 @@ Vollständiger Produkt-Brief: [docs/PROJECT_BRIEF.md](docs/PROJECT_BRIEF.md). Be
 - Phase 3 (Timing-Diagnose, DEBUG-only) abgeschlossen; Datenformat **v2**. Zeitfelder strikt getrennt:
   geplant / gemessen / vom System vorhergesagt / geschätzt (`PresentationTiming`). Nie „actual“ für
   Darstellungszeiten verwenden. Gerätemessungen (60/120 Hz) stehen aus → docs/TIMING.md.
+- Phase 4 (Stable Response) umgesetzt; Datenformat **v3**; Metrik-Definitionen v3. RTs bleiben
+  **vorläufig**, bis die Gerätemessungen vorliegen (`SessionAnalysis.reactionTimesProvisional`).
+  Nächste Drills / F-CPT / adaptives Training / Scoring nur nach Freigabe → docs/STABLE_RESPONSE.md.
 - Timing: siehe [docs/TIMING.md](docs/TIMING.md). Logik (`TrialStateMachine`) ist uhrfrei,
   Zeit kommt vom `DisplayLinkTrialRunner`; Rendering nur über `StimulusPresenter`.
 - Metrik-Entscheidungen (freigegeben, vorläufig): Lapse-Schwelle `max(500 ms, Median + 2,5 × MAD)`
