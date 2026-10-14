@@ -1,7 +1,9 @@
 import Foundation
 
 /// Bump when the persisted shape of `SessionRecord` changes.
-public let focusSchemaVersion = 1
+/// v2: `TrialRecord.isPractice`, `PresentationTiming` (measured callback / system-predicted /
+/// estimated display time), `estimated*` instead of `actual*` onset fields, `DeviceContext.isSimulator`.
+public let focusSchemaVersion = 2
 
 public enum InputMethod: String, Codable, Sendable {
     case touch
@@ -17,16 +19,21 @@ public enum TimingClock: String, Codable, Sendable {
 }
 
 public struct DeviceContext: Codable, Sendable, Hashable {
+    /// Hardware identifier, e.g. "iPhone16,2". In the simulator: the *simulated* model
+    /// (`SIMULATOR_MODEL_IDENTIFIER`), see `isSimulator`.
     public var model: String
     public var osVersion: String
     public var inputMethod: InputMethod
     public var displayRefreshRateHz: Int?
+    /// Simulator timing is not evidence of real-device timing.
+    public var isSimulator: Bool
 
-    public init(model: String, osVersion: String, inputMethod: InputMethod, displayRefreshRateHz: Int?) {
+    public init(model: String, osVersion: String, inputMethod: InputMethod, displayRefreshRateHz: Int?, isSimulator: Bool = false) {
         self.model = model
         self.osVersion = osVersion
         self.inputMethod = inputMethod
         self.displayRefreshRateHz = displayRefreshRateHz
+        self.isSimulator = isSimulator
     }
 }
 
@@ -96,4 +103,15 @@ public enum SessionRecordError: Error, Equatable {
     case foreignTrial
     case notRunning(SessionPhase)
     case trialOutOfOrder(Int)
+}
+
+extension DeviceContext {
+    /// Picks the model identifier. In the simulator `uname` only reports the host CPU ("arm64"),
+    /// so the simulated model from `SIMULATOR_MODEL_IDENTIFIER` is used and `isSimulator` is set.
+    public static func resolveModel(environment: [String: String], hardwareIdentifier: String) -> (model: String, isSimulator: Bool) {
+        if let simulated = environment["SIMULATOR_MODEL_IDENTIFIER"], !simulated.isEmpty {
+            return (simulated, true)
+        }
+        return (hardwareIdentifier, false)
+    }
 }

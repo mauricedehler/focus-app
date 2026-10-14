@@ -110,7 +110,7 @@ import Testing
 
     @Test func timingQualityMakesOnsetErrorVisible() {
         let m = MetricCalculator.compute(trials: trials, configuration: config, displayRefreshRateHz: 60)
-        #expect(m.timing.measuredOnsets == 12) // invalid trial has no onset
+        #expect(m.timing.presentedOnsets == 12) // invalid trial has no onset
         #expect(m.timing.maxOnsetErrorMs == 20)
         #expect(m.timing.onsetsLaterThanOneFrame == 1)
         let unknownRate = MetricCalculator.compute(trials: trials, configuration: config, displayRefreshRateHz: nil)

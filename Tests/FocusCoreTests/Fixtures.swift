@@ -51,7 +51,7 @@ enum Fixtures {
             stimulusId: "\(index)", stimulusType: target ? .circle : .triangle,
             targetClass: target ? .target : .nonTarget,
             trialStartMs: actualOnset - 300, plannedStimulusOnsetMs: actualOnset - plannedLag,
-            actualStimulusOnsetMs: invalid ? nil : actualOnset,
+            onsetPresentation: invalid ? nil : .simulated(displayAtMs: actualOnset),
             rawResponseTimestampsMs: response.map { [$0] } ?? [], responseTimestampMs: response,
             outcome: outcome
         )

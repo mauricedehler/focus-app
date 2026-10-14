@@ -18,6 +18,9 @@ public struct RootView: View {
                     case .history: SessionHistoryView()
                     case .sessionDetail(let id): SessionDetailView(sessionId: id)
                     case .about: AboutView()
+                    #if DEBUG && canImport(UIKit)
+                    case .timingDiagnostics: TimingDiagnosticsView()
+                    #endif
                     }
                 }
         }

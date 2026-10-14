@@ -5,10 +5,12 @@ import FocusCore
 
 /// Timing layer: drives a `TrialStateMachine` from the display refresh (CADisplayLink).
 ///
-/// - Planned onset: computed by the state machine (trial start + foreperiod), in session ms.
-/// - Actual onset: `CADisplayLink.targetTimestamp` of the frame in which the stimulus layer was
-///   changed — the system's *predicted* display time of that frame, not a photon measurement.
-/// - Responses: `UITouch.timestamp` (hardware event time), not the time the event was delivered.
+/// - PLANNED onset: computed by the state machine (trial start + foreperiod), in session ms.
+/// - Per visual change a `PresentationTiming` is recorded:
+///   MEASURED host time right before the layer change (`CACurrentMediaTime`),
+///   SYSTEM-PREDICTED frame time (`CADisplayLink.targetTimestamp`) and the derived ESTIMATED display
+///   time (next frame boundary if the callback ran after targetTimestamp). Never a photon measurement.
+/// - MEASURED responses: `UITouch.timestamp` (hardware event time), not the time the event was delivered.
 /// All host times use the same base (`CACurrentMediaTime`) and are converted via `SessionClock`.
 /// See docs/TIMING.md for limitations.
 @MainActor
@@ -22,8 +24,13 @@ public final class DisplayLinkTrialRunner: NSObject {
     /// deadline but are delivered slightly later are still scored by their own timestamp.
     public var closeGraceMs: Double = 20
 
+    /// Optional per-frame observation (diagnostics). nil in production; when set it only reads
+    /// display-link values and does not change any timing decision.
+    public var frameObserver: ((FrameSample) -> Void)?
+
     private weak var presenter: (any StimulusPresenter)?
     private var displayLink: CADisplayLink?
+    private var frameIndex = 0
 
     public init(machine: TrialStateMachine, clock: SessionClock, presenter: any StimulusPresenter) {
         self.machine = machine
@@ -71,30 +78,50 @@ public final class DisplayLinkTrialRunner: NSObject {
     private func nowMs() -> Double { clock.sessionMs(fromHostSeconds: CACurrentMediaTime()) }
 
     @objc private func frame(_ link: CADisplayLink) {
-        // Predicted display time of the frame being prepared now.
-        let frameMs = clock.sessionMs(fromHostSeconds: link.targetTimestamp)
-        let halfFrameMs = max(link.targetTimestamp - link.timestamp, 0) * 500
+        if let frameObserver {
+            frameObserver(FrameSample(
+                index: frameIndex,
+                callbackMs: nowMs(),
+                timestampMs: clock.sessionMs(fromHostSeconds: link.timestamp),
+                targetTimestampMs: clock.sessionMs(fromHostSeconds: link.targetTimestamp)
+            ))
+        }
+        frameIndex += 1
+
+        let targetMs = clock.sessionMs(fromHostSeconds: link.targetTimestamp)
+        let frameDurationMs = max(link.targetTimestamp - link.timestamp, 0) * 1000
+        let halfFrameMs = frameDurationMs / 2
+
+        /// Timing of a layer change issued *now* in this callback.
+        func presentation() -> PresentationTiming {
+            PresentationTiming(callbackMs: nowMs(), targetTimestampMs: targetMs,
+                               frameDurationMs: frameDurationMs > 0 ? frameDurationMs : nil)
+        }
 
         // Several events can fall into one frame (e.g. close + next trial); bounded loop.
         for _ in 0..<4 {
             guard let event = machine.nextEvent else { return }
             switch event {
             case .presentStimulus(let plannedMs):
-                // Present in the frame whose display time is closest to the planned onset.
-                guard frameMs >= plannedMs - halfFrameMs, let stimulus = machine.activeTrial?.scheduled.stimulus else { return }
+                // Present in the frame whose ESTIMATED display time is closest to the planned onset.
+                let timing = presentation()
+                guard timing.estimatedDisplayMs >= plannedMs - halfFrameMs,
+                      let stimulus = machine.activeTrial?.scheduled.stimulus else { return }
                 presenter?.show(stimulus)
-                machine.stimulusPresented(atMs: frameMs)
+                machine.stimulusPresented(timing)
 
             case .hideStimulus(let atMs):
-                guard frameMs >= atMs - halfFrameMs else { return }
+                let timing = presentation()
+                guard timing.estimatedDisplayMs >= atMs - halfFrameMs else { return }
                 presenter?.hide()
-                machine.stimulusHidden(atMs: frameMs)
+                machine.stimulusHidden(timing)
 
             case .closeTrial(let atMs):
                 guard nowMs() >= atMs + closeGraceMs else { return }
                 if machine.activeTrial?.isStimulusVisible == true {
+                    let timing = presentation()
                     presenter?.hide()
-                    machine.stimulusHidden(atMs: frameMs)
+                    machine.stimulusHidden(timing)
                 }
                 if let record = machine.closeActiveTrial(atMs: atMs) { onTrialCompleted?(record) }
                 // Next trial starts at the logical deadline, so the schedule does not drift with frame jitter.

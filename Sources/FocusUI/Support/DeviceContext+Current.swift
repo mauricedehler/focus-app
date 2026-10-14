@@ -5,11 +5,14 @@ extension DeviceContext {
     /// Device info for new sessions. The display refresh rate is filled in by the drill runtime
     /// (Phase 2) from the actual screen, so it is nil here.
     public static func current(inputMethod: InputMethod = .touch) -> DeviceContext {
-        DeviceContext(
-            model: hardwareIdentifier(),
+        let resolved = resolveModel(environment: ProcessInfo.processInfo.environment,
+                                    hardwareIdentifier: hardwareIdentifier())
+        return DeviceContext(
+            model: resolved.model,
             osVersion: ProcessInfo.processInfo.operatingSystemVersionString,
             inputMethod: inputMethod,
-            displayRefreshRateHz: nil
+            displayRefreshRateHz: nil,
+            isSimulator: resolved.isSimulator
         )
     }
 

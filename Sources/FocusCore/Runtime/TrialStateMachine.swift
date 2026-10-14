@@ -16,6 +16,9 @@ public enum ResponseDisposition: Equatable, Sendable {
     case extra
     /// After the response window had closed (trial not yet closed by the runner).
     case late
+    /// Timestamp lies before the active trial started (input delivered after the previous trial was
+    /// closed). Kept as raw data, counted separately, never scored or counted as premature.
+    case beforeTrialStart
     /// No trial active (between trials, paused, finished).
     case ignored
 }
@@ -35,11 +38,15 @@ public enum TrialEvent: Equatable, Sendable {
 /// It never reads a clock. The presentation layer reports *when things actually happened*
 /// as session milliseconds (`SessionClock`) and asks `nextEvent` what to do next:
 ///
-///     startNextTrial(at:) → presentStimulus → stimulusPresented(atMs:)
-///       → [hideStimulus → stimulusHidden(atMs:)] → recordResponse(atMs:)*
+///     startNextTrial(at:) → presentStimulus → stimulusPresented(_:)
+///       → [hideStimulus → stimulusHidden(_:)] → recordResponse(atMs:)*
 ///       → closeTrial → closeActiveTrial(atMs:) → startNextTrial(at:) …
 ///
+/// "onset" below always means the ESTIMATED onset (`PresentationTiming.estimatedDisplayMs`);
+/// responses are MEASURED input timestamps.
+///
 /// Scoring rules (per trial):
+/// - response timestamp before the trial started (late-delivered input of the previous trial) → kept raw, counted separately
 /// - response before presentation or < anticipation threshold after it → premature (counted, not scored)
 /// - first response in [onset + anticipation, onset + responseWindow] → scored response, RT = response − onset
 /// - target without scored response at window end → omission (timeout)
@@ -50,15 +57,18 @@ public struct TrialStateMachine: Sendable {
         public let scheduled: ScheduledTrial
         public let trialStartMs: Double
         public let plannedOnsetMs: Double
-        public fileprivate(set) var actualOnsetMs: Double?
-        public fileprivate(set) var actualOffsetMs: Double?
+        public fileprivate(set) var onset: PresentationTiming?
+        public fileprivate(set) var offset: PresentationTiming?
         public fileprivate(set) var responses: [Double] = []
         public fileprivate(set) var scoredResponseMs: Double?
         public fileprivate(set) var prematureCount = 0
         public fileprivate(set) var extraCount = 0
+        public fileprivate(set) var beforeStartCount = 0
         public fileprivate(set) var invalidated = false
 
-        public var isStimulusVisible: Bool { actualOnsetMs != nil && actualOffsetMs == nil }
+        /// ESTIMATED onset used for all scoring decisions.
+        public var estimatedOnsetMs: Double? { onset?.estimatedDisplayMs }
+        public var isStimulusVisible: Bool { onset != nil && offset == nil }
     }
 
     public let drill: DrillDefinition
@@ -94,16 +104,16 @@ public struct TrialStateMachine: Sendable {
 
     /// End of the active trial's response window (nil before presentation).
     public var responseWindowEndMs: Double? {
-        activeTrial?.actualOnsetMs.map { $0 + timing.responseWindowMs }
+        activeTrial?.estimatedOnsetMs.map { $0 + timing.responseWindowMs }
     }
 
     public var nextEvent: TrialEvent? {
         guard let trial = activeTrial else { return nil }
-        guard let onset = trial.actualOnsetMs else { return .presentStimulus(plannedOnsetMs: trial.plannedOnsetMs) }
+        guard let onset = trial.estimatedOnsetMs else { return .presentStimulus(plannedOnsetMs: trial.plannedOnsetMs) }
         if timing.responseEndsTrial, let response = trial.scoredResponseMs {
             return .closeTrial(atMs: response)
         }
-        if let duration = timing.stimulusDurationMs, trial.actualOffsetMs == nil {
+        if let duration = timing.stimulusDurationMs, trial.offset == nil {
             return .hideStimulus(atMs: onset + duration)
         }
         return .closeTrial(atMs: onset + timing.responseWindowMs)
@@ -122,15 +132,16 @@ public struct TrialStateMachine: Sendable {
         return trial
     }
 
-    /// Reports when the stimulus actually became visible (best estimate of the display time).
-    public mutating func stimulusPresented(atMs actualMs: Double) {
-        guard activeTrial?.actualOnsetMs == nil else { return }
-        activeTrial?.actualOnsetMs = actualMs
+    /// Reports the presentation of the stimulus (measured callback, predicted frame time, estimate).
+    public mutating func stimulusPresented(_ presentation: PresentationTiming) {
+        guard activeTrial != nil, activeTrial?.onset == nil else { return }
+        activeTrial?.onset = presentation
     }
 
-    public mutating func stimulusHidden(atMs ms: Double) {
-        guard activeTrial?.actualOnsetMs != nil, activeTrial?.actualOffsetMs == nil else { return }
-        activeTrial?.actualOffsetMs = ms
+    /// Reports the frame that removed the stimulus.
+    public mutating func stimulusHidden(_ presentation: PresentationTiming) {
+        guard activeTrial?.onset != nil, activeTrial?.offset == nil else { return }
+        activeTrial?.offset = presentation
     }
 
     /// Classifies a response. Pass the input event's own timestamp, not "now".
@@ -139,7 +150,12 @@ public struct TrialStateMachine: Sendable {
         trial.responses.append(timestampMs)
         defer { activeTrial = trial }
 
-        guard let onset = trial.actualOnsetMs, timestampMs - onset >= timing.anticipationThresholdMs else {
+        if timestampMs < trial.trialStartMs {
+            trial.beforeStartCount += 1
+            return .beforeTrialStart
+        }
+
+        guard let onset = trial.estimatedOnsetMs, timestampMs - onset >= timing.anticipationThresholdMs else {
             trial.prematureCount += 1
             return .premature
         }
@@ -156,6 +172,7 @@ public struct TrialStateMachine: Sendable {
     }
 
     /// Closes the active trial and scores it. Missing response at window end = omission / correct rejection.
+    /// `ms` is the logical close time; it is never written into any display timestamp.
     @discardableResult
     public mutating func closeActiveTrial(atMs ms: Double) -> TrialRecord? {
         guard let trial = activeTrial else { return nil }
@@ -163,7 +180,7 @@ public struct TrialStateMachine: Sendable {
 
         let responded = trial.scoredResponseMs != nil
         let outcome: TrialOutcome
-        if trial.invalidated || trial.actualOnsetMs == nil {
+        if trial.invalidated || trial.onset == nil {
             outcome = .invalid
         } else if trial.scheduled.targetClass == .target {
             outcome = responded ? .hit : .omission
@@ -178,10 +195,10 @@ public struct TrialStateMachine: Sendable {
             stimulusId: trial.scheduled.stimulusId, stimulusType: trial.scheduled.stimulus,
             targetClass: trial.scheduled.targetClass,
             trialStartMs: trial.trialStartMs, plannedStimulusOnsetMs: trial.plannedOnsetMs,
-            actualStimulusOnsetMs: trial.actualOnsetMs,
-            actualStimulusOffsetMs: trial.actualOffsetMs ?? (trial.actualOnsetMs != nil ? ms : nil),
+            onsetPresentation: trial.onset, offsetPresentation: trial.offset,
             rawResponseTimestampsMs: trial.responses, responseTimestampMs: outcome == .invalid ? nil : trial.scoredResponseMs,
             prematureResponseCount: trial.prematureCount, extraResponseCount: trial.extraCount,
+            responsesBeforeTrialStartCount: trial.beforeStartCount,
             outcome: outcome
         )
         completed.append(record)

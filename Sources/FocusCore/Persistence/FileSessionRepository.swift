@@ -45,7 +45,9 @@ public struct FileSessionRepository: SessionRepository {
         var sessions: [SessionRecord] = []
         var unreadable: [URL] = []
         for url in urls {
-            if let data = try? Data(contentsOf: url), let s = try? decoder.decode(SessionRecord.self, from: data) {
+            // Other schema versions are reported as unreadable (no silent migration of raw data).
+            if let data = try? Data(contentsOf: url), let s = try? decoder.decode(SessionRecord.self, from: data),
+               s.schemaVersion == focusSchemaVersion {
                 sessions.append(s)
             } else {
                 unreadable.append(url)

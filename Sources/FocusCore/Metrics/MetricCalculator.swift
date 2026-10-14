@@ -94,17 +94,25 @@ public struct BlockSummary: Codable, Sendable, Hashable {
     public var medianReactionTimeMs: Double?
 }
 
-/// Deviation of actual from planned stimulus onsets. Phones are not lab equipment —
-/// this makes the error visible instead of pretending it is zero.
+/// Deviation of ESTIMATED from PLANNED stimulus onsets, plus how often the presenting callback ran
+/// after its own targetTimestamp. Phones are not lab equipment — this makes the error visible.
 public struct TimingQuality: Codable, Sendable, Hashable {
-    public var measuredOnsets: Int
+    /// Trials with a presentation record.
+    public var presentedOnsets: Int
+    /// estimated − planned onset
     public var meanOnsetErrorMs: Double?
     public var p95OnsetErrorMs: Double?
     public var maxOnsetErrorMs: Double?
+    /// Presentations whose callback started after its targetTimestamp (estimate shifted to a later frame).
+    public var lateCallbackPresentations: Int
     /// Frame duration used for `onsetsLaterThanOneFrame` (from the device refresh rate).
     public var frameDurationMs: Double?
     public var onsetsLaterThanOneFrame: Int?
 }
+
+/// Tolerance for frame-category comparisons, so floating-point noise (e.g. 16.6667 vs 16.66670001)
+/// does not move a value across a frame boundary. 1 ns — far below any meaningful timing difference.
+public let frameComparisonToleranceMs = 1e-6
 
 public enum MetricCalculator {
     public static func compute(
@@ -139,7 +147,7 @@ public enum MetricCalculator {
         }
 
         let slopePairs = hits.compactMap { t -> (Double, Double)? in
-            guard let rt = t.reactionTimeMs, let onset = t.actualStimulusOnsetMs else { return nil }
+            guard let rt = t.reactionTimeMs, let onset = t.estimatedStimulusOnsetMs else { return nil }
             return (onset / 60_000, rt)
         }
 
@@ -239,15 +247,16 @@ public enum MetricCalculator {
     }
 
     public static func timingQuality(trials: [TrialRecord], displayRefreshRateHz: Int?) -> TimingQuality {
-        let errors = trials.compactMap(\.onsetErrorMs)
+        let errors = trials.compactMap(\.estimatedOnsetErrorMs)
         let frame = displayRefreshRateHz.flatMap { $0 > 0 ? 1000.0 / Double($0) : nil }
         return TimingQuality(
-            measuredOnsets: errors.count,
+            presentedOnsets: errors.count,
             meanOnsetErrorMs: Statistics.mean(errors),
             p95OnsetErrorMs: Statistics.percentile(errors, 0.95),
             maxOnsetErrorMs: errors.max(),
+            lateCallbackPresentations: trials.filter { $0.onsetCallbackAfterTarget == true }.count,
             frameDurationMs: frame,
-            onsetsLaterThanOneFrame: frame.map { f in errors.filter { $0 > f }.count }
+            onsetsLaterThanOneFrame: frame.map { f in errors.filter { $0 > f + frameComparisonToleranceMs }.count }
         )
     }
 

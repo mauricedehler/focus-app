@@ -35,7 +35,7 @@ import Testing
             TrialRecord(sessionId: session.id, userId: userId, drillId: t.drillId, drillVersion: t.drillVersion,
                         trialIndex: t.trialIndex, block: t.block, difficultyLevel: t.difficultyLevel, stimulusId: t.stimulusId,
                         stimulusType: t.stimulusType, targetClass: t.targetClass, trialStartMs: t.trialStartMs,
-                        plannedStimulusOnsetMs: t.plannedStimulusOnsetMs, actualStimulusOnsetMs: t.actualStimulusOnsetMs,
+                        plannedStimulusOnsetMs: t.plannedStimulusOnsetMs, onsetPresentation: t.onsetPresentation,
                         rawResponseTimestampsMs: t.rawResponseTimestampsMs, responseTimestampMs: t.responseTimestampMs,
                         outcome: t.outcome)
         }
@@ -46,7 +46,7 @@ import Testing
         #expect(loaded.sessions == [session])
         #expect(try repo.session(id: session.id) == session)
         #expect(try repo.session(id: UUID()) == nil)
-        #expect(loaded.sessions[0].trials[0].onsetErrorMs == 3)
+        #expect(loaded.sessions[0].trials[0].estimatedOnsetErrorMs == 3)
         #expect(loaded.sessions[0].drill?.stimulusSeed == .max)
         #expect(loaded.sessions[0].schemaVersion == focusSchemaVersion)
     }

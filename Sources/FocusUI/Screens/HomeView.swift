@@ -42,6 +42,18 @@ struct HomeView: View {
                 }
             }
 
+            #if DEBUG && canImport(UIKit)
+            Section {
+                NavigationLink(value: AppRoute.timingDiagnostics) {
+                    Label("Timing-Diagnose", systemImage: "stopwatch")
+                }
+            } header: {
+                Text("Entwicklung")
+            } footer: {
+                Text("Nur in Debug-Builds sichtbar.")
+            }
+            #endif
+
             if let error = model.loadError {
                 Section("Speicher") {
                     Text("Lokale Daten konnten nicht geladen werden: \(error)")

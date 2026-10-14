@@ -14,12 +14,12 @@ func simulate(
         switch event {
         case .presentStimulus(let plannedMs):
             let onset = plannedMs + displayLagMs
-            m.stimulusPresented(atMs: onset)
+            m.stimulusPresented(.simulated(displayAtMs: onset))
             if let scheduled = m.activeTrial?.scheduled, let rt = respond(scheduled) {
                 _ = m.recordResponse(atMs: onset + rt)
             }
         case .hideStimulus(let atMs):
-            m.stimulusHidden(atMs: atMs)
+            m.stimulusHidden(.simulated(displayAtMs: atMs))
         case .closeTrial(let atMs):
             m.closeActiveTrial(atMs: atMs)
             m.startNextTrial(at: atMs)
@@ -92,9 +92,9 @@ func simulate(
         let trial = m.startNextTrial(at: 1_000)!
         #expect(trial.plannedOnsetMs == 1_000 + trial.scheduled.foreperiodMs)
         #expect(m.nextEvent == .presentStimulus(plannedOnsetMs: trial.plannedOnsetMs))
-        m.stimulusPresented(atMs: trial.plannedOnsetMs + 8)
+        m.stimulusPresented(.simulated(displayAtMs: trial.plannedOnsetMs + 8))
         #expect(m.nextEvent == .hideStimulus(atMs: trial.plannedOnsetMs + 8 + 250))
-        m.stimulusHidden(atMs: trial.plannedOnsetMs + 258)
+        m.stimulusHidden(.simulated(displayAtMs: trial.plannedOnsetMs + 258))
         #expect(m.nextEvent == .closeTrial(atMs: trial.plannedOnsetMs + 8 + 900))
     }
 
@@ -111,7 +111,7 @@ func simulate(
         var m = try machine()
         let trial = m.startNextTrial(at: 0)!
         #expect(m.recordResponse(atMs: trial.plannedOnsetMs - 5) == .premature) // before presentation
-        m.stimulusPresented(atMs: trial.plannedOnsetMs)
+        m.stimulusPresented(.simulated(displayAtMs: trial.plannedOnsetMs))
         #expect(m.recordResponse(atMs: trial.plannedOnsetMs + 99) == .premature) // < 100 ms anticipation
         #expect(m.recordResponse(atMs: trial.plannedOnsetMs + 330) == .accepted(reactionTimeMs: 330))
         #expect(m.recordResponse(atMs: trial.plannedOnsetMs + 500) == .extra)
@@ -120,14 +120,14 @@ func simulate(
         #expect(r.reactionTimeMs == 330 && r.responseTimestampMs == trial.plannedOnsetMs + 330)
         #expect(r.prematureResponseCount == 2 && r.extraResponseCount == 2)
         #expect(r.rawResponseTimestampsMs.count == 5)
-        #expect(r.actualStimulusOffsetMs == trial.plannedOnsetMs + 900) // never hidden explicitly → closed at window end
+        #expect(r.estimatedStimulusOffsetMs == nil && r.offsetPresentation == nil) // never hidden → no fabricated offset
         #expect(m.recordResponse(atMs: 99_999) == .ignored)
     }
 
     @Test func simpleReactionResponseEndsTrialAndNextStartsThere() throws {
         var m = try machine(DrillCatalog.stableResponse)
         let t = m.startNextTrial(at: 0)!
-        m.stimulusPresented(atMs: t.plannedOnsetMs)
+        m.stimulusPresented(.simulated(displayAtMs: t.plannedOnsetMs))
         #expect(m.nextEvent == .closeTrial(atMs: t.plannedOnsetMs + 1_500)) // no response yet → window end
         _ = m.recordResponse(atMs: t.plannedOnsetMs + 280)
         #expect(m.nextEvent == .closeTrial(atMs: t.plannedOnsetMs + 280))
@@ -140,7 +140,7 @@ func simulate(
         var m = try machine(DrillCatalog.stableResponse)
         simulate(&m, displayLagMs: 12) { _ in 300 }
         #expect(m.completed.count == 65)
-        #expect(m.completed.allSatisfy { $0.onsetErrorMs == 12 && $0.reactionTimeMs == 300 && $0.outcome == .hit })
+        #expect(m.completed.allSatisfy { $0.estimatedOnsetErrorMs == 12 && $0.reactionTimeMs == 300 && $0.outcome == .hit })
         #expect(m.completed.prefix(5).allSatisfy { $0.isPractice })
         #expect(m.completed.map(\.trialIndex) == Array(0..<65))
     }
@@ -148,7 +148,7 @@ func simulate(
     @Test func pauseInvalidatesActiveTrialAndBlocksUntilResume() throws {
         var m = try machine()
         let t = m.startNextTrial(at: 0)!
-        m.stimulusPresented(atMs: t.plannedOnsetMs)
+        m.stimulusPresented(.simulated(displayAtMs: t.plannedOnsetMs))
         _ = m.recordResponse(atMs: t.plannedOnsetMs + 300)
         let invalid = m.pause(atMs: t.plannedOnsetMs + 400)!
         #expect(invalid.outcome == .invalid && invalid.reactionTimeMs == nil && !invalid.correct)
@@ -163,7 +163,7 @@ func simulate(
         var m = try machine()
         m.startNextTrial(at: 0)
         let r = m.pause(atMs: 50)!
-        #expect(r.outcome == .invalid && r.actualStimulusOnsetMs == nil && r.actualStimulusOffsetMs == nil)
+        #expect(r.outcome == .invalid && r.estimatedStimulusOnsetMs == nil && r.estimatedStimulusOffsetMs == nil)
     }
 
     @Test func recordsFeedMetricsEndToEnd() throws {

@@ -20,18 +20,22 @@ public enum TrialOutcome: String, Codable, Sendable, CaseIterable {
 public struct DistractorMetadata: Codable, Sendable, Hashable {
     public var modality: SensoryModality
     public var type: String
-    /// ms since session start (same clock as stimulus onsets).
+    /// PLANNED onset, ms since session start (same clock as stimulus onsets).
     public var plannedOnsetMs: Double?
-    public var actualOnsetMs: Double?
+    /// Measured callback / system-predicted / estimated timing of a visual distractor (nil if not visual or not shown).
+    public var presentation: PresentationTiming?
     public var durationMs: Double?
 
-    public init(modality: SensoryModality, type: String, plannedOnsetMs: Double? = nil, actualOnsetMs: Double? = nil, durationMs: Double? = nil) {
+    public init(modality: SensoryModality, type: String, plannedOnsetMs: Double? = nil, presentation: PresentationTiming? = nil, durationMs: Double? = nil) {
         self.modality = modality
         self.type = type
         self.plannedOnsetMs = plannedOnsetMs
-        self.actualOnsetMs = actualOnsetMs
+        self.presentation = presentation
         self.durationMs = durationMs
     }
+
+    /// ESTIMATED distractor onset.
+    public var estimatedOnsetMs: Double? { presentation?.estimatedDisplayMs }
 }
 
 public enum ThoughtProbeAnswer: String, Codable, Sendable, CaseIterable {
@@ -44,7 +48,8 @@ public enum ThoughtProbeAnswer: String, Codable, Sendable, CaseIterable {
 
 /// One stimulus presentation — the raw unit of all analysis.
 ///
-/// Every time value is **milliseconds since session start** on the session's monotonic clock
+/// Planned, measured, system-predicted and estimated times are kept in separate fields; the
+/// field name always says which one it is. Every time value is **milliseconds since session start** on the session's monotonic clock
 /// (`SessionRecord.timingClock`). Device model, input method and readiness are stored once per
 /// session and joined on export (normalized, not repeated per trial).
 public struct TrialRecord: Codable, Sendable, Hashable {
@@ -66,22 +71,32 @@ public struct TrialRecord: Codable, Sendable, Hashable {
     public let targetClass: TargetClass
     public let distractor: DistractorMetadata?
 
-    // Timing
+    // Timing — PLANNED
     public let trialStartMs: Double
     public let plannedStimulusOnsetMs: Double
-    /// When the stimulus frame was actually presented; nil if it never was.
-    public let actualStimulusOnsetMs: Double?
-    public let actualStimulusOffsetMs: Double?
 
-    // Responses
+    // Timing — MEASURED callback + SYSTEM-PREDICTED frame time + ESTIMATE (see PresentationTiming)
+    /// Show: nil if the stimulus was never presented.
+    public let onsetPresentation: PresentationTiming?
+    /// Hide: nil if no hide was reported (e.g. trial invalidated while visible).
+    public let offsetPresentation: PresentationTiming?
+    /// ESTIMATED display time of the stimulus frame (= onsetPresentation.estimatedDisplayMs).
+    /// Not a measured pixel onset.
+    public let estimatedStimulusOnsetMs: Double?
+    /// ESTIMATED display time of the frame that removed the stimulus.
+    public let estimatedStimulusOffsetMs: Double?
+
+    // Responses — MEASURED (UITouch.timestamp, hardware event time)
     /// Every raw response timestamp in this trial, including premature and extra ones.
     public let rawResponseTimestampsMs: [Double]
     /// The response that was scored (first one inside the valid window).
     public let responseTimestampMs: Double?
-    /// responseTimestampMs - actualStimulusOnsetMs.
+    /// responseTimestampMs − estimatedStimulusOnsetMs: measured response minus *estimated* onset.
     public let reactionTimeMs: Double?
     public let prematureResponseCount: Int
     public let extraResponseCount: Int
+    /// Responses whose timestamp lies before `trialStartMs` (input delivered after the previous trial closed).
+    public let responsesBeforeTrialStartCount: Int
 
     // Scoring (derived from `outcome`, stored explicitly for exports)
     public let outcome: TrialOutcome
@@ -97,9 +112,10 @@ public struct TrialRecord: Codable, Sendable, Hashable {
         sessionId: UUID, userId: UUID, drillId: String, drillVersion: Int,
         trialIndex: Int, block: Int, difficultyLevel: Int, isPractice: Bool = false,
         stimulusId: String, stimulusType: StimulusKind, targetClass: TargetClass, distractor: DistractorMetadata? = nil,
-        trialStartMs: Double, plannedStimulusOnsetMs: Double, actualStimulusOnsetMs: Double?, actualStimulusOffsetMs: Double? = nil,
+        trialStartMs: Double, plannedStimulusOnsetMs: Double,
+        onsetPresentation: PresentationTiming?, offsetPresentation: PresentationTiming? = nil,
         rawResponseTimestampsMs: [Double], responseTimestampMs: Double?,
-        prematureResponseCount: Int = 0, extraResponseCount: Int = 0,
+        prematureResponseCount: Int = 0, extraResponseCount: Int = 0, responsesBeforeTrialStartCount: Int = 0,
         outcome: TrialOutcome, thoughtProbe: ThoughtProbeAnswer? = nil, selfCaughtLapse: Bool? = nil
     ) {
         self.sessionId = sessionId
@@ -116,17 +132,20 @@ public struct TrialRecord: Codable, Sendable, Hashable {
         self.distractor = distractor
         self.trialStartMs = trialStartMs
         self.plannedStimulusOnsetMs = plannedStimulusOnsetMs
-        self.actualStimulusOnsetMs = actualStimulusOnsetMs
-        self.actualStimulusOffsetMs = actualStimulusOffsetMs
+        self.onsetPresentation = onsetPresentation
+        self.offsetPresentation = offsetPresentation
+        self.estimatedStimulusOnsetMs = onsetPresentation?.estimatedDisplayMs
+        self.estimatedStimulusOffsetMs = offsetPresentation?.estimatedDisplayMs
         self.rawResponseTimestampsMs = rawResponseTimestampsMs
         self.responseTimestampMs = responseTimestampMs
-        if let response = responseTimestampMs, let onset = actualStimulusOnsetMs {
+        if let response = responseTimestampMs, let onset = onsetPresentation?.estimatedDisplayMs {
             self.reactionTimeMs = response - onset
         } else {
             self.reactionTimeMs = nil
         }
         self.prematureResponseCount = prematureResponseCount
         self.extraResponseCount = extraResponseCount
+        self.responsesBeforeTrialStartCount = responsesBeforeTrialStartCount
         self.outcome = outcome
         self.correct = outcome == .hit || outcome == .correctRejection
         self.omission = outcome == .omission
@@ -137,8 +156,10 @@ public struct TrialRecord: Codable, Sendable, Hashable {
 
     public var isValid: Bool { outcome != .invalid }
     public var distractorPresent: Bool { distractor != nil }
-    /// actual - planned onset; nil when the stimulus was never shown.
-    public var onsetErrorMs: Double? { actualStimulusOnsetMs.map { $0 - plannedStimulusOnsetMs } }
-    /// Position of the trial on the session timeline (actual onset if known).
-    public var timeSinceSessionStartMs: Double { actualStimulusOnsetMs ?? plannedStimulusOnsetMs }
+    /// ESTIMATED − PLANNED onset; nil when the stimulus was never shown.
+    public var estimatedOnsetErrorMs: Double? { estimatedStimulusOnsetMs.map { $0 - plannedStimulusOnsetMs } }
+    /// Whether the presenting callback started after its own targetTimestamp (nil if never shown).
+    public var onsetCallbackAfterTarget: Bool? { onsetPresentation?.callbackAfterTarget }
+    /// Position of the trial on the session timeline (estimated onset if known, else planned).
+    public var timeSinceSessionStartMs: Double { estimatedStimulusOnsetMs ?? plannedStimulusOnsetMs }
 }

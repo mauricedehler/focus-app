@@ -1,91 +1,156 @@
 # Timing-Architektur (Reaktionszeit-Tasks)
 
-Stand: Phase 2 Foundation · gilt für `simpleReaction` und `goNoGo`.
+Stand: Phase 3 abgeschlossen · Datenformat v2 · gilt für `simpleReaction` und `goNoGo`.
 
 > Ein Smartphone ist kein Labor-Reaktionszeitgerät. Ziel ist nicht, das zu verbergen, sondern
-> Timing-Fehler **klein zu halten, zu messen und mitzuspeichern**.
+> Timing-Fehler **klein zu halten, zu messen, zu kennzeichnen und mitzuspeichern**.
+
+## Begriffe — konsequent getrennt
+
+| Art | Bedeutung | Beispiele (Feldnamen) |
+|---|---|---|
+| **geplant** | von der Software festgelegt | `trialStartMs`, `plannedStimulusOnsetMs` |
+| **gemessen** | von einer Uhr abgelesen | `PresentationTiming.callbackMs`, `rawResponseTimestampsMs`, `responseTimestampMs` |
+| **vom System vorhergesagt** | Angabe von iOS, keine Messung | `PresentationTiming.targetTimestampMs` |
+| **geschätzt** | von uns abgeleitet, mit Methode | `PresentationTiming.estimatedDisplayMs` (+ `estimateMethod`), `estimatedStimulusOnsetMs/OffsetMs` |
+| **abgeleitet** | berechnet aus obigen | `reactionTimeMs` = gemessene Antwort − **geschätzter** Onset; `estimatedOnsetErrorMs` = geschätzt − geplant |
+
+Kein Feld behauptet einen gemessenen Pixel-/Photonen-Onset. (v1 hieß das Feld `actualStimulusOnsetMs` — irreführend, daher in v2 umbenannt.)
 
 ## Schichten
 
 | Schicht | Datei | Aufgabe | Kennt Uhr? | Kennt UI? |
 |---|---|---|---|---|
-| Planung | `FocusCore/Runtime/TrialScheduler.swift` | Reproduzierbare Trial-Folge aus Seed (Übung + Blöcke, Zielanteil, Foreperiods) | nein | nein |
+| Planung | `FocusCore/Runtime/TrialScheduler.swift` | Reproduzierbare Trial-Folge aus Seed | nein | nein |
 | Logik | `FocusCore/Runtime/TrialStateMachine.swift` | Zustände, nächstes Ereignis, Antwortklassifikation, Scoring, Pausen | nein — bekommt Zeitstempel | nein |
-| Zeitbasis | `FocusCore/Runtime/SessionClock.swift` | Host-Sekunden → Session-Millisekunden | ja | nein |
-| Timing | `FocusUI/Runtime/DisplayLinkTrialRunner.swift` | Synchronisiert Logik mit der Bildwiederholung (`CADisplayLink`) | ja | nur über Protokoll |
-| Darstellung | `FocusUI/Runtime/StimulusCanvasView.swift` | Zeichnet Reiz per Core-Animation-Layer, meldet Touch-Zeitstempel | nein | ja |
-
-Die Logik ist komplett ohne Uhr testbar (`RuntimeTests.swift` simuliert Sessions deterministisch).
+| Zeitwerte | `FocusCore/Records/PresentationTiming.swift` | gemessen / vorhergesagt / geschätzt + Schätzregel | nein | nein |
+| Zeitbasis | `FocusCore/Runtime/SessionClock.swift` | Host-Sekunden → Session-ms | ja | nein |
+| Timing | `FocusUI/Runtime/DisplayLinkTrialRunner.swift` | Synchronisation mit der Bildwiederholung (`CADisplayLink`) | ja | nur über Protokoll |
+| Darstellung | `FocusUI/Runtime/StimulusCanvasView.swift` | Reiz per Core-Animation-Layer, Touch-Zeitstempel | nein | ja |
 
 ## Zeitbasis
 
-- Alle Trial-Zeiten sind **Millisekunden seit Session-Start** (`SessionClock`).
-- Host-Zeit = Systemuptime in Sekunden. Dieselbe Basis haben `CACurrentMediaTime()`,
-  `CADisplayLink.timestamp/targetTimestamp` und `UITouch.timestamp` → direkt vergleichbar.
-- Monoton: unabhängig von Uhrzeit-/Zeitzonenänderungen. **Steht still, während das Gerät schläft.**
-- Wanduhrzeit (`Date`) wird nur für Lifecycle-Ereignisse gespeichert, nie für Reaktionszeiten.
-- `SessionRecord.timingClock` dokumentiert die Quelle (`machAbsoluteTime` bzw. `simulated` in Tests).
+- Alle Trial-Zeiten: **Millisekunden seit Session-Start** (`SessionClock`, Ursprung = `CACurrentMediaTime()`).
+- `CACurrentMediaTime`, `CADisplayLink.timestamp/targetTimestamp`, `UITouch.timestamp` und
+  `ProcessInfo.systemUptime` teilen eine Basis — im Simulator gemessen: Offset ≈ 0,0001 ms.
+- Monoton; **steht still, während das Gerät schläft**. Wanduhr (`Date`) nur für Lifecycle-Ereignisse.
 
-## Welche Zeitstempel was bedeuten
+## PresentationTiming — was pro Ein-/Ausblendung gespeichert wird
 
-| Feld (`TrialRecord`) | Bedeutung | Quelle |
+| Feld | Art | Technisch |
 |---|---|---|
-| `trialStartMs` | Logischer Trial-Beginn = Ende des vorherigen Trials (Fenster-Ende bzw. Antwort) | Zustandsmaschine (Deadline, nicht Frame-Zeit → kein Drift durch Frame-Jitter) |
-| `plannedStimulusOnsetMs` | **Geplanter Onset** = `trialStartMs + foreperiod` (Foreperiod aus Seed, gleichverteilt, ganze ms) | Zustandsmaschine |
-| `actualStimulusOnsetMs` | **Tatsächliche Darstellung (Schätzung)** = `CADisplayLink.targetTimestamp` des Frames, in dem der Reiz-Layer sichtbar geschaltet wurde | Runner |
-| `actualStimulusOffsetMs` | `targetTimestamp` des Frames, in dem der Reiz ausgeblendet wurde (bzw. Trial-Ende) | Runner |
-| `rawResponseTimestampsMs` | Alle Touch-Downs: `UITouch.timestamp` (Zeitpunkt des Hardware-Ereignisses, nicht der Zustellung) | Canvas → Runner |
-| `responseTimestampMs` | Erste Antwort im gültigen Fenster | Zustandsmaschine |
-| `reactionTimeMs` | `responseTimestampMs − actualStimulusOnsetMs` (nie gegen den geplanten Onset) | `TrialRecord` |
+| `callbackMs` | gemessen | `CACurrentMediaTime()` im Display-Link-Callback, **unmittelbar vor** der Layer-Änderung |
+| `targetTimestampMs` | vorhergesagt | `CADisplayLink.targetTimestamp` dieses Callbacks |
+| `frameDurationMs` | vorhergesagt | `targetTimestamp − timestamp` (Nominal-Frame) |
+| `callbackAfterTarget` | abgeleitet, explizit gespeichert | `callbackMs > targetTimestampMs` |
+| `estimatedDisplayMs` | geschätzt | siehe Schätzregel |
+| `estimateMethod` | Metadaten | welche Regel angewendet wurde |
 
-`onsetErrorMs = actual − planned` wird pro Trial abgeleitet und in `TimingQuality`
-(Mittel, p95, Max, Anteil > 1 Frame) zusammengefasst.
+### Schätzregel
+
+| Fall | `estimateMethod` | `estimatedDisplayMs` |
+|---|---|---|
+| Callback vor/zum `targetTimestamp` | `targetTimestamp` | `targetTimestamp` |
+| Callback **nach** `targetTimestamp` | `nextFrameAfterLateCallback` | erste Frame-Grenze nach dem Callback: `target + n × frame` |
+| Callback danach, Frame-Dauer unbekannt | `lateCallbackUnadjusted` | `targetTimestamp` (vermutlich zu früh, gekennzeichnet) |
+| Tests/Simulation | `simulated` | synthetisch |
+
+Die Regel ist eine **Annahme** (Änderung erscheint frühestens mit dem nächsten Frame-Takt nach dem
+Callback); Render-Server- und Display-Latenz sind darin nicht enthalten und nicht messbar.
 
 ## Display-Synchronisation
 
 1. `CADisplayLink` (bevorzugt 120 Hz, min. 60 Hz) ruft pro Frame `frame(_:)` auf.
-2. `targetTimestamp` = vom System **vorhergesagter** Anzeigezeitpunkt des Frames, der gerade vorbereitet wird.
-3. Der Reiz wird in dem Frame sichtbar geschaltet, dessen `targetTimestamp` dem geplanten Onset am
-   nächsten liegt (`targetTimestamp ≥ planned − ½ Frame`). Fehler dadurch: max. ±½ Frame
-   (±4,2 ms bei 120 Hz, ±8,3 ms bei 60 Hz), zusätzlich zu den unten genannten Quellen.
-4. Änderungen am `CAShapeLayer` laufen ohne implizite Animation (`CATransaction.setDisableActions`).
-   **SwiftUI-Animationen werden für Reize nicht verwendet** — sie haben keinen definierten Onset.
-5. Fenster-Ende: geschlossen wird erst bei `now ≥ Deadline + 20 ms` (`closeGraceMs`), damit
-   Touches, die vor der Deadline passierten, aber später zugestellt werden, noch nach ihrem
-   eigenen Zeitstempel gewertet werden. Die Wertung selbst nutzt nur Zeitstempel, nie den Schließzeitpunkt.
+2. Für jede anstehende Änderung wird zuerst das `PresentationTiming` gebildet.
+3. Der Reiz wird in dem Frame sichtbar geschaltet, dessen **geschätzte** Anzeigezeit dem geplanten
+   Onset am nächsten liegt (`estimatedDisplayMs ≥ planned − ½ Frame`) → Rasterfehler ±½ Frame.
+4. Layer-Änderungen ohne implizite Animation (`CATransaction.setDisableActions`); keine SwiftUI-Animationen.
+5. Fenster-Ende: geschlossen erst bei `now ≥ Deadline + 20 ms`, damit spät zugestellte Touches noch nach
+   ihrem eigenen Zeitstempel gewertet werden. Noch später zugestellte Touches werden im Folgetrial als
+   `beforeTrialStart` erkannt (Zeitstempel < Trial-Start), roh gespeichert, separat gezählt
+   (`responsesBeforeTrialStartCount`) und **nicht** als vorzeitig gewertet.
 
-## Scoring-Regeln
+## Scoring-Regeln ("Onset" = geschätzter Onset)
 
-- Antwort vor Darstellung oder < `anticipationThresholdMs` (100 ms) nach Onset → **premature** (gezählt, nicht gewertet)
-- Erste Antwort in `[Onset + 100 ms, Onset + responseWindowMs]` → gewertete Antwort
-- Weitere Antworten → **extra**; nach Fensterende → **late** (beide gezählt, roh gespeichert)
-- Ziel ohne gewertete Antwort bei Fensterende → **omission** (Timeout)
-- Nicht-Ziel mit Antwort → **commission**, ohne → **correct rejection**
-- `simpleReaction`: Antwort beendet den Trial, nächste Foreperiod startet ab Antwortzeitpunkt
-- `goNoGo`: feste Taktung — Reiz 250 ms, Fenster 900 ms ab Onset, unabhängig von Antworten
+- Zeitstempel vor Trial-Start → `beforeTrialStart` (roh, separat gezählt)
+- vor Darstellung oder < 100 ms nach Onset → **premature**
+- erste Antwort in `[Onset + 100 ms, Onset + Fenster]` → gewertet, RT = Antwort − Onset
+- weitere → **extra**; nach Fenster → **late**
+- Ziel ohne Antwort bei Fensterende → **omission**; Nicht-Ziel mit/ohne Antwort → **commission / correct rejection**
+- Pause während aktivem Trial oder nie dargestellt → **invalid** (Rohdaten bleiben)
+- Kein Ausblenden gemeldet → `offsetPresentation = nil` (es wird **kein** Offset erfunden)
 
-## Unterbrechungen / Hintergrund
+## Unterbrechungen
 
-- `pause()` (z. B. bei `scenePhase != .active`): aktiver Trial wird **invalid** (Rohdaten bleiben),
-  keine neuen Trials bis `resume()`. Nach `resume()` beginnt ein neuer Trial.
-- Session-seitig wird die Unterbrechung im `SessionLifecycle` (Wanduhr + Session-ms) protokolliert.
-- Invalide Trials sind in allen Metriken ausgeschlossen, werden aber gezählt.
+`pause()` invalidiert den aktiven Trial, pausiert den Display-Link; `resume()` startet einen neuen Trial.
+Abbruch der Diagnose erfasst den aktiven Trial ebenfalls als invalid. Lücken während protokollierter
+Unterbrechungen zählen in der Diagnose nicht als verpasste Frames.
+
+## Timing-Diagnose (nur DEBUG)
+
+*Home → Entwicklung → Timing-Diagnose* (`#if DEBUG && canImport(UIKit)`; im Release-Binary nachweislich
+nicht enthalten). Nutzt denselben Pfad wie Drills; einziger Zusatz: optionaler `frameObserver` im Runner
+(nur lesend, in Produktion `nil`). Rohdaten: `Application Support/FocusData/diagnostics/*.json`, Export per Teilen.
+
+Kennzahlen: geschätzt − geplant (Median, Mittel, SD, IQR, Min/Max, p90/p95/p99; ±1 / >1 / >2 Frames),
+vorhergesagt − geplant, Callback-Vorlauf, Anteil später Callbacks, Schätzmethoden, Frame-Intervalle,
+beobachtete Rate, verpasste Frames, Callback-Latenz, Uhren-Drift, Host-Clock-Offset, Unterbrechungen.
+
+### Befund Simulator (iPhone 18 Pro / `iPhone19,2`, iOS 27.0, 60 Hz) — *nicht* auf Geräte übertragbar
+
+| | v1-Runner | v2-Runner |
+|---|---|---|
+| Callback nach `targetTimestamp` | 60/60 (unbemerkt) | 60/60, gekennzeichnet |
+| Callback-Vorlauf Median | ≈ −0,5 ms | −0,52 ms |
+| geschätzt − geplant Median / Bereich | (gespeichert als „actual“: 1,8 ms, ±8,3 ms) | 2,0 ms, −8,3 … +8,3 ms |
+| vorhergesagt − geplant Median | — | −14,7 ms |
+
+Interpretation: Im Simulator läuft der Callback systematisch kurz nach seinem `targetTimestamp`.
+v1 speicherte die (vergangene) Vorhersage als „tatsächlich“ → ca. 1 Frame zu früh. v2 kennzeichnet das
+und schätzt den nächsten Frame. Ob der Simulator echtes Geräteverhalten abbildet, ist **offen**.
+
+## Ausstehend: Messungen auf echten iPhones
+
+Simulator-Werte sind nur Software-Debugging. Vor Stable Response mit echten Probanden sind nötig:
+
+| # | Gerät / Modus | Lauf | Warum |
+|---|---|---|---|
+| 1 | iPhone mit **60 Hz** (Nicht-Pro), Low-Power aus | 3 × 120 Trials, Standardkonfiguration | Basisverhalten ohne variable Bildrate |
+| 2 | iPhone **Pro / ProMotion 120 Hz** | 3 × 120 Trials | Rate, Frame-Dauer-Wechsel, Anteil später Callbacks bei 8,3-ms-Frames |
+| 3 | Pro-Gerät mit **Low-Power-Modus an** (Rate auf 60 Hz begrenzt) | 1 × 120 Trials | Verhalten bei vom System gedrosselter Rate |
+| 4 | beide Geräte, **kurze Foreperiods** (Min 150 / Max 350 ms, Reiz 250, Fenster 900 — wie Continuous Shapes) | 1 × 240 Trials | dichte Taktung wie im echten Drill, Main-Thread-Last |
+| 5 | beide Geräte, **Unterbrechung** (Home, Kontrollzentrum, Anruf-Banner) | 1 × 60 Trials | Pause/Resume-Pfad, keine falschen Frame-Drops |
+| 6 | beide Geräte, **mit Antippen** im Takt | 1 × 60 Trials | Touch-Pfad, `beforeTrialStart`/`late`, Plausibilität der RTs |
+| 7 | optional, später: **Fotodiode** am Bildschirm | – | einzige Möglichkeit, echte Pixel-Latenz zu messen |
+
+Entscheidende Ergebnisse (je Gerät/Modus dokumentieren):
+
+1. **Anteil `callbackAfterTarget`** — nahe 0 % → `targetTimestamp` ist auf dem Gerät eine brauchbare Vorhersage;
+   hoher Anteil → Schätzregel trägt die Last, Bedeutung der Werte entsprechend vorsichtig formulieren.
+2. **Callback-Vorlauf (Median, Min)** — wie viel Spielraum der Callback vor dem Frame hat; negativ = Problem.
+3. **geschätzt − geplant**: p95/p99 und Anzahl **> 1 Frame** — Ziel: |Fehler| ≤ ½ Frame für ≥ 99 %,
+   0 Fälle > 2 Frames. Ausreißer müssen mit verpassten Frames erklärbar sein.
+4. **beobachtete Rate und Frame-Intervall-SD** — bei 120 Hz: hält das System die Rate während des Laufs?
+5. **verpasste Frames** pro 1 000 Frames (ohne Unterbrechungen) — Ziel: ≈ 0.
+6. **Callback-Latenz p99** — Main-Thread-Engpässe.
+7. **Host-Clock-Offset** ≈ 0 auf dem Gerät (gemeinsame Zeitbasis bestätigen).
+8. **Uhren-Drift** über ≥ 5 min plausibel (|Drift| im Bereich weniger ms).
+9. Mit Antippen: keine gewerteten Antworten < 100 ms, `beforeTrialStart` nur in seltenen Ausnahmen.
+
+Erst wenn 1–6 auf mindestens einem 60-Hz- und einem 120-Hz-Gerät dokumentiert sind, sollten RT-Werte
+als belastbar (innerhalb der genannten Grenzen) gelten. Absolute RTs bleiben geräteabhängig; Vergleiche
+primär innerhalb einer Person und eines Geräts.
 
 ## Erwartete Fehlerquellen
 
 | Quelle | Größenordnung | Behandlung |
 |---|---|---|
-| Frame-Quantisierung des Onsets | ≤ ½ Frame | gemessen als `onsetErrorMs` |
-| `targetTimestamp` ist Vorhersage, kein Photon-Messwert; Compositor/Display-Pipeline | einige ms, geräteabhängig | nicht messbar ohne Fotodiode → dokumentiert |
-| Verpasster Frame (Main-Thread-Last, Thermik, Low-Power-Mode) | +1 Frame oder mehr | sichtbar in `onsetsLaterThanOneFrame` / p95 / Max |
-| ProMotion/variable Bildrate (Gerät senkt Rate) | Frame-Dauer variiert | Frame-Dauer pro Callback aus `targetTimestamp − timestamp` |
-| Touchscreen-Abtastung und -Latenz | geräteabhängig, typ. einige ms bis >10 ms | `UITouch.timestamp` statt Zustellzeit; Restlatenz nicht korrigierbar |
-| Unterschiede zwischen Geräten | systematisch | Gerätemodell + Bildrate pro Session gespeichert; Vergleiche primär innerhalb einer Person/eines Geräts |
-| Gerät schläft während Session | Uptime pausiert | Session wird über Lifecycle unterbrochen; Trials invalid |
-
-## Grenzen (bewusst)
-
-- Keine Labor-Genauigkeit; absolute RTs sind zwischen Geräten nur eingeschränkt vergleichbar.
-- Keine Fotodioden-Kalibrierung; Display-Latenz bleibt eine unbekannte Konstante je Gerät.
-- Runner und Canvas sind kompiliert, aber noch **nicht auf echter Hardware vermessen** —
-  das ist Teil der nächsten Phase (Timing-Diagnose-Screen + Messung von `onsetErrorMs`).
+| Frame-Raster | ≤ ½ Frame | in `estimatedOnsetErrorMs` sichtbar |
+| `targetTimestamp` ist Vorhersage; Callback evtl. danach | ≥ 1 Frame | `callbackAfterTarget`, Schätzregel, Methode gespeichert |
+| Render-Server/Display-Pipeline | geräteabhängig, unbekannt | nicht messbar ohne Fotodiode → dokumentiert |
+| verpasste Frames (Last, Thermik, Low-Power) | ≥ 1 Frame | Frame-Samples, Kategorien >1/>2 Frames |
+| variable Bildrate (ProMotion) | Frame-Dauer variiert | Frame-Dauer pro Callback gespeichert |
+| Touchscreen-Abtastung/-Latenz | geräteabhängig, ms-Bereich | `UITouch.timestamp`; Restlatenz nicht korrigierbar |
+| verspätete Event-Zustellung | ms | Zeitstempel-basierte Wertung, Grace 20 ms, `beforeTrialStart` |
+| Gerät schläft | Uptime pausiert | Lifecycle-Unterbrechung, Trials invalid |
+| Geräteunterschiede | systematisch | Modell (bzw. `SIMULATOR_MODEL_IDENTIFIER`), `isSimulator`, Bildrate gespeichert |

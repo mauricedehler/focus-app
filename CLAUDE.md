@@ -16,6 +16,9 @@ Vollständiger Produkt-Brief: [docs/PROJECT_BRIEF.md](docs/PROJECT_BRIEF.md). Be
 - Bauen/Testen: `swift test` (Package) und `xcodebuild … -scheme FocusApp` (iOS). `xcode-select` zeigt
   ggf. noch auf die CLT → `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` voranstellen.
   Im Package kein `@State` (Makro-Plugin fehlt bei reinem CLT-Build); App-State gehört in `App/`.
+- Phase 3 (Timing-Diagnose, DEBUG-only) abgeschlossen; Datenformat **v2**. Zeitfelder strikt getrennt:
+  geplant / gemessen / vom System vorhergesagt / geschätzt (`PresentationTiming`). Nie „actual“ für
+  Darstellungszeiten verwenden. Gerätemessungen (60/120 Hz) stehen aus → docs/TIMING.md.
 - Timing: siehe [docs/TIMING.md](docs/TIMING.md). Logik (`TrialStateMachine`) ist uhrfrei,
   Zeit kommt vom `DisplayLinkTrialRunner`; Rendering nur über `StimulusPresenter`.
 - Metrik-Entscheidungen (freigegeben, vorläufig): Lapse-Schwelle `max(500 ms, Median + 2,5 × MAD)`

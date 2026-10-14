@@ -21,14 +21,14 @@ import Testing
     @Test func timingFields() {
         let t = Fixtures.trial(4, onset: 5_012, plannedLag: 12)
         #expect(t.plannedStimulusOnsetMs == 5_000)
-        #expect(t.actualStimulusOnsetMs == 5_012)
-        #expect(t.onsetErrorMs == 12)
+        #expect(t.estimatedStimulusOnsetMs == 5_012)
+        #expect(t.estimatedOnsetErrorMs == 12)
         #expect(t.timeSinceSessionStartMs == 5_012)
     }
 
     @Test func invalidTrialHasNoOnsetOrRT() {
         let t = Fixtures.trial(5, rt: 300, invalid: true)
-        #expect(!t.isValid && t.onsetErrorMs == nil && t.reactionTimeMs == nil)
+        #expect(!t.isValid && t.estimatedOnsetErrorMs == nil && t.reactionTimeMs == nil)
     }
 
     @Test func distractorMetadataRoundTrip() throws {
@@ -36,8 +36,8 @@ import Testing
         let t = TrialRecord(
             sessionId: base.sessionId, userId: base.userId, drillId: base.drillId, drillVersion: 1,
             trialIndex: 6, block: 0, difficultyLevel: 3, stimulusId: "6", stimulusType: .circle, targetClass: .target,
-            distractor: DistractorMetadata(modality: .auditory, type: "notification-tone", plannedOnsetMs: 6_100, actualOnsetMs: 6_104, durationMs: 150),
-            trialStartMs: 6_000, plannedStimulusOnsetMs: 6_300, actualStimulusOnsetMs: 6_300,
+            distractor: DistractorMetadata(modality: .auditory, type: "notification-tone", plannedOnsetMs: 6_100, presentation: .simulated(displayAtMs: 6_104), durationMs: 150),
+            trialStartMs: 6_000, plannedStimulusOnsetMs: 6_300, onsetPresentation: .simulated(displayAtMs: 6_300),
             rawResponseTimestampsMs: [6_250, 6_700, 6_900], responseTimestampMs: 6_700,
             prematureResponseCount: 1, extraResponseCount: 1, outcome: .hit, thoughtProbe: .mindWandering, selfCaughtLapse: true
         )
@@ -147,7 +147,7 @@ import Testing
         let foreign = TrialRecord(
             sessionId: UUID(), userId: base.userId, drillId: base.drillId, drillVersion: 1, trialIndex: 0, block: 0,
             difficultyLevel: 1, stimulusId: "0", stimulusType: .circle, targetClass: .target, trialStartMs: 0,
-            plannedStimulusOnsetMs: 300, actualStimulusOnsetMs: 300, rawResponseTimestampsMs: [], responseTimestampMs: nil,
+            plannedStimulusOnsetMs: 300, onsetPresentation: .simulated(displayAtMs: 300), rawResponseTimestampsMs: [], responseTimestampMs: nil,
             outcome: .omission
         )
         #expect(throws: SessionRecordError.foreignTrial) { try s.append(foreign) }
