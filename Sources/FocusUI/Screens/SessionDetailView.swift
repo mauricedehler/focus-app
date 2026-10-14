@@ -1,7 +1,7 @@
 import SwiftUI
 import FocusCore
 
-/// Metadata view of one stored session. Metrics and results screens come in a later phase.
+/// Metadata view of one stored session, with a link to its results.
 struct SessionDetailView: View {
     @Environment(AppModel.self) private var model
     let sessionId: UUID
@@ -27,6 +27,10 @@ struct SessionDetailView: View {
                     }
                     LabeledContent("Trials", value: "\(session.trials.count)")
                     LabeledContent("Unterbrechungen", value: "\(session.lifecycle.interruptionCount)")
+                    LabeledContent("Zustand erfasst", value: session.readiness == nil ? "nein" : "ja")
+                    LabeledContent("Gerät", value: session.device.model)
+                    LabeledContent("Bildrate", value: session.device.observedRefreshRateHz.map { "\(Int($0.rounded())) Hz (beobachtet)" }
+                        ?? session.device.displayRefreshRateHz.map { "max. \($0) Hz" } ?? "–")
                 }
 
                 Section("Ablauf") {

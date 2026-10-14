@@ -16,6 +16,7 @@ public struct RootView: View {
                 .navigationDestination(for: AppRoute.self) { route in
                     switch route {
                     case .history: SessionHistoryView()
+                    case .drillHistory(let id): DrillHistoryView(drillId: id)
                     case .sessionDetail(let id): SessionDetailView(sessionId: id)
                     case .about: AboutView()
                     case .trialDrill(let id):

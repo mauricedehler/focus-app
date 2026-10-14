@@ -38,7 +38,7 @@ enum Fixtures {
     /// Builds a trial with onset at `onset` ms; `rt` nil = no response.
     static func trial(
         _ index: Int, block: Int = 0, target: Bool = true, onset: Double? = nil, rt: Double? = nil,
-        plannedLag: Double = 0, invalid: Bool = false, practice: Bool = false
+        plannedLag: Double = 0, invalid: Bool = false, practice: Bool = false, frameMs: Double? = nil
     ) -> TrialRecord {
         let actualOnset = onset ?? Double(index) * 1_000 + 300
         let response = rt.map { actualOnset + $0 }
@@ -51,7 +51,9 @@ enum Fixtures {
             stimulusId: "\(index)", stimulusType: target ? .circle : .triangle,
             targetClass: target ? .target : .nonTarget,
             trialStartMs: actualOnset - 300, plannedStimulusOnsetMs: actualOnset - plannedLag,
-            onsetPresentation: invalid ? nil : .simulated(displayAtMs: actualOnset),
+            onsetPresentation: invalid ? nil : frameMs.map {
+                PresentationTiming(callbackMs: actualOnset - $0 + 1, targetTimestampMs: actualOnset, frameDurationMs: $0)
+            } ?? .simulated(displayAtMs: actualOnset),
             rawResponseTimestampsMs: response.map { [$0] } ?? [], responseTimestampMs: response,
             outcome: outcome
         )

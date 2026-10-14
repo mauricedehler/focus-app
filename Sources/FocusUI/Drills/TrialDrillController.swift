@@ -11,6 +11,7 @@ import FocusCore
 @Observable
 final class TrialDrillController {
     enum Stage: Equatable {
+        case readiness
         case instructions
         case practice
         case practiceDone
@@ -24,7 +25,10 @@ final class TrialDrillController {
 
     let drill: DrillDefinition
     let difficultyLevel: Int
-    private(set) var stage: Stage = .instructions
+    private(set) var stage: Stage = .readiness
+    /// Raw self-report answers of this session's readiness check; `nil` if skipped.
+    private(set) var readiness: ReadinessResponse?
+    @ObservationIgnored private let readinessStartedAt = Date.now
     /// Completed session (raw trials + analysis), available once finished or cancelled.
     private(set) var result: SessionRecord?
     private(set) var saveError: String?
@@ -62,6 +66,19 @@ final class TrialDrillController {
     var frameStatistics: FrameStatistics { FrameStatistics.compute(frames, excludingPauses: pauses) }
 
     // MARK: Flow
+
+    /// Stores the readiness answers (all items required) and moves on to the instructions.
+    func submitReadiness(_ answers: [ReadinessItemID: Int]) throws {
+        guard stage == .readiness else { return }
+        readiness = try ReadinessModel.v1.makeResponse(answers: answers, recordedAt: .now)
+        stage = .instructions
+    }
+
+    func skipReadiness() {
+        guard stage == .readiness else { return }
+        readiness = nil
+        stage = .instructions
+    }
 
     func start() {
         guard stage == .instructions else { return }
@@ -134,8 +151,10 @@ final class TrialDrillController {
                 id: machine.sessionId, userId: machine.userId, kind: .training,
                 drill: DrillReference(drillId: drill.id, drillVersion: drill.version, difficultyLevel: difficultyLevel,
                                       stimulusSeed: seed, difficulty: machine.difficulty),
-                createdAt: .now, appVersion: model.appVersion, device: device, timingClock: .machAbsoluteTime
+                createdAt: readiness == nil ? .now : readinessStartedAt, appVersion: model.appVersion,
+                device: device, timingClock: .machAbsoluteTime, readiness: readiness
             )
+            if readiness != nil { try session.lifecycle.beginReadiness(at: readinessStartedAt) }
             session.environment = RuntimeEnvironment.capture()
             let clock = SessionClock(originSeconds: CACurrentMediaTime())
             try session.lifecycle.run(at: .now, sessionTimeMs: 0)

@@ -33,8 +33,11 @@ struct HomeView: View {
             }
 
             Section("Daten") {
+                NavigationLink(value: AppRoute.drillHistory(DrillCatalog.stableResponse.id)) {
+                    Label("Stable Response – Verlauf", systemImage: "chart.line.uptrend.xyaxis")
+                }
                 NavigationLink(value: AppRoute.history) {
-                    Label("Verlauf", systemImage: "list.bullet")
+                    Label("Alle Sessions", systemImage: "list.bullet")
                 }
                 NavigationLink(value: AppRoute.about) {
                     Label("Über & Sicherheit", systemImage: "info.circle")

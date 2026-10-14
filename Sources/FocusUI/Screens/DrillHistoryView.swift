@@ -1,0 +1,140 @@
+import SwiftUI
+import Charts
+import FocusCore
+
+/// History of one drill for comparing your own sessions over time. Descriptive only:
+/// no norms, no score, no "improved" statements.
+struct DrillHistoryView: View {
+    @Environment(AppModel.self) private var model
+    let drillId: String
+
+    var body: some View {
+        let history = DrillHistory.build(sessions: model.sessions, drillId: drillId, userId: model.userId)
+        Group {
+            if history.entries.isEmpty {
+                ContentUnavailableView("Noch keine Sessions", systemImage: "tray",
+                                       description: Text("Abgeschlossene Sessions erscheinen hier."))
+            } else {
+                List {
+                    overview(history)
+                    Section("Sessions") {
+                        ForEach(history.entries) { entry in
+                            NavigationLink(value: AppRoute.sessionDetail(entry.id)) {
+                                HistoryRow(entry: entry)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        .navigationTitle("Verlauf")
+    }
+
+    private func overview(_ history: DrillHistory) -> some View {
+        let series = history.comparableSeries
+        return Section {
+            if let drill = model.drillRegistry.drill(id: drillId) {
+                LabeledContent("Drill", value: drill.name)
+            }
+            if let device = history.referenceDeviceModel, let rate = history.referenceRefreshClass {
+                LabeledContent("Vergleichsbasis", value: "\(device) · \(rate.displayName)")
+            }
+            LabeledContent("Vergleichbare Sessions", value: "\(series.count)")
+            if history.hasEnoughForTrend {
+                Chart(series) { entry in
+                    if let median = entry.medianRTMs {
+                        LineMark(x: .value("Datum", entry.date), y: .value("Median (ms)", median))
+                        PointMark(x: .value("Datum", entry.date), y: .value("Median (ms)", median))
+                    }
+                }
+                .chartYAxisLabel("Median-Reaktionszeit (ms)")
+                .frame(height: 160)
+            }
+        } header: {
+            Text("Übersicht")
+        } footer: {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Verglichen werden nur abgeschlossene Sessions ohne Unterbrechung, auf demselben Gerät und mit derselben Bildrate.")
+                if history.hasEnoughForTrend {
+                    Text("Die Darstellung ist beschreibend und bewertet keine Veränderung.")
+                } else {
+                    Text("Für eine Aussage über Veränderungen sind noch zu wenige vergleichbare Sessions vorhanden (\(series.count) von mindestens \(DrillHistory.minimumSessionsForTrend)).")
+                }
+            }
+        }
+    }
+}
+
+private struct HistoryRow: View {
+    let entry: HistoryEntry
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(entry.date, format: .dateTime.day().month().year().hour().minute())
+                .font(.body.weight(.medium))
+            Text(metrics)
+                .font(.footnote.monospacedDigit())
+            Text(context)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            ForEach(flags, id: \.self) { flag in
+                Text(flag)
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+            }
+        }
+        .padding(.vertical, 2)
+    }
+
+    private var metrics: String {
+        let median = entry.medianRTMs.map { "Median \(Int($0.rounded())) ms" } ?? "Median –"
+        let cv = entry.coefficientOfVariation.map { "CV \(pct($0))" } ?? "CV –"
+        let iqr = entry.iqrMs.map { "IQR \(Int($0.rounded())) ms" } ?? "IQR –"
+        let lapses = entry.lapseRate.map { "Lapses \(pct($0))" } ?? "Lapses –"
+        return [median, cv, iqr, lapses].joined(separator: " · ")
+    }
+
+    private var context: String {
+        let quality = entry.qualityStatus?.displayName ?? "Keine Auswertung"
+        let rate: String
+        if let hz = entry.refreshRateHz {
+            rate = entry.refreshRateIsObserved ? "\(Int(hz.rounded())) Hz" : "max. \(Int(hz.rounded())) Hz"
+        } else {
+            rate = "Bildrate unbekannt"
+        }
+        return "\(quality) · \(rate)"
+    }
+
+    private var flags: [String] {
+        var result = entry.exclusionReasons.map { "Nicht im Vergleich: \($0.displayName)" }
+        if entry.differsFromReferenceDevice { result.append("Anderes Gerät (\(entry.deviceModel))") }
+        if entry.differsFromReferenceRefreshClass { result.append("Andere Bildrate (\(entry.refreshClass.displayName))") }
+        return result
+    }
+
+    private func pct(_ v: Double) -> String { v.formatted(.percent.precision(.fractionLength(1))) }
+}
+
+extension RefreshRateClass {
+    var displayName: String {
+        switch self {
+        case .hz60: String(localized: "60 Hz")
+        case .hz120: String(localized: "120 Hz")
+        case .other: String(localized: "andere Bildrate")
+        case .unknown: String(localized: "Bildrate unbekannt")
+        }
+    }
+}
+
+extension HistoryExclusionReason {
+    var displayName: String {
+        switch self {
+        case .notCompleted: String(localized: "nicht abgeschlossen")
+        case .interrupted: String(localized: "unterbrochen")
+        case .syntheticResponses: String(localized: "Testmodus")
+        case .simulator: String(localized: "Simulator")
+        case .dataInvalid: String(localized: "nicht auswertbar")
+        case .noAnalysis: String(localized: "keine Auswertung")
+        }
+    }
+}

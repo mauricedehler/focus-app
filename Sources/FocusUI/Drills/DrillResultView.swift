@@ -8,6 +8,8 @@ struct DrillResultView: View {
     /// DEBUG: frame statistics of the run just finished (frames are not persisted).
     var liveFrames: FrameStatistics?
     var saveError: String?
+    /// Shown right after a session (link to the drill's history).
+    var showsHistoryLink = false
 
     var body: some View {
         List {
@@ -23,13 +25,24 @@ struct DrillResultView: View {
                 errors(analysis.metrics.counts)
                 if let lapses = analysis.metrics.lapses { slowResponses(lapses) }
                 timeOnTask(analysis.timeOnTask)
+                timing(analysis.metrics.timing)
+            } else {
+                Section { Text("Für diese Session liegt keine Auswertung vor.").foregroundStyle(.secondary) }
+            }
+            if let readiness = session.readiness {
+                readinessSection(readiness)
+            }
+            if session.analysis != nil {
                 Section {
                     Text("Reaktionszeiten sind vorläufig: gemessene Touch-Zeit minus geschätzter Darstellungszeitpunkt. Das Timing wurde bisher auf einem 120-Hz-iPhone geprüft; weitere Geräteklassen folgen. Vergleiche vor allem mit deinen eigenen früheren Sessions auf demselben Gerät.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
-            } else {
-                Section { Text("Für diese Session liegt keine Auswertung vor.").foregroundStyle(.secondary) }
+            }
+            if showsHistoryLink, let drillId = session.drill?.drillId {
+                Section {
+                    NavigationLink("Verlauf anzeigen", value: AppRoute.drillHistory(drillId))
+                }
             }
             #if DEBUG
             Section("Entwicklung") {
@@ -106,6 +119,42 @@ struct DrillResultView: View {
             Text("Fokus über Zeit")
         } footer: {
             Text("Hauptteil in drei gleich große Abschnitte geteilt: Median-Reaktionszeit · Variationskoeffizient · Auslassungen. Beschreibend, keine Ermüdungsbewertung.")
+        }
+    }
+
+    private func timing(_ t: TimingQuality) -> some View {
+        Section {
+            LabeledContent("Bildrate", value: refreshRateText)
+            LabeledContent("Dargestellte Reize", value: "\(t.presentedOnsets)")
+            LabeledContent("Mehr als 1 Frame vom Plan", value: t.onsetsLaterThanOneFrame.map(String.init) ?? "–")
+            LabeledContent("Verspätete Darstellungs-Callbacks", value: "\(t.lateCallbackPresentations)")
+        } header: {
+            Text("Timing")
+        } footer: {
+            Text("Geschätzte Anzeigezeit der Reize im Vergleich zum Plan. Der tatsächliche Zeitpunkt, zu dem die Pixel leuchten, wird nicht gemessen.")
+        }
+    }
+
+    private var refreshRateText: String {
+        if let observed = session.device.observedRefreshRateHz {
+            return "\(Int(observed.rounded())) Hz (beobachtet)"
+        }
+        if let max = session.device.displayRefreshRateHz {
+            return "max. \(max) Hz (nicht beobachtet)"
+        }
+        return "–"
+    }
+
+    private func readinessSection(_ r: ReadinessResponse) -> some View {
+        Section {
+            ForEach(r.answers, id: \.item) { answer in
+                let texts = ReadinessTexts.forItem(answer.item)
+                LabeledContent(texts.label, value: "\(answer.value) von 5")
+            }
+        } header: {
+            Text("Zustand vor der Session")
+        } footer: {
+            Text("Deine eigene Einschätzung, unverändert gespeichert. Kein Score.")
         }
     }
 

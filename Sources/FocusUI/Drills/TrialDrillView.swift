@@ -2,7 +2,7 @@
 import SwiftUI
 import FocusCore
 
-/// Calm session flow: instructions → practice → (hold) → main block → results.
+/// Calm session flow: readiness → instructions → practice → (hold) → main block → results.
 /// No trial-by-trial feedback, no animation, no score during the task.
 struct TrialDrillView: View {
     @Environment(AppModel.self) private var model
@@ -33,6 +33,8 @@ struct TrialDrillView: View {
     private func content(_ c: TrialDrillController) -> some View {
         let texts = DrillTexts.forDrill(c.drill)
         switch c.stage {
+        case .readiness:
+            ReadinessView(controller: c)
         case .instructions:
             DrillInstructionsView(controller: c, texts: texts)
         case .practice, .main:
@@ -47,7 +49,8 @@ struct TrialDrillView: View {
                 secondary: { c.cancel() }
         case .finished:
             if let session = c.result {
-                DrillResultView(session: session, drill: c.drill, liveFrames: c.frameStatistics, saveError: c.saveError)
+                DrillResultView(session: session, drill: c.drill, liveFrames: c.frameStatistics, saveError: c.saveError,
+                                showsHistoryLink: true)
                     .toolbar {
                         ToolbarItem(placement: .confirmationAction) {
                             Button("Fertig") { router.popToRoot() }
