@@ -30,6 +30,13 @@ public struct RootView: View {
                     }
                 }
         }
-        .task { model.load() }
+        .task {
+            model.load()
+            #if DEBUG && canImport(UIKit)
+            if TimingDiagnosticsController.autorunConfiguration != nil, router.path.isEmpty {
+                router.show(.timingDiagnostics)
+            }
+            #endif
+        }
     }
 }

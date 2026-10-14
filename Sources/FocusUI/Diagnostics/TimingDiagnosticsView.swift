@@ -18,6 +18,7 @@ struct TimingDiagnosticsView: View {
         }
         .navigationTitle("Timing-Diagnose")
         .navigationBarBackButtonHidden(controller.phase == .running)
+        .onAppear { controller.startAutorunIfRequested() }
         .onChange(of: scenePhase) { _, newPhase in
             controller.scenePhaseChanged(isActive: newPhase == .active)
         }

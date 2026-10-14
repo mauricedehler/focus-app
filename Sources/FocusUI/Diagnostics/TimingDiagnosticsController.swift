@@ -38,6 +38,29 @@ final class TimingDiagnosticsController {
 
     var totalTrials: Int { configuration.trialCount }
 
+    /// Device automation hook: `FOCUS_DIAG_AUTORUN="trials,minFP,maxFP,stimulus,window"`
+    /// (e.g. via `xcrun devicectl device process launch -e '{"FOCUS_DIAG_AUTORUN":"120,500,1500,200,400"}' …`).
+    /// Opens the diagnostics screen and starts one run with the fixed standard seed. No responses are generated.
+    static var autorunConfiguration: TimingDiagnosticConfiguration? {
+        guard let spec = ProcessInfo.processInfo.environment["FOCUS_DIAG_AUTORUN"] else { return nil }
+        let v = spec.split(separator: ",").compactMap { Double($0.trimmingCharacters(in: .whitespaces)) }
+        guard v.count == 5, v[0] >= 1 else { return nil }
+        return TimingDiagnosticConfiguration(
+            trialCount: Int(v[0]), minForeperiodMs: v[1], maxForeperiodMs: v[2],
+            stimulusDurationMs: v[3], responseWindowMs: v[4], seed: TimingDiagnosticConfiguration.standard.seed
+        )
+    }
+    @ObservationIgnored private var autorunConsumed = false
+
+    /// Starts the automation run once, if one was requested at launch.
+    func startAutorunIfRequested() {
+        guard !autorunConsumed, let config = Self.autorunConfiguration else { return }
+        autorunConsumed = true
+        configuration = config
+        useFixedSeed = true
+        requestStart()
+    }
+
     /// Called by the view; the actual run begins once the canvas is on screen (`beginRun`).
     func requestStart() {
         guard phase != .running else { return }
@@ -86,6 +109,8 @@ final class TimingDiagnosticsController {
             self.run = newRun
             self.clock = clock
             self.runner = runner
+            // Runs without touches would otherwise hit auto-lock (backgrounding = interruption).
+            UIApplication.shared.isIdleTimerDisabled = true
             runner.start()
         } catch {
             phase = .failed("\(error)")
@@ -135,6 +160,7 @@ final class TimingDiagnosticsController {
         if cancelled, !isInterrupted { runner?.pause() }
         guard var finished = run, let clock else { return }
         runner?.stop()
+        UIApplication.shared.isIdleTimerDisabled = false
         let now = clock.sessionMs(fromHostSeconds: CACurrentMediaTime())
         finished.frames = frames
         finished.environment?.captureEnd()
