@@ -77,6 +77,9 @@ private struct HistoryRow: View {
             Text(context)
                 .font(.footnote)
                 .foregroundStyle(.secondary)
+            Text(PrimerTexts.summary(entry.primer))
+                .font(.footnote)
+                .foregroundStyle(.secondary)
             ForEach(flags, id: \.self) { flag in
                 Text(flag)
                     .font(.caption)
@@ -135,6 +138,7 @@ extension HistoryExclusionReason {
         case .simulator: String(localized: "Simulator")
         case .dataInvalid: String(localized: "nicht auswertbar")
         case .noAnalysis: String(localized: "keine Auswertung")
+        case .debugPrimer: String(localized: "verkürzter Test-Primer")
         }
     }
 }

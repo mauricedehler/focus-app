@@ -10,13 +10,16 @@ public enum DrillCatalog {
         signalDetectionCorrection: .logLinear
     )
 
+    /// Short visual primer before attention training. Primary function: stable visual target binding
+    /// (gaze on a central point). Not an attention measure; no metrics without eye tracking.
+    /// v2: category visual attention control; no arousal/regulation tag; used as primer before Stable Response.
     public static let centralFixationStability = DrillDefinition(
         id: "central-fixation-stability",
-        version: 1,
-        name: "Central Fixation Stability",
-        category: .attentionStability,
+        version: 2,
+        name: "Central Fixation",
+        category: .visualAttentionControl,
         primarySkill: .sustainedAttention,
-        secondarySkills: [.arousalControl],
+        secondarySkills: [],
         phase: .stabilize,
         paradigm: .fixation,
         evidence: EvidenceMetadata(
@@ -31,7 +34,7 @@ public enum DrillCatalog {
             stopCriteria: SafetyStopCriterion.allCases,
             neverDuring: UnsafeContext.allCases
         ),
-        nominalDurationSeconds: 45,
+        nominalDurationSeconds: FixationConfiguration.defaultDurationSeconds,
         difficultyLevels: [],
         progression: ProgressionRules(allowedVariables: [.duration]),
         scoring: nil,

@@ -29,6 +29,9 @@ struct DrillResultView: View {
             } else {
                 Section { Text("Für diese Session liegt keine Auswertung vor.").foregroundStyle(.secondary) }
             }
+            if let primer = session.primer {
+                primerSection(primer)
+            }
             if let readiness = session.readiness {
                 readinessSection(readiness)
             }
@@ -143,6 +146,19 @@ struct DrillResultView: View {
             return "max. \(max) Hz (nicht beobachtet)"
         }
         return "–"
+    }
+
+    private func primerSection(_ link: PrimerLink) -> some View {
+        Section {
+            Text(PrimerTexts.summary(link).replacingOccurrences(of: "Primer: ", with: ""))
+            if let ease = link.selfReport?.easeOfHoldingGaze {
+                LabeledContent("Fixation subjektiv", value: "\(ease) / 5")
+            }
+        } header: {
+            Text("Vorbereitung")
+        } footer: {
+            Text("Nur zur Information. Ob ein Primer einen Unterschied macht, lässt sich erst über mehrere Sessions mit und ohne Primer beurteilen.")
+        }
     }
 
     private func readinessSection(_ r: ReadinessResponse) -> some View {

@@ -85,6 +85,13 @@ public struct SessionRecord: Codable, Sendable, Hashable, Identifiable {
     public var analysis: SessionAnalysis?
     /// Build, Low Power Mode, thermal state and timing-architecture version (optional; added after v3).
     public var environment: RuntimeEnvironment?
+    /// Shared by sessions of one flow (e.g. Central Fixation primer → Stable Response). Optional; added after v3.
+    public var flowId: UUID?
+    /// On training sessions: which primer preceded it (`condition == .none` if none). `nil` = recorded before
+    /// primers existed. Optional; added after v3.
+    public var primer: PrimerLink?
+    /// On Central Fixation primer sessions: configuration, durations, outcome, self-report. Optional; added after v3.
+    public var fixation: FixationRecord?
 
     public init(
         id: UUID = UUID(), userId: UUID, kind: SessionKind, drill: DrillReference? = nil,

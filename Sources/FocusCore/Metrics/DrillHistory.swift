@@ -23,6 +23,8 @@ public enum HistoryExclusionReason: String, Codable, Sendable, Hashable {
     case simulator
     case dataInvalid
     case noAnalysis
+    /// Preceded by a DEBUG-shortened primer.
+    case debugPrimer
 }
 
 /// One session of a drill, reduced to the values the history compares. Descriptive only.
@@ -41,6 +43,10 @@ public struct HistoryEntry: Sendable, Hashable, Identifiable {
     public let iqrMs: Double?
     public let lapseRate: Double?
     public let hasReadiness: Bool
+    /// `nil` = session recorded before primer conditions were stored. Metadata only, no effect analysis.
+    public let primerCondition: PrimerCondition?
+    /// Short summary of the primer that preceded the session, if any.
+    public let primer: PrimerLink?
     public let exclusionReasons: [HistoryExclusionReason]
     /// Relative to the reference (most recent comparable session).
     public internal(set) var differsFromReferenceDevice = false
@@ -61,6 +67,7 @@ public struct HistoryEntry: Sendable, Hashable, Identifiable {
         if session.device.isSimulator { reasons.append(.simulator) }
         if analysis == nil { reasons.append(.noAnalysis) }
         if analysis?.quality.status == .invalid { reasons.append(.dataInvalid) }
+        if session.primer?.isDebugPrimer == true { reasons.append(.debugPrimer) }
 
         id = session.id
         date = session.createdAt
@@ -74,6 +81,8 @@ public struct HistoryEntry: Sendable, Hashable, Identifiable {
         iqrMs = analysis?.metrics.reactionTime?.iqrMs
         lapseRate = analysis?.metrics.lapses?.rate
         hasReadiness = session.readiness != nil
+        primerCondition = session.primer?.condition
+        primer = session.primer
         exclusionReasons = reasons
     }
 

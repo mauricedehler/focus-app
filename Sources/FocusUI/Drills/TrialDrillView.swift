@@ -35,6 +35,23 @@ struct TrialDrillView: View {
         switch c.stage {
         case .readiness:
             ReadinessView(controller: c)
+        case .primer:
+            if let primer = c.primerController {
+                FixationPrimerView(controller: primer, onSkip: { c.continueWithoutPrimer() })
+            }
+        case .safetyStop:
+            VStack(spacing: 24) {
+                Spacer()
+                Text("Übung beendet").font(.title2.weight(.semibold))
+                Text("Du hast Beschwerden angegeben. Deine Angaben sind gespeichert. Stable Response startet nicht automatisch – mach eine Pause. Wenn Beschwerden anhalten, wende dich an eine medizinische Fachperson.")
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 32)
+                Button("Zur Startseite") { router.popToRoot() }
+                    .buttonStyle(.borderedProminent)
+                Spacer()
+            }
+            .navigationBarBackButtonHidden()
         case .instructions:
             DrillInstructionsView(controller: c, texts: texts)
         case .practice, .main:

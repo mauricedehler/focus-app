@@ -12,6 +12,10 @@ import FocusCore
 final class TrialDrillController {
     enum Stage: Equatable {
         case readiness
+        /// Optional Central Fixation primer (or "no primer") before the drill.
+        case primer
+        /// Discomfort was reported during/after the primer: the drill does not start automatically.
+        case safetyStop
         case instructions
         case practice
         case practiceDone
@@ -29,6 +33,15 @@ final class TrialDrillController {
     /// Raw self-report answers of this session's readiness check; `nil` if skipped.
     private(set) var readiness: ReadinessResponse?
     @ObservationIgnored private let readinessStartedAt = Date.now
+    /// Shared by the primer session and this drill's session.
+    @ObservationIgnored let flowId = UUID()
+    /// Primer condition for this session; set once the primer step is done.
+    private(set) var primerLink: PrimerLink?
+    /// Active primer run (only while `stage == .primer`).
+    private(set) var primerController: FixationPrimerController?
+
+    /// Stable Response is preceded by the optional Central Fixation primer.
+    var offersPrimer: Bool { drill.id == DrillCatalog.stableResponse.id }
     /// Completed session (raw trials + analysis), available once finished or cancelled.
     private(set) var result: SessionRecord?
     private(set) var saveError: String?
@@ -71,13 +84,38 @@ final class TrialDrillController {
     func submitReadiness(_ answers: [ReadinessItemID: Int]) throws {
         guard stage == .readiness else { return }
         readiness = try ReadinessModel.v1.makeResponse(answers: answers, recordedAt: .now)
-        stage = .instructions
+        afterReadiness()
     }
 
     func skipReadiness() {
         guard stage == .readiness else { return }
         readiness = nil
+        afterReadiness()
+    }
+
+    func continueWithoutPrimer() {
+        guard stage == .primer else { return }
+        primerLink = .noPrimer
+        primerController = nil
         stage = .instructions
+    }
+
+    private func afterReadiness() {
+        guard offersPrimer else {
+            stage = .instructions
+            return
+        }
+        primerController = FixationPrimerController(model: model, flowId: flowId, readiness: readiness) { [weak self] link in
+            self?.primerFinished(link)
+        }
+        stage = .primer
+    }
+
+    /// After the primer: continue automatically only if no discomfort was reported.
+    private func primerFinished(_ link: PrimerLink) {
+        primerLink = link
+        primerController = nil
+        stage = link.allowsAutomaticContinuation ? .instructions : .safetyStop
     }
 
     func start() {
@@ -155,6 +193,8 @@ final class TrialDrillController {
                 device: device, timingClock: .machAbsoluteTime, readiness: readiness
             )
             if readiness != nil { try session.lifecycle.beginReadiness(at: readinessStartedAt) }
+            session.flowId = flowId
+            session.primer = primerLink ?? (offersPrimer ? .noPrimer : nil)
             session.environment = RuntimeEnvironment.capture()
             let clock = SessionClock(originSeconds: CACurrentMediaTime())
             try session.lifecycle.run(at: .now, sessionTimeMs: 0)
