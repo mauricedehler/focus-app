@@ -60,7 +60,9 @@ Callback); Render-Server- und Display-Latenz sind darin nicht enthalten und nich
 
 ## Display-Synchronisation
 
-1. `CADisplayLink` (bevorzugt 120 Hz, min. 60 Hz) ruft pro Frame `frame(_:)` auf.
+1. `CADisplayLink` (bevorzugt 120 Hz, min. 60 Hz) ruft pro Frame `frame(_:)` auf. Auf ProMotion-iPhones
+   wirkt das nur mit `CADisableMinimumFrameDurationOnPhone = true` im Info.plist (`App/Info.plist`);
+   ohne den Eintrag begrenzt iOS die App auf 60 Hz (auf dem iPhone 16 Pro gemessen, behoben in `fd93f90`).
 2. Für jede anstehende Änderung wird zuerst das `PresentationTiming` gebildet.
 3. Der Reiz wird in dem Frame sichtbar geschaltet, dessen **geschätzte** Anzeigezeit dem geplanten
    Onset am nächsten liegt (`estimatedDisplayMs ≥ planned − ½ Frame`) → Rasterfehler ±½ Frame.
@@ -109,7 +111,37 @@ Interpretation: Im Simulator läuft der Callback systematisch kurz nach seinem `
 v1 speicherte die (vergangene) Vorhersage als „tatsächlich“ → ca. 1 Frame zu früh. v2 kennzeichnet das
 und schätzt den nächsten Frame. Ob der Simulator echtes Geräteverhalten abbildet, ist **offen**.
 
+### Befund iPhone 16 Pro (`iPhone17,1`, iOS 27.0, ProMotion) — 14.10.2026, Timing-Architektur v1
+
+Debug-Build 0.1.0 (1), Energiesparmodus aus (außer D), Thermik durchgehend `nominal`, per USB verbunden
+(lädt). Details: docs/DEVICE_VALIDATION.md, Skript-Ausgabe: docs/validation/2026-10-14-iphone16pro-analysis.txt.
+„geschätzt − geplant“ = geschätzte Anzeigezeit des Frames minus geplanter Onset — **kein** Pixel-Onset.
+Gilt nur für die 120-Hz-Klasse; die 60-Hz-Klasse ist offen. Pixel-Onset, Display-Scanout und isolierte
+Touchscreen-Latenz wurden nicht gemessen (dafür wäre externe Hardware wie eine Fotodiode nötig);
+Reaktionszeiten sind app-erfasste RTs.
+
+| Lauf | Konfiguration | Rate | geschätzt − geplant Median / p99 / Bereich (ms) | > 1 Frame | späte Callbacks | verpasste Frames |
+|---|---|---|---|---|---|---|
+| A | 120 Trials Standard | 120,0 Hz | −0,27 / 3,91 / −4,16 … 3,93 | 0 | 0/120 | 1 / 20 319 |
+| B | 120 Trials Standard | 120,0 Hz | 0,11 / 3,95 / −4,10 … 4,16 | 0 | 0/120 | 2 / 20 321 |
+| C | 120 Trials Standard | 120,0 Hz | −0,13 / 3,94 / −4,16 … 4,04 | 0 | 0/120 | 2 / 20 320 |
+| D | wie A, Energiesparmodus an | 60,0 Hz | −0,60 / 7,90 / −8,07 … 8,16 | 0 | 0/120 | 0 / 10 156 |
+| E | 240 Trials, FP 150–350, Reiz 250, Fenster 900 | 120,0 Hz | −0,16 / 3,86 / −4,16 … 3,90 | 0 | 0/240 | 1 / 33 107 |
+| F | 60 Trials, Hintergrund + Kontrollzentrum | 120,0 Hz | −0,33 / 3,89 / −4,04 … 3,91 | 0 | 0/59 | 0 (Pausen ausgenommen) |
+| G | 60 Trials, Antippen | 120,0 Hz | −0,36 / 3,89 / −4,03 … 3,91 | 0 | 0/60 | 0 / 10 125 |
+
+- Alle Onsets innerhalb ±½ Frame (Rasterfehler); Callback-Vorlauf vor `targetTimestamp` ≈ 9,25 ms
+  (120 Hz) bzw. ≈ 17,6 ms (60 Hz), Minimum 8,87 ms → Schätzmethode durchgehend `targetTimestamp`.
+- Verpasste Frames: bis auf einen (C, 151 s) alle in den ersten 0,4 s nach Start; keiner in Onset-Nähe.
+- Host-Clock-Offset ≤ 0,0005 ms; Uhren-Drift (Wand − Session) −1,1 … −4,5 ms über 1,5–4,6 min.
+- `maximumFramesPerSecond` meldet im Energiesparmodus weiterhin 120, tatsächlich liefen 60 Hz →
+  gespeicherte `displayRefreshRateHz` ist die *maximale*, nicht die tatsächliche Rate; maßgeblich ist die
+  pro Präsentation gespeicherte Frame-Dauer (wird von Metriken/Datenqualität bereits verwendet).
+
 ## Ausstehend: Messungen auf echten iPhones
+
+Stand 14.10.2026: Zeilen 2–6 für die **120-Hz-Klasse** (iPhone 16 Pro) erledigt, siehe Befund oben.
+Die **60-Hz-Klasse** (Zeile 1 und 4–6 auf einem 60-Hz-Gerät) ist weiterhin **offen**.
 
 Simulator-Werte sind nur Software-Debugging. Vor Stable Response mit echten Probanden sind nötig:
 
@@ -153,4 +185,5 @@ primär innerhalb einer Person und eines Geräts.
 | Touchscreen-Abtastung/-Latenz | geräteabhängig, ms-Bereich | `UITouch.timestamp`; Restlatenz nicht korrigierbar |
 | verspätete Event-Zustellung | ms | Zeitstempel-basierte Wertung, Grace 20 ms, `beforeTrialStart` |
 | Gerät schläft | Uptime pausiert | Lifecycle-Unterbrechung, Trials invalid |
+| Energiesparmodus | Bildrate auf 60 Hz gedrosselt (gemessen) | Frame-Dauer pro Präsentation, `lowPowerMode` im Environment |
 | Geräteunterschiede | systematisch | Modell (bzw. `SIMULATOR_MODEL_IDENTIFIER`), `isSimulator`, Bildrate gespeichert |
