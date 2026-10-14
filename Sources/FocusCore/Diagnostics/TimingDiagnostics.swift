@@ -275,6 +275,17 @@ public struct FrameStatistics: Sendable {
 
     public var interval: DistributionSummary? { DistributionSummary(intervals) }
     public var observedRefreshHz: Double? { Statistics.median(intervals).flatMap { $0 > 0 ? 1000 / $0 : nil } }
+    /// Minimum number of frame intervals before an observed rate is recorded (~0.5 s at 120 Hz).
+    public static let minimumIntervalsForRecordedRate = 60
+    /// Observed rate as stored in records: rounded to 0.1 Hz, `nil` with too few intervals.
+    public var recordedRefreshRateHz: Double? {
+        Self.recordedRefreshRate(medianIntervalMs: Statistics.median(intervals), intervalCount: intervals.count)
+    }
+
+    public static func recordedRefreshRate(medianIntervalMs: Double?, intervalCount: Int) -> Double? {
+        guard intervalCount >= minimumIntervalsForRecordedRate, let median = medianIntervalMs, median > 0 else { return nil }
+        return (1000 / median * 10).rounded() / 10
+    }
     public var callbackLatency: DistributionSummary? { DistributionSummary(ordered.map(\.callbackLatencyMs)) }
 
     /// `pauses`: session-ms ranges during which the display link was paused on purpose.

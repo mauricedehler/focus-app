@@ -173,6 +173,9 @@ final class TimingDiagnosticsController {
         finished.events.append(DiagnosticEvent(kind: cancelled ? .runCancelled : .runFinished, sessionMs: now, wallClock: .now))
 
         summary = TimingDiagnosticSummary.compute(finished)
+        finished.device.observedRefreshRateHz = summary?.frameInterval.flatMap {
+            FrameStatistics.recordedRefreshRate(medianIntervalMs: $0.median, intervalCount: $0.count)
+        }
         lastRun = finished
         do {
             savedFileURL = try DiagnosticRunStore.applicationSupport().save(finished)

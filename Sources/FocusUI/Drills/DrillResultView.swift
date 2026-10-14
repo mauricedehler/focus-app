@@ -24,7 +24,7 @@ struct DrillResultView: View {
                 if let lapses = analysis.metrics.lapses { slowResponses(lapses) }
                 timeOnTask(analysis.timeOnTask)
                 Section {
-                    Text("Reaktionszeiten sind vorläufig: gemessene Touch-Zeit minus geschätzter Darstellungszeitpunkt. Die Prüfung auf echten Geräten steht noch aus. Vergleiche vor allem mit deinen eigenen früheren Sessions auf demselben Gerät.")
+                    Text("Reaktionszeiten sind vorläufig: gemessene Touch-Zeit minus geschätzter Darstellungszeitpunkt. Das Timing wurde bisher auf einem 120-Hz-iPhone geprüft; weitere Geräteklassen folgen. Vergleiche vor allem mit deinen eigenen früheren Sessions auf demselben Gerät.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
@@ -134,6 +134,7 @@ struct DrillDebugView: View {
                 LabeledContent("Schema", value: "v\(session.schemaVersion)")
                 LabeledContent("Gerät", value: "\(session.device.model)\(session.device.isSimulator ? " (Simulator)" : "")")
                 LabeledContent("Eingabe", value: session.device.inputMethod.rawValue)
+                LabeledContent("Bildrate max / beobachtet", value: "\(session.device.displayRefreshRateHz.map(String.init) ?? "–") / \(session.device.observedRefreshRateHz.map { f($0) } ?? "–") Hz")
                 if let env = session.environment {
                     LabeledContent("Build / Timing", value: "\(env.buildConfiguration) · v\(env.timingArchitectureVersion)")
                     LabeledContent("Energiesparen / Thermik", value: "\(env.lowPowerModeAtStart ? "an" : "aus") · \(env.thermalStateAtStart.rawValue) → \(env.thermalStateAtEnd?.rawValue ?? "–")")

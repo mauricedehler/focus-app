@@ -29,7 +29,13 @@ public struct DeviceContext: Codable, Sendable, Hashable {
     public var model: String
     public var osVersion: String
     public var inputMethod: InputMethod
+    /// Maximum rate the screen supports (`UIScreen.maximumFramesPerSecond`) — not the rate actually used
+    /// (e.g. Low Power Mode or a missing ProMotion opt-in run at 60 Hz while this still says 120).
     public var displayRefreshRateHz: Int?
+    /// Rate actually observed from display-link frame intervals during the session (median interval,
+    /// pauses excluded, rounded to 0.1 Hz). `nil` if no or too few frames were observed, or for files
+    /// written before this field existed.
+    public var observedRefreshRateHz: Double?
     /// Simulator timing is not evidence of real-device timing.
     public var isSimulator: Bool
 

@@ -37,7 +37,7 @@ final class TrialDrillController {
     @ObservationIgnored private var clock: SessionClock?
     @ObservationIgnored private var session: SessionRecord?
     @ObservationIgnored private var stageBeforeInterruption: Stage?
-    // DEBUG-only observation (never persisted in the session).
+    // Frame samples: only the derived observed refresh rate is persisted, never the samples themselves.
     @ObservationIgnored private(set) var frames: [FrameSample] = []
     @ObservationIgnored private var pauses: [ClosedRange<Double>] = []
     @ObservationIgnored private var pauseStartMs: Double?
@@ -147,9 +147,9 @@ final class TrialDrillController {
             runner.onFinished = { [weak self] _ in Task { @MainActor in self?.complete() } }
             canvas.onTouchDown = { [weak runner] timestamp in runner?.handleResponse(hostTimestamp: timestamp) }
 
-            #if DEBUG
             frames = []
             runner.frameObserver = { [weak self] sample in self?.observe(sample) }
+            #if DEBUG
             synthetic = useSyntheticResponses ? SyntheticResponder(seed: seed) : nil
             #endif
 
@@ -186,6 +186,7 @@ final class TrialDrillController {
         runner?.stop()
         guard var finished = session else { return }
         finished.environment?.captureEnd()
+        finished.device.observedRefreshRateHz = frameStatistics.recordedRefreshRateHz
         if let scoring = drill.scoring {
             finished.analysis = SessionAnalysis.analyze(finished, configuration: scoring, at: .now)
         }
@@ -196,9 +197,9 @@ final class TrialDrillController {
         stage = .finished
     }
 
-    #if DEBUG
     private func observe(_ sample: FrameSample) {
         frames.append(sample)
+        #if DEBUG
         guard var responder = synthetic, let runner, let clock,
               let trial = runner.machine.activeTrial, let onset = trial.estimatedOnsetMs else { return }
         if let rt = responder.responseTime(for: trial.scheduled.index), sample.callbackMs >= onset + rt {
@@ -206,8 +207,8 @@ final class TrialDrillController {
             responder.markResponded(trial.scheduled.index)
         }
         synthetic = responder
+        #endif
     }
-    #endif
 }
 
 #if DEBUG
