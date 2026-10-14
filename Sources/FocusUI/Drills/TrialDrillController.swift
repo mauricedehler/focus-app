@@ -136,6 +136,7 @@ final class TrialDrillController {
                                       stimulusSeed: seed, difficulty: machine.difficulty),
                 createdAt: .now, appVersion: model.appVersion, device: device, timingClock: .machAbsoluteTime
             )
+            session.environment = RuntimeEnvironment.capture()
             let clock = SessionClock(originSeconds: CACurrentMediaTime())
             try session.lifecycle.run(at: .now, sessionTimeMs: 0)
 
@@ -184,6 +185,7 @@ final class TrialDrillController {
     private func finalize() {
         runner?.stop()
         guard var finished = session else { return }
+        finished.environment?.captureEnd()
         if let scoring = drill.scoring {
             finished.analysis = SessionAnalysis.analyze(finished, configuration: scoring, at: .now)
         }

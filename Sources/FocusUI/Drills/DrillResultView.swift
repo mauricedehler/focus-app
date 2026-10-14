@@ -134,6 +134,10 @@ struct DrillDebugView: View {
                 LabeledContent("Schema", value: "v\(session.schemaVersion)")
                 LabeledContent("Gerät", value: "\(session.device.model)\(session.device.isSimulator ? " (Simulator)" : "")")
                 LabeledContent("Eingabe", value: session.device.inputMethod.rawValue)
+                if let env = session.environment {
+                    LabeledContent("Build / Timing", value: "\(env.buildConfiguration) · v\(env.timingArchitectureVersion)")
+                    LabeledContent("Energiesparen / Thermik", value: "\(env.lowPowerModeAtStart ? "an" : "aus") · \(env.thermalStateAtStart.rawValue) → \(env.thermalStateAtEnd?.rawValue ?? "–")")
+                }
                 LabeledContent("Seed", value: session.drill?.stimulusSeed.map(String.init) ?? "–")
                 LabeledContent("Lifecycle", value: session.lifecycle.events.map(\.phase.rawValue).joined(separator: " → "))
             }

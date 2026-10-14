@@ -64,6 +64,7 @@ final class TimingDiagnosticsController {
             configuration: configuration, clockStart: ClockReading(sessionMs: 0, wallClock: .now)
         )
         newRun.hostClockOffsetMs = (uptime - media) * 1000
+        newRun.environment = RuntimeEnvironment.capture()
 
         do {
             let machine = try TrialStateMachine(
@@ -136,6 +137,7 @@ final class TimingDiagnosticsController {
         runner?.stop()
         let now = clock.sessionMs(fromHostSeconds: CACurrentMediaTime())
         finished.frames = frames
+        finished.environment?.captureEnd()
         // The canvas may not have been attached to a window when the run began.
         if finished.maximumFramesPerSecond == nil, let fps = canvas.window?.windowScene?.screen.maximumFramesPerSecond {
             finished.maximumFramesPerSecond = fps

@@ -121,6 +121,8 @@ public struct TimingDiagnosticRun: Codable, Sendable, Hashable, Identifiable {
     /// `ProcessInfo.systemUptime − CACurrentMediaTime()` in ms, sampled back-to-back at start.
     /// Checks the documented assumption that both share one time base (expected ≈ 0).
     public var hostClockOffsetMs: Double?
+    /// Build, Low Power Mode, thermal state and timing-architecture version (optional; added later).
+    public var environment: RuntimeEnvironment?
     public var trials: [TrialRecord]
     public var frames: [FrameSample]
     public var events: [DiagnosticEvent]

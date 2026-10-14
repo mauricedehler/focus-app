@@ -94,6 +94,12 @@ struct TimingDiagnosticsView: View {
         Section("Lauf") {
             LabeledContent("Umgebung", value: run.isSimulator ? "Simulator" : "Gerät")
             LabeledContent("Gerät", value: run.device.model)
+            LabeledContent("iOS", value: run.device.osVersion)
+            if let env = run.environment {
+                LabeledContent("Build", value: "\(env.buildConfiguration) \(env.appVersion) (\(env.appBuild)) · Timing v\(env.timingArchitectureVersion)")
+                LabeledContent("Energiesparmodus", value: "\(env.lowPowerModeAtStart ? "an" : "aus") → \(env.lowPowerModeAtEnd.map { $0 ? "an" : "aus" } ?? "–")")
+                LabeledContent("Thermik", value: "\(env.thermalStateAtStart.rawValue) → \(env.thermalStateAtEnd?.rawValue ?? "–")")
+            }
             LabeledContent("max. FPS (Display)", value: run.maximumFramesPerSecond.map(String.init) ?? "–")
             LabeledContent("Trials dargestellt", value: "\(s.presentedTrials) / \(run.configuration.trialCount)")
             LabeledContent("Ungültig", value: "\(s.invalidTrials)")

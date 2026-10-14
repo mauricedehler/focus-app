@@ -77,6 +77,8 @@ public struct SessionRecord: Codable, Sendable, Hashable, Identifiable {
     /// Derived snapshot (metrics, lapse threshold, time-on-task, data quality) computed at the end of the
     /// session. Raw trials stay authoritative; `analysis` can always be recomputed from them.
     public var analysis: SessionAnalysis?
+    /// Build, Low Power Mode, thermal state and timing-architecture version (optional; added after v3).
+    public var environment: RuntimeEnvironment?
 
     public init(
         id: UUID = UUID(), userId: UUID, kind: SessionKind, drill: DrillReference? = nil,
