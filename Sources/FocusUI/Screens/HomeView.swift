@@ -18,11 +18,19 @@ struct HomeView: View {
                 .padding(.vertical, 4)
             }
 
-            Section("Training") {
-                if model.drillRegistry.drills.isEmpty {
-                    Text("Drills folgen in Phase 2.")
-                        .foregroundStyle(.secondary)
+            Section {
+                ForEach(model.drills) { drill in
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(drill.name)
+                        Text("\(drill.evidence.tier.rawValue) · \(drill.evidence.neuroRoles.map(\.displayName).joined(separator: " / "))")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
                 }
+            } header: {
+                Text("Drills")
+            } footer: {
+                Text("Definiert, aber noch nicht startbar — die Drill-Bildschirme folgen in der nächsten Phase.")
             }
 
             Section("Daten") {

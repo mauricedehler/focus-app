@@ -29,7 +29,10 @@ public enum NeuroRole: String, Codable, Sendable, CaseIterable {
     case neuroPrimer
     case neuroSupport
     case experimental
-    /// No meaningful neuro drill exists for this target; a cognitive/behavioral drill is used.
+    /// Cognitive/behavioral core drill — chosen because it trains the target more directly
+    /// than any available neuro drill ("best drill wins").
+    case cognitiveCore
+    /// No meaningful neuro drill exists for this target.
     case none
 }
 
@@ -43,16 +46,17 @@ public enum IndividualResponse: String, Codable, Sendable, CaseIterable {
 
 public struct EvidenceMetadata: Codable, Sendable, Hashable {
     public var tier: EvidenceTier
-    public var neuroRole: NeuroRole
+    /// Primary role first; a drill may serve several (e.g. primer and support).
+    public var neuroRoles: [NeuroRole]
     /// Functional description of what is trained — no brain-region activation claims.
     public var functionalTarget: String
     /// Short rationale for the tier, e.g. which kind of research supports a similar function.
     public var rationale: String
     public var references: [String]
 
-    public init(tier: EvidenceTier, neuroRole: NeuroRole, functionalTarget: String, rationale: String, references: [String] = []) {
+    public init(tier: EvidenceTier, neuroRoles: [NeuroRole], functionalTarget: String, rationale: String, references: [String] = []) {
         self.tier = tier
-        self.neuroRole = neuroRole
+        self.neuroRoles = neuroRoles
         self.functionalTarget = functionalTarget
         self.rationale = rationale
         self.references = references

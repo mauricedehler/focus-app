@@ -9,14 +9,20 @@ Vollständiger Produkt-Brief: [docs/PROJECT_BRIEF.md](docs/PROJECT_BRIEF.md). Be
 - v0.1 = **Sustained Attention Lab** (vertikaler Slice: ASSESS → PRIME → TRAIN → TRANSFER → MEASURE).
   Nicht alle sieben Fähigkeiten auf einmal bauen.
 - Umsetzung in **kontrollierten Phasen**; nach jeder Phase stoppen und auf Freigabe warten.
-  Phase 1 (Foundation) ist umgesetzt — keine Drills, kein F-CPT.
-- Schichten: `FocusCore` (reine Domäne, kein SwiftUI/UIKit) ← `FocusUI` (SwiftUI-Shell) ← `App/` (`@main`).
-- `swift build` / `swift test` laufen mit den Command Line Tools. Einschränkung: SwiftUI-Makros
-  (`@State`) brauchen Xcode → im Package kein `@State` verwenden, State gehört in `App/`.
-- `Drafts/Phase2/`: Trial-Engine/StimulusPlanner-Entwürfe (nicht im Build), in Phase 2 prüfen.
-  `Drafts/superseded/`: ersetzte Vor-Phase-1-Dateien.
-- Formel-Parameter (Lapse-Schwelle, d′-Korrektur, Slow-Tail-Anteil) sind pro Drill **explizit**
-  in `MetricConfiguration` zu setzen — keine stillen Defaults.
+  Phase 1 (Foundation) und Phase-2-Foundation (Laufzeit, Timing, Drill-Definitionen) sind umgesetzt.
+  Noch **keine Drill-Bildschirme, kein F-CPT**.
+- Schichten: `FocusCore` (reine Domäne, kein SwiftUI/UIKit) ← `FocusUI` (SwiftUI + UIKit-Laufzeit)
+  ← `App/FocusApp.xcodeproj` (iOS-Target, bindet das lokale Package ein, keine eigenen Modelle).
+- Bauen/Testen: `swift test` (Package) und `xcodebuild … -scheme FocusApp` (iOS). `xcode-select` zeigt
+  ggf. noch auf die CLT → `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` voranstellen.
+  Im Package kein `@State` (Makro-Plugin fehlt bei reinem CLT-Build); App-State gehört in `App/`.
+- Timing: siehe [docs/TIMING.md](docs/TIMING.md). Logik (`TrialStateMachine`) ist uhrfrei,
+  Zeit kommt vom `DisplayLinkTrialRunner`; Rendering nur über `StimulusPresenter`.
+- Metrik-Entscheidungen (freigegeben, vorläufig): Lapse-Schwelle `max(500 ms, Median + 2,5 × MAD)`
+  (MAD unskaliert, nur gültige gewertete Nicht-Übungs-RTs, nicht-klinisch); d′/c mit log-linearer
+  Korrektur (Hautus), Roh- und korrigierte Raten werden mitgespeichert.
+- Formel-Parameter sind pro Drill **explizit** in `MetricConfiguration` zu setzen — keine stillen Defaults.
+- `Drafts/superseded/`: ersetzte Vor-Phase-1-Dateien (nicht im Repo, kann gelöscht werden).
 
 ## Prioritäten (in dieser Reihenfolge)
 1. korrekte Task-Logik 2. zuverlässiges Event-Logging 3. saubere Datenmodelle

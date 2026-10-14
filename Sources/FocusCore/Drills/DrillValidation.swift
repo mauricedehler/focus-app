@@ -15,6 +15,19 @@ extension DrillDefinition {
         if version < 1 { issues.append("version must be >= 1") }
         if nominalDurationSeconds <= 0 { issues.append("nominal duration must be > 0") }
         if secondarySkills.contains(primarySkill) { issues.append("primary skill repeated in secondary skills") }
+        if evidence.neuroRoles.isEmpty { issues.append("at least one neuro role required") }
+
+        if let scoring {
+            if let f = scoring.slowTailFraction, !(f > 0 && f <= 1) { issues.append("slow tail fraction outside (0, 1]") }
+            switch scoring.lapseThreshold {
+            case .fixed(let ms) where ms <= 0:
+                issues.append("fixed lapse threshold must be > 0")
+            case .adaptive(let floor, let k, let scale) where floor <= 0 || k <= 0 || scale <= 0:
+                issues.append("adaptive lapse threshold parameters must be > 0")
+            default:
+                break
+            }
+        }
 
         if paradigm.isTrialBased {
             if difficultyLevels.isEmpty { issues.append("trial-based drill needs at least one difficulty level") }
@@ -30,6 +43,10 @@ extension DrillDefinition {
         for d in difficultyLevels {
             let p = "level \(d.level):"
             if d.structure.blockCount < 1 || d.structure.trialsPerBlock < 1 { issues.append("\(p) needs >= 1 block and trial") }
+            if d.structure.practiceTrials < 0 { issues.append("\(p) practice trials must be >= 0") }
+            if let duration = d.timing.stimulusDurationMs, duration <= 0 || duration > d.timing.responseWindowMs {
+                issues.append("\(p) stimulus duration must be in (0, response window]")
+            }
             if d.timing.minForeperiodMs < 0 || d.timing.minForeperiodMs > d.timing.maxForeperiodMs {
                 issues.append("\(p) foreperiod range invalid")
             }

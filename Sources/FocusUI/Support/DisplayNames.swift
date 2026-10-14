@@ -51,3 +51,16 @@ extension UnsafeContext {
         }
     }
 }
+
+extension NeuroRole {
+    var displayName: String {
+        switch self {
+        case .neuroCore: String(localized: "Neuro Core")
+        case .neuroPrimer: String(localized: "Neuro Primer")
+        case .neuroSupport: String(localized: "Neuro Support")
+        case .experimental: String(localized: "Experimentell")
+        case .cognitiveCore: String(localized: "Cognitive Core")
+        case .none: String(localized: "Kein Neuro-Drill")
+        }
+    }
+}

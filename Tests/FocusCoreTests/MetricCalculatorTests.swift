@@ -29,7 +29,7 @@ import Testing
 }
 
 @Suite struct MetricCalculatorTests {
-    let config = MetricConfiguration(lapseThresholdMs: 500, slowTailFraction: 0.25, signalDetectionCorrection: .logLinear)
+    let config = MetricConfiguration(lapseThreshold: .fixed(ms: 500), slowTailFraction: 0.25, signalDetectionCorrection: .logLinear)
 
     /// 8 targets (6 hits, 2 omissions) + 4 non-targets (1 commission) + 1 invalid, over 2 blocks.
     var trials: [TrialRecord] {
@@ -75,9 +75,9 @@ import Testing
 
     @Test func lapsesNeedExplicitThreshold() {
         let m = MetricCalculator.compute(trials: trials, configuration: config, displayRefreshRateHz: nil)
-        #expect(m.lapses == LapseSummary(thresholdMs: 500, count: 3, rate: 3.0 / 8.0)) // 2 omissions + 600 ms
+        #expect(m.lapses?.thresholdMs == 500 && m.lapses?.count == 3 && m.lapses?.rate == 3.0 / 8.0) // 2 omissions + 600 ms
         var noLapse = config
-        noLapse.lapseThresholdMs = nil
+        noLapse.lapseThreshold = nil
         noLapse.slowTailFraction = nil
         let m2 = MetricCalculator.compute(trials: trials, configuration: noLapse, displayRefreshRateHz: nil)
         #expect(m2.lapses == nil && m2.reactionTime?.slowTailMeanMs == nil)

@@ -21,14 +21,29 @@ public final class AppModel {
     }
 
     /// Production setup: local files in Application Support. Storage failure is shown, not hidden.
+    /// Drills come from the shared `DrillCatalog`; an invalid catalog is a programming error and shown.
     public static func live() -> AppModel {
+        var registry = DrillRegistry()
+        var errors: [String] = []
         do {
-            return AppModel(repository: try FileSessionRepository.applicationSupport())
+            registry = try DrillCatalog.registry()
         } catch {
-            let model = AppModel(repository: nil)
-            model.loadError = error.localizedDescription
-            return model
+            errors.append("Drill-Katalog ungültig: \(error)")
         }
+        var repository: (any SessionRepository)?
+        do {
+            repository = try FileSessionRepository.applicationSupport()
+        } catch {
+            errors.append(error.localizedDescription)
+        }
+        let model = AppModel(repository: repository, drillRegistry: registry)
+        model.loadError = errors.isEmpty ? nil : errors.joined(separator: "\n")
+        return model
+    }
+
+    /// Catalog drills in stable display order.
+    public var drills: [DrillDefinition] {
+        drillRegistry.drills.values.sorted { $0.id < $1.id }
     }
 
     public func load() {

@@ -25,6 +25,12 @@ public enum Statistics {
 
     public static func median(_ xs: [Double]) -> Double? { percentile(xs, 0.5) }
 
+    /// Median absolute deviation, unscaled: median(|x − median(x)|).
+    public static func medianAbsoluteDeviation(_ xs: [Double]) -> Double? {
+        guard let m = median(xs) else { return nil }
+        return median(xs.map { abs($0 - m) })
+    }
+
     public static func interquartileRange(_ xs: [Double]) -> Double? {
         guard let q1 = percentile(xs, 0.25), let q3 = percentile(xs, 0.75) else { return nil }
         return q3 - q1

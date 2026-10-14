@@ -1,6 +1,7 @@
 import Foundation
 
-/// Behavioral metrics for one trial-based session. Every value comes from valid trials only;
+/// Behavioral metrics for one trial-based session. Every value comes from valid, scored
+/// (non-practice) trials; only `timing` also uses practice trials, since it describes the device.
 /// nil means "not computable from this data or not configured", never zero.
 /// No composite or weighted scores — those require empirical validation first.
 public struct TrialMetrics: Codable, Sendable, Hashable {
@@ -24,6 +25,8 @@ public struct TrialMetrics: Codable, Sendable, Hashable {
 }
 
 public struct OutcomeCounts: Codable, Sendable, Hashable {
+    /// Practice trials present in the input (not part of any other count).
+    public var practice: Int
     public var valid: Int
     public var invalid: Int
     public var targets: Int
@@ -52,18 +55,36 @@ public struct ReactionTimeSummary: Codable, Sendable, Hashable {
 
 public struct SignalDetectionSummary: Codable, Sendable, Hashable {
     public var correction: SignalDetectionCorrection
-    /// z(H) - z(F)
+    public var signalTrials: Int
+    public var noiseTrials: Int
+    /// hits / signal trials
+    public var rawHitRate: Double
+    /// false alarms / noise trials
+    public var rawFalseAlarmRate: Double
+    /// Rates actually used for z-transformation (equal to raw rates for `.none`).
+    public var correctedHitRate: Double
+    public var correctedFalseAlarmRate: Double
+    /// Z(correctedHitRate) − Z(correctedFalseAlarmRate)
     public var dPrime: Double
-    /// -(z(H) + z(F)) / 2; negative = liberal (tends to respond)
+    /// −0.5 × (Z(correctedHitRate) + Z(correctedFalseAlarmRate)); negative = liberal (tends to respond)
     public var criterion: Double
 }
 
+/// Provisional, non-clinical behavioral label.
 public struct LapseSummary: Codable, Sendable, Hashable {
+    public var strategy: LapseThresholdStrategy
+    /// Threshold actually applied in this session.
     public var thresholdMs: Double
+    /// Inputs of an adaptive threshold (nil for `.fixed`).
+    public var basisMedianMs: Double?
+    public var basisMadMs: Double?
+    /// Number of valid scored hit RTs the threshold was derived from.
+    public var basisCount: Int
     /// target omissions + hits with RT >= threshold
     public var count: Int
     /// count / targets
     public var rate: Double?
+    public var isProvisional: Bool
 }
 
 public struct BlockSummary: Codable, Sendable, Hashable {
@@ -89,7 +110,8 @@ public enum MetricCalculator {
     public static func compute(
         trials: [TrialRecord], configuration: MetricConfiguration, displayRefreshRateHz: Int?
     ) -> TrialMetrics {
-        let valid = trials.filter(\.isValid)
+        let scored = trials.filter { !$0.isPractice }
+        let valid = scored.filter(\.isValid)
         let targets = valid.filter { $0.targetClass == .target }
         let nonTargets = valid.filter { $0.targetClass == .nonTarget }
         let hits = valid.filter { $0.outcome == .hit }
@@ -97,8 +119,9 @@ public enum MetricCalculator {
         let omissions = valid.filter(\.omission).count
 
         let counts = OutcomeCounts(
+            practice: trials.count - scored.count,
             valid: valid.count,
-            invalid: trials.count - valid.count,
+            invalid: scored.count - valid.count,
             targets: targets.count,
             nonTargets: nonTargets.count,
             hits: hits.count,
@@ -111,10 +134,8 @@ public enum MetricCalculator {
 
         let hitRTs = hits.compactMap(\.reactionTimeMs)
 
-        var lapses: LapseSummary?
-        if let threshold = configuration.lapseThresholdMs {
-            let count = omissions + hitRTs.filter { $0 >= threshold }.count
-            lapses = LapseSummary(thresholdMs: threshold, count: count, rate: ratio(count, targets.count))
+        let lapses = configuration.lapseThreshold.flatMap {
+            lapseSummary(strategy: $0, hitRTs: hitRTs, omissions: omissions, targets: targets.count)
         }
 
         let slopePairs = hits.compactMap { t -> (Double, Double)? in
@@ -122,7 +143,7 @@ public enum MetricCalculator {
             return (onset / 60_000, rt)
         }
 
-        let blocks = Set(trials.map(\.block)).sorted().map { b in
+        let blocks = Set(scored.map(\.block)).sorted().map { b in
             let inBlock = valid.filter { $0.block == b }
             return BlockSummary(
                 block: b,
@@ -166,25 +187,55 @@ public enum MetricCalculator {
         )
     }
 
-    /// Standard equal-variance signal detection: d′ = z(H) − z(F), c = −(z(H) + z(F)) / 2.
+    /// Lapses = target omissions + hits with RT ≥ threshold. nil if an adaptive threshold has no RTs to derive from.
+    public static func lapseSummary(
+        strategy: LapseThresholdStrategy, hitRTs: [Double], omissions: Int, targets: Int
+    ) -> LapseSummary? {
+        let threshold: Double
+        var median: Double?
+        var mad: Double?
+        switch strategy {
+        case .fixed(let ms):
+            threshold = ms
+        case .adaptive(let floorMs, let multiplier, let scale):
+            guard let m = Statistics.median(hitRTs), let d = Statistics.medianAbsoluteDeviation(hitRTs) else { return nil }
+            median = m
+            mad = d
+            threshold = max(floorMs, m + multiplier * scale * d)
+        }
+        let count = omissions + hitRTs.filter { $0 >= threshold }.count
+        return LapseSummary(
+            strategy: strategy, thresholdMs: threshold, basisMedianMs: median, basisMadMs: mad,
+            basisCount: hitRTs.count, count: count, rate: ratio(count, targets), isProvisional: true
+        )
+    }
+
+    /// Equal-variance signal detection on (optionally corrected) rates:
+    /// d′ = Z(H) − Z(F), c = −0.5 × (Z(H) + Z(F)).
     public static func signalDetection(
         hits: Int, targets: Int, falseAlarms: Int, nonTargets: Int, correction: SignalDetectionCorrection
     ) -> SignalDetectionSummary? {
         guard targets > 0, nonTargets > 0 else { return nil }
+        let rawH = Double(hits) / Double(targets)
+        let rawF = Double(falseAlarms) / Double(nonTargets)
         let h: Double
         let f: Double
         switch correction {
         case .none:
-            h = Double(hits) / Double(targets)
-            f = Double(falseAlarms) / Double(nonTargets)
-            guard h > 0, h < 1, f > 0, f < 1 else { return nil }
+            guard rawH > 0, rawH < 1, rawF > 0, rawF < 1 else { return nil }
+            h = rawH
+            f = rawF
         case .logLinear:
             h = (Double(hits) + 0.5) / (Double(targets) + 1)
             f = (Double(falseAlarms) + 0.5) / (Double(nonTargets) + 1)
         }
         let zh = Statistics.inverseNormalCDF(h)
         let zf = Statistics.inverseNormalCDF(f)
-        return SignalDetectionSummary(correction: correction, dPrime: zh - zf, criterion: -(zh + zf) / 2)
+        return SignalDetectionSummary(
+            correction: correction, signalTrials: targets, noiseTrials: nonTargets,
+            rawHitRate: rawH, rawFalseAlarmRate: rawF, correctedHitRate: h, correctedFalseAlarmRate: f,
+            dPrime: zh - zf, criterion: -0.5 * (zh + zf)
+        )
     }
 
     public static func timingQuality(trials: [TrialRecord], displayRefreshRateHz: Int?) -> TimingQuality {

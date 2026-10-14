@@ -20,15 +20,20 @@ public struct DifficultyConfiguration: Codable, Sendable, Hashable {
 }
 
 public struct TrialStructure: Codable, Sendable, Hashable {
+    /// Familiarization trials before block 1 (block index 0). Stored, never scored.
+    public var practiceTrials: Int
     public var blockCount: Int
     public var trialsPerBlock: Int
 
-    public init(blockCount: Int, trialsPerBlock: Int) {
+    public init(practiceTrials: Int, blockCount: Int, trialsPerBlock: Int) {
+        self.practiceTrials = practiceTrials
         self.blockCount = blockCount
         self.trialsPerBlock = trialsPerBlock
     }
 
-    public var totalTrials: Int { blockCount * trialsPerBlock }
+    /// Scored trials only.
+    public var scoredTrials: Int { blockCount * trialsPerBlock }
+    public var totalTrials: Int { practiceTrials + scoredTrials }
 }
 
 public struct TrialTiming: Codable, Sendable, Hashable {

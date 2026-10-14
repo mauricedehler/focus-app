@@ -1,0 +1,207 @@
+import Foundation
+
+public enum TrialStateMachineError: Error, Equatable {
+    case notTrialBased(String)
+    case unknownDifficultyLevel(Int)
+    case invalidDrill([DrillValidationIssue])
+}
+
+/// What happened to a response reported by the input layer.
+public enum ResponseDisposition: Equatable, Sendable {
+    /// Before the stimulus was presented, or faster than the anticipation threshold.
+    case premature
+    /// First valid response of the trial.
+    case accepted(reactionTimeMs: Double)
+    /// Further response after the accepted one.
+    case extra
+    /// After the response window had closed (trial not yet closed by the runner).
+    case late
+    /// No trial active (between trials, paused, finished).
+    case ignored
+}
+
+/// The next timed action the presentation layer has to perform for the active trial.
+public enum TrialEvent: Equatable, Sendable {
+    /// Make the stimulus visible as close as possible to this session time (ms).
+    case presentStimulus(plannedOnsetMs: Double)
+    /// Remove the stimulus at this session time (fixed stimulus duration).
+    case hideStimulus(atMs: Double)
+    /// Close the trial at this session time (window end, or response for response-ends-trial tasks).
+    case closeTrial(atMs: Double)
+}
+
+/// Reusable, clock-free trial state machine for trial-based drills (simple reaction, go/no-go).
+///
+/// It never reads a clock. The presentation layer reports *when things actually happened*
+/// as session milliseconds (`SessionClock`) and asks `nextEvent` what to do next:
+///
+///     startNextTrial(at:) → presentStimulus → stimulusPresented(atMs:)
+///       → [hideStimulus → stimulusHidden(atMs:)] → recordResponse(atMs:)*
+///       → closeTrial → closeActiveTrial(atMs:) → startNextTrial(at:) …
+///
+/// Scoring rules (per trial):
+/// - response before presentation or < anticipation threshold after it → premature (counted, not scored)
+/// - first response in [onset + anticipation, onset + responseWindow] → scored response, RT = response − onset
+/// - target without scored response at window end → omission (timeout)
+/// - non-target with scored response → commission; without → correct rejection
+/// - paused while active, or stimulus never presented → invalid (kept, excluded from metrics)
+public struct TrialStateMachine: Sendable {
+    public struct ActiveTrial: Sendable, Equatable {
+        public let scheduled: ScheduledTrial
+        public let trialStartMs: Double
+        public let plannedOnsetMs: Double
+        public fileprivate(set) var actualOnsetMs: Double?
+        public fileprivate(set) var actualOffsetMs: Double?
+        public fileprivate(set) var responses: [Double] = []
+        public fileprivate(set) var scoredResponseMs: Double?
+        public fileprivate(set) var prematureCount = 0
+        public fileprivate(set) var extraCount = 0
+        public fileprivate(set) var invalidated = false
+
+        public var isStimulusVisible: Bool { actualOnsetMs != nil && actualOffsetMs == nil }
+    }
+
+    public let drill: DrillDefinition
+    public let difficulty: DifficultyConfiguration
+    public let sessionId: UUID
+    public let userId: UUID
+    public let seed: UInt64
+    public let schedule: [ScheduledTrial]
+
+    public private(set) var completed: [TrialRecord] = []
+    public private(set) var activeTrial: ActiveTrial?
+    public private(set) var isPaused = false
+    private var nextIndex = 0
+
+    public init(drill: DrillDefinition, difficultyLevel: Int, sessionId: UUID, userId: UUID, seed: UInt64) throws {
+        guard drill.paradigm.isTrialBased else { throw TrialStateMachineError.notTrialBased(drill.id) }
+        let issues = drill.validationIssues()
+        guard issues.isEmpty else { throw TrialStateMachineError.invalidDrill(issues) }
+        guard let difficulty = drill.difficulty(level: difficultyLevel) else {
+            throw TrialStateMachineError.unknownDifficultyLevel(difficultyLevel)
+        }
+        self.drill = drill
+        self.difficulty = difficulty
+        self.sessionId = sessionId
+        self.userId = userId
+        self.seed = seed
+        self.schedule = TrialScheduler.schedule(difficulty, seed: seed)
+    }
+
+    public var isFinished: Bool { nextIndex >= schedule.count && activeTrial == nil }
+    public var progress: Double { schedule.isEmpty ? 1 : Double(completed.count) / Double(schedule.count) }
+    private var timing: TrialTiming { difficulty.timing }
+
+    /// End of the active trial's response window (nil before presentation).
+    public var responseWindowEndMs: Double? {
+        activeTrial?.actualOnsetMs.map { $0 + timing.responseWindowMs }
+    }
+
+    public var nextEvent: TrialEvent? {
+        guard let trial = activeTrial else { return nil }
+        guard let onset = trial.actualOnsetMs else { return .presentStimulus(plannedOnsetMs: trial.plannedOnsetMs) }
+        if timing.responseEndsTrial, let response = trial.scoredResponseMs {
+            return .closeTrial(atMs: response)
+        }
+        if let duration = timing.stimulusDurationMs, trial.actualOffsetMs == nil {
+            return .hideStimulus(atMs: onset + duration)
+        }
+        return .closeTrial(atMs: onset + timing.responseWindowMs)
+    }
+
+    // MARK: Trial flow
+
+    /// Starts the next scheduled trial; planned onset = start + foreperiod.
+    @discardableResult
+    public mutating func startNextTrial(at nowMs: Double) -> ActiveTrial? {
+        guard activeTrial == nil, !isPaused, nextIndex < schedule.count else { return nil }
+        let scheduled = schedule[nextIndex]
+        nextIndex += 1
+        let trial = ActiveTrial(scheduled: scheduled, trialStartMs: nowMs, plannedOnsetMs: nowMs + scheduled.foreperiodMs)
+        activeTrial = trial
+        return trial
+    }
+
+    /// Reports when the stimulus actually became visible (best estimate of the display time).
+    public mutating func stimulusPresented(atMs actualMs: Double) {
+        guard activeTrial?.actualOnsetMs == nil else { return }
+        activeTrial?.actualOnsetMs = actualMs
+    }
+
+    public mutating func stimulusHidden(atMs ms: Double) {
+        guard activeTrial?.actualOnsetMs != nil, activeTrial?.actualOffsetMs == nil else { return }
+        activeTrial?.actualOffsetMs = ms
+    }
+
+    /// Classifies a response. Pass the input event's own timestamp, not "now".
+    public mutating func recordResponse(atMs timestampMs: Double) -> ResponseDisposition {
+        guard var trial = activeTrial, !isPaused else { return .ignored }
+        trial.responses.append(timestampMs)
+        defer { activeTrial = trial }
+
+        guard let onset = trial.actualOnsetMs, timestampMs - onset >= timing.anticipationThresholdMs else {
+            trial.prematureCount += 1
+            return .premature
+        }
+        if timestampMs - onset > timing.responseWindowMs {
+            trial.extraCount += 1
+            return .late
+        }
+        if trial.scoredResponseMs != nil {
+            trial.extraCount += 1
+            return .extra
+        }
+        trial.scoredResponseMs = timestampMs
+        return .accepted(reactionTimeMs: timestampMs - onset)
+    }
+
+    /// Closes the active trial and scores it. Missing response at window end = omission / correct rejection.
+    @discardableResult
+    public mutating func closeActiveTrial(atMs ms: Double) -> TrialRecord? {
+        guard let trial = activeTrial else { return nil }
+        activeTrial = nil
+
+        let responded = trial.scoredResponseMs != nil
+        let outcome: TrialOutcome
+        if trial.invalidated || trial.actualOnsetMs == nil {
+            outcome = .invalid
+        } else if trial.scheduled.targetClass == .target {
+            outcome = responded ? .hit : .omission
+        } else {
+            outcome = responded ? .commission : .correctRejection
+        }
+
+        let record = TrialRecord(
+            sessionId: sessionId, userId: userId, drillId: drill.id, drillVersion: drill.version,
+            trialIndex: trial.scheduled.index, block: trial.scheduled.block, difficultyLevel: difficulty.level,
+            isPractice: trial.scheduled.isPractice,
+            stimulusId: trial.scheduled.stimulusId, stimulusType: trial.scheduled.stimulus,
+            targetClass: trial.scheduled.targetClass,
+            trialStartMs: trial.trialStartMs, plannedStimulusOnsetMs: trial.plannedOnsetMs,
+            actualStimulusOnsetMs: trial.actualOnsetMs,
+            actualStimulusOffsetMs: trial.actualOffsetMs ?? (trial.actualOnsetMs != nil ? ms : nil),
+            rawResponseTimestampsMs: trial.responses, responseTimestampMs: outcome == .invalid ? nil : trial.scoredResponseMs,
+            prematureResponseCount: trial.prematureCount, extraResponseCount: trial.extraCount,
+            outcome: outcome
+        )
+        completed.append(record)
+        return record
+    }
+
+    // MARK: Interruptions
+
+    /// App backgrounded, system alert, user pause: the active trial becomes invalid and is closed;
+    /// no new trial starts until `resume`. Session-level bookkeeping lives in `SessionLifecycle`.
+    @discardableResult
+    public mutating func pause(atMs ms: Double) -> TrialRecord? {
+        guard !isPaused else { return nil }
+        isPaused = true
+        guard activeTrial != nil else { return nil }
+        activeTrial?.invalidated = true
+        return closeActiveTrial(atMs: ms)
+    }
+
+    public mutating func resume() {
+        isPaused = false
+    }
+}

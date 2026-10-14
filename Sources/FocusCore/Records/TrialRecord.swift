@@ -56,6 +56,8 @@ public struct TrialRecord: Codable, Sendable, Hashable {
     public let trialIndex: Int
     public let block: Int
     public let difficultyLevel: Int
+    /// Familiarization trial: stored like any other, excluded from all metrics.
+    public let isPractice: Bool
 
     // Stimulus
     /// Unique within the session, e.g. "\(trialIndex)-circle".
@@ -93,7 +95,7 @@ public struct TrialRecord: Codable, Sendable, Hashable {
 
     public init(
         sessionId: UUID, userId: UUID, drillId: String, drillVersion: Int,
-        trialIndex: Int, block: Int, difficultyLevel: Int,
+        trialIndex: Int, block: Int, difficultyLevel: Int, isPractice: Bool = false,
         stimulusId: String, stimulusType: StimulusKind, targetClass: TargetClass, distractor: DistractorMetadata? = nil,
         trialStartMs: Double, plannedStimulusOnsetMs: Double, actualStimulusOnsetMs: Double?, actualStimulusOffsetMs: Double? = nil,
         rawResponseTimestampsMs: [Double], responseTimestampMs: Double?,
@@ -107,6 +109,7 @@ public struct TrialRecord: Codable, Sendable, Hashable {
         self.trialIndex = trialIndex
         self.block = block
         self.difficultyLevel = difficultyLevel
+        self.isPractice = isPractice
         self.stimulusId = stimulusId
         self.stimulusType = stimulusType
         self.targetClass = targetClass
