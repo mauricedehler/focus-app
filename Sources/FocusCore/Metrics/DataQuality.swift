@@ -119,7 +119,8 @@ public struct SessionAnalysis: Codable, Sendable, Hashable {
         _ session: SessionRecord, configuration: MetricConfiguration, policy: DataQualityPolicy = .provisional, at date: Date
     ) -> SessionAnalysis {
         let metrics = MetricCalculator.compute(trials: session.trials, configuration: configuration,
-                                               displayRefreshRateHz: session.device.displayRefreshRateHz)
+                                               displayRefreshRateHz: session.device.displayRefreshRateHz,
+                                               observedRefreshRateHz: session.device.observedRefreshRateHz)
         return SessionAnalysis(
             metricDefinitionsVersion: FocusCore.metricDefinitionsVersion,
             computedAt: date,

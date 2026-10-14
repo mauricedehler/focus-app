@@ -109,9 +109,18 @@ public struct TimingQuality: Codable, Sendable, Hashable {
     public var maxOnsetErrorMs: Double?
     /// Presentations whose callback started after its targetTimestamp (estimate shifted to a later frame).
     public var lateCallbackPresentations: Int
-    /// Frame duration used for `onsetsLaterThanOneFrame` (from the device refresh rate).
+    /// Frame duration used for `onsetsLaterThanOneFrame` (1000 / effective refresh rate).
     public var frameDurationMs: Double?
     public var onsetsLaterThanOneFrame: Int?
+    /// Where the refresh rate behind `frameDurationMs` came from. `nil` in analyses computed before it existed.
+    public var refreshRateSource: RefreshRateSource?
+}
+
+public enum RefreshRateSource: String, Codable, Sendable {
+    /// Observed from display-link frame intervals of the session (`DeviceContext.observedRefreshRateHz`).
+    case observed
+    /// Maximum rate of the screen (`DeviceContext.displayRefreshRateHz`) — fallback only.
+    case displayMaximum
 }
 
 /// Tolerance for frame-category comparisons, so floating-point noise (e.g. 16.6667 vs 16.66670001)
@@ -120,7 +129,8 @@ public let frameComparisonToleranceMs = 1e-6
 
 public enum MetricCalculator {
     public static func compute(
-        trials: [TrialRecord], configuration: MetricConfiguration, displayRefreshRateHz: Int?
+        trials: [TrialRecord], configuration: MetricConfiguration, displayRefreshRateHz: Int?,
+        observedRefreshRateHz: Double? = nil
     ) -> TrialMetrics {
         let scored = trials.filter { !$0.isPractice }
         let valid = scored.filter(\.isValid)
@@ -180,7 +190,8 @@ public enum MetricCalculator {
             lapses: lapses,
             timeOnTaskSlopeMsPerMinute: Statistics.slope(x: slopePairs.map(\.0), y: slopePairs.map(\.1)),
             blocks: blocks,
-            timing: timingQuality(trials: trials, displayRefreshRateHz: displayRefreshRateHz)
+            timing: timingQuality(trials: trials, displayRefreshRateHz: displayRefreshRateHz,
+                                  observedRefreshRateHz: observedRefreshRateHz)
         )
     }
 
@@ -254,9 +265,22 @@ public enum MetricCalculator {
         )
     }
 
-    public static func timingQuality(trials: [TrialRecord], displayRefreshRateHz: Int?) -> TimingQuality {
+    /// Plausible range for an observed refresh rate; values outside are ignored (fallback to display maximum).
+    public static let plausibleRefreshRateHz: ClosedRange<Double> = 20...480
+
+    /// Refresh rate for frame-based limits: observed if present and plausible, else the display maximum, else nil.
+    public static func effectiveRefreshRate(observedHz: Double?, displayHz: Int?) -> (hz: Double, source: RefreshRateSource)? {
+        if let observedHz, plausibleRefreshRateHz.contains(observedHz) { return (observedHz, .observed) }
+        if let displayHz, displayHz > 0 { return (Double(displayHz), .displayMaximum) }
+        return nil
+    }
+
+    public static func timingQuality(
+        trials: [TrialRecord], displayRefreshRateHz: Int?, observedRefreshRateHz: Double? = nil
+    ) -> TimingQuality {
         let errors = trials.compactMap(\.estimatedOnsetErrorMs)
-        let frame = displayRefreshRateHz.flatMap { $0 > 0 ? 1000.0 / Double($0) : nil }
+        let rate = effectiveRefreshRate(observedHz: observedRefreshRateHz, displayHz: displayRefreshRateHz)
+        let frame = rate.map { 1000.0 / $0.hz }
         return TimingQuality(
             presentedOnsets: errors.count,
             meanOnsetErrorMs: Statistics.mean(errors),
@@ -264,7 +288,8 @@ public enum MetricCalculator {
             maxOnsetErrorMs: errors.max(),
             lateCallbackPresentations: trials.filter { $0.onsetCallbackAfterTarget == true }.count,
             frameDurationMs: frame,
-            onsetsLaterThanOneFrame: frame.map { f in errors.filter { $0 > f + frameComparisonToleranceMs }.count }
+            onsetsLaterThanOneFrame: frame.map { f in errors.filter { $0 > f + frameComparisonToleranceMs }.count },
+            refreshRateSource: rate?.source
         )
     }
 
