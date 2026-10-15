@@ -206,6 +206,7 @@ final class TrialDrillController {
             runner.onFinished = { [weak self] _ in Task { @MainActor in self?.complete() } }
             canvas.onTouchDown = { [weak runner] timestamp in runner?.handleResponse(hostTimestamp: timestamp) }
 
+            if let size = machine.difficulty.stimulusSet.sizePoints { canvas.stimulusSize = size }
             frames = []
             runner.frameObserver = { [weak self] sample in self?.observe(sample) }
             #if DEBUG
@@ -261,7 +262,8 @@ final class TrialDrillController {
         #if DEBUG
         guard var responder = synthetic, let runner, let clock,
               let trial = runner.machine.activeTrial, let onset = trial.estimatedOnsetMs else { return }
-        if let rt = responder.responseTime(for: trial.scheduled.index), sample.callbackMs >= onset + rt {
+        if let rt = responder.responseTime(for: trial.scheduled.index, isTarget: trial.scheduled.targetClass == .target),
+           sample.callbackMs >= onset + rt {
             runner.handleResponse(hostTimestamp: clock.hostSeconds(fromSessionMs: onset + rt))
             responder.markResponded(trial.scheduled.index)
         }
@@ -279,11 +281,17 @@ struct SyntheticResponder {
 
     init(seed: UInt64) { rng = SeededGenerator(seed: seed ^ 0x5EED) }
 
-    /// Planned RT for a trial (nil = omission), drawn once per trial; nil after it responded.
-    mutating func responseTime(for trial: Int) -> Double? {
+    /// Planned RT for a trial (nil = no response), drawn once per trial; nil after it responded.
+    /// Non-targets (go/no-go) get a response only occasionally (commission).
+    mutating func responseTime(for trial: Int, isTarget: Bool = true) -> Double? {
         guard !responded.contains(trial) else { return nil }
         if let existing = planned[trial] { return existing }
         let u = Double.random(in: 0..<1, using: &rng)
+        if !isTarget {
+            let rt: Double? = u < 0.15 ? Double.random(in: 240...380, using: &rng) : nil
+            planned[trial] = rt
+            return rt
+        }
         let rt: Double? = switch u {
         case ..<0.03: nil                                              // omission
         case ..<0.08: Double.random(in: 550...900, using: &rng)        // slow response

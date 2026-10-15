@@ -20,7 +20,7 @@ struct DrillHistoryView: View {
                     Section("Sessions") {
                         ForEach(history.entries) { entry in
                             NavigationLink(value: AppRoute.sessionDetail(entry.id)) {
-                                HistoryRow(entry: entry)
+                                HistoryRow(entry: entry, drillId: drillId)
                             }
                         }
                     }
@@ -67,6 +67,7 @@ struct DrillHistoryView: View {
 
 private struct HistoryRow: View {
     let entry: HistoryEntry
+    let drillId: String
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
@@ -77,9 +78,11 @@ private struct HistoryRow: View {
             Text(context)
                 .font(.footnote)
                 .foregroundStyle(.secondary)
-            Text(PrimerTexts.summary(entry.primer))
-                .font(.footnote)
-                .foregroundStyle(.secondary)
+            if drillId == DrillCatalog.stableResponse.id {
+                Text(PrimerTexts.summary(entry.primer))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
             ForEach(flags, id: \.self) { flag in
                 Text(flag)
                     .font(.caption)
@@ -90,6 +93,17 @@ private struct HistoryRow: View {
     }
 
     private var metrics: String {
+        if entry.dPrime != nil {
+            let acc = entry.accuracy.map { "Genauigkeit \(pct($0))" } ?? "Genauigkeit –"
+            let hit = entry.hitRate.map { "Treffer \(pct($0))" } ?? "Treffer –"
+            let fa = entry.falseAlarmRate.map { "Fehlreaktionen \(pct($0))" } ?? "Fehlreaktionen –"
+            let d = entry.dPrime.map { "d′ \($0.formatted(.number.precision(.fractionLength(2))))" } ?? "d′ –"
+            return [acc, hit, fa, d].joined(separator: " · ") + "\n" + rtMetrics
+        }
+        return rtMetrics
+    }
+
+    private var rtMetrics: String {
         let median = entry.medianRTMs.map { "Median \(Int($0.rounded())) ms" } ?? "Median –"
         let cv = entry.coefficientOfVariation.map { "CV \(pct($0))" } ?? "CV –"
         let iqr = entry.iqrMs.map { "IQR \(Int($0.rounded())) ms" } ?? "IQR –"
@@ -105,7 +119,7 @@ private struct HistoryRow: View {
         } else {
             rate = "Bildrate unbekannt"
         }
-        return "\(quality) · \(rate)"
+        return "\(quality) · \(rate) · \(entry.deviceModel)"
     }
 
     private var flags: [String] {

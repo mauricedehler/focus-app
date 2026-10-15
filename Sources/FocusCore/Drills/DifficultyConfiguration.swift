@@ -65,11 +65,14 @@ public struct StimulusSet: Codable, Sendable, Hashable {
     public var nonTargetStimulus: StimulusKind?
     /// Share of targets per block, 0...1.
     public var targetProbability: Double
+    /// Shape size in points (provisional prototype value). nil = the canvas default.
+    public var sizePoints: Double?
 
-    public init(targetStimulus: StimulusKind, nonTargetStimulus: StimulusKind?, targetProbability: Double) {
+    public init(targetStimulus: StimulusKind, nonTargetStimulus: StimulusKind?, targetProbability: Double, sizePoints: Double? = nil) {
         self.targetStimulus = targetStimulus
         self.nonTargetStimulus = nonTargetStimulus
         self.targetProbability = targetProbability
+        self.sizePoints = sizePoints
     }
 }
 

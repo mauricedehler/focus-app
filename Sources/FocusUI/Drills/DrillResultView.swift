@@ -18,6 +18,10 @@ struct DrillResultView: View {
             }
             if let analysis = session.analysis {
                 quality(analysis.quality)
+                if analysis.metrics.counts.nonTargets > 0 {
+                    goNoGoOutcomes(analysis.metrics)
+                    if let sdt = analysis.metrics.signalDetection { discrimination(sdt) }
+                }
                 if let rt = analysis.metrics.reactionTime {
                     reactionTime(rt)
                     stability(rt)
@@ -68,8 +72,43 @@ struct DrillResultView: View {
         }
     }
 
+    private var isGoNoGo: Bool { (session.analysis?.metrics.counts.nonTargets ?? 0) > 0 }
+
+    private func goNoGoOutcomes(_ m: TrialMetrics) -> some View {
+        let c = m.counts
+        return Section {
+            LabeledContent("Treffer", value: "\(c.hits) von \(c.targets)\(m.hitRate.map { " · \(pct($0))" } ?? "")")
+            LabeledContent("Auslassungen", value: "\(c.omissions)")
+            LabeledContent("Fehlreaktionen", value: "\(c.commissions) von \(c.nonTargets)\(m.falseAlarmRate.map { " · \(pct($0))" } ?? "")")
+            LabeledContent("Korrekt zurückgehalten", value: "\(c.correctRejections)")
+            LabeledContent("Genauigkeit", value: m.accuracy.map { pct($0) } ?? "–")
+        } header: {
+            Text("Treffer & Fehlreaktionen")
+        } footer: {
+            Text("Treffer: auf Kreise getippt. Fehlreaktionen: auf Dreiecke getippt.")
+        }
+    }
+
+    private func discrimination(_ s: SignalDetectionSummary) -> some View {
+        Section {
+            LabeledContent("d′", value: s.dPrime.formatted(.number.precision(.fractionLength(2))))
+            LabeledContent("Antworttendenz", value: criterionText(s.criterion))
+        } header: {
+            Text("Unterscheidung")
+        } footer: {
+            Text("d′ beschreibt, wie gut Kreise und Dreiecke auseinandergehalten wurden (höher = deutlicher). Die Antworttendenz zeigt, ob eher getippt oder eher zurückgehalten wurde. Berechnet mit loglinearer Korrektur; keine Normwerte.")
+        }
+    }
+
+    private func criterionText(_ c: Double) -> String {
+        let value = c.formatted(.number.precision(.fractionLength(2)))
+        if c < 0 { return "\(value) · eher tippen" }
+        if c > 0 { return "\(value) · eher zurückhalten" }
+        return "\(value) · ausgeglichen"
+    }
+
     private func reactionTime(_ rt: ReactionTimeSummary) -> some View {
-        Section("Reaktionszeit") {
+        Section(isGoNoGo ? "Reaktionszeit (Treffer)" : "Reaktionszeit") {
             LabeledContent("Median", value: ms(rt.medianMs))
             LabeledContent("Mittelwert", value: ms(rt.meanMs))
             LabeledContent("Schnellste / langsamste", value: "\(ms(rt.minMs)) / \(ms(rt.maxMs))")
@@ -89,8 +128,8 @@ struct DrillResultView: View {
     }
 
     private func errors(_ c: OutcomeCounts) -> some View {
-        Section("Auslassungen & vorzeitige Reaktionen") {
-            LabeledContent("Auslassungen", value: "\(c.omissions)")
+        Section(isGoNoGo ? "Vorzeitige & ungültige" : "Auslassungen & vorzeitige Reaktionen") {
+            if !isGoNoGo { LabeledContent("Auslassungen", value: "\(c.omissions)") }
             LabeledContent("Vorzeitige Reaktionen", value: "\(c.prematureResponses)")
             LabeledContent("Ungültige Durchgänge", value: "\(c.invalid)")
         }
@@ -121,7 +160,9 @@ struct DrillResultView: View {
         } header: {
             Text("Fokus über Zeit")
         } footer: {
-            Text("Hauptteil in drei gleich große Abschnitte geteilt: Median-Reaktionszeit · Variationskoeffizient · Auslassungen. Beschreibend, keine Ermüdungsbewertung.")
+            Text(isGoNoGo
+                 ? "Hauptteil in drei gleich große Abschnitte geteilt: Median-Reaktionszeit · Variationskoeffizient · Auslassungen · Fehlreaktionen. Beschreibend, keine Ermüdungsbewertung."
+                 : "Hauptteil in drei gleich große Abschnitte geteilt: Median-Reaktionszeit · Variationskoeffizient · Auslassungen. Beschreibend, keine Ermüdungsbewertung.")
         }
     }
 
@@ -177,6 +218,7 @@ struct DrillResultView: View {
     private func segmentSummary(_ s: TimeOnTaskSegment) -> String {
         let median = s.reactionTime.map { ms($0.medianMs) } ?? "–"
         let cv = s.reactionTime?.coefficientOfVariation.map { pct($0) } ?? "–"
+        if isGoNoGo { return "\(median) · \(cv) · \(s.omissions) · \(s.commissions.map(String.init) ?? "–")" }
         return "\(median) · \(cv) · \(s.omissions)"
     }
 

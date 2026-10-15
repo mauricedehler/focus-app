@@ -59,6 +59,8 @@ public struct TimeOnTaskSegment: Codable, Sendable, Hashable {
     public var validTrials: Int
     public var hits: Int
     public var omissions: Int
+    /// Responses to non-targets (go/no-go). Optional: analyses computed before it existed lack it.
+    public var commissions: Int?
     public var prematureResponses: Int
     public var lapses: Int?
     public var reactionTime: ReactionTimeSummary?
@@ -74,6 +76,7 @@ public struct TimeOnTaskSegment: Codable, Sendable, Hashable {
         validTrials = valid.count
         hits = hitRTs.count
         self.omissions = omissions
+        commissions = valid.filter(\.commission).count
         prematureResponses = valid.reduce(0) { $0 + $1.prematureResponseCount }
         lapses = lapseThresholdMs.map { threshold in omissions + hitRTs.filter { $0 >= threshold }.count }
         reactionTime = MetricCalculator.reactionTimeSummary(hitRTs, slowTailFraction: nil)

@@ -42,6 +42,11 @@ public struct HistoryEntry: Sendable, Hashable, Identifiable {
     public let coefficientOfVariation: Double?
     public let iqrMs: Double?
     public let lapseRate: Double?
+    /// Go/no-go drills only (nil when there are no non-target trials).
+    public let accuracy: Double?
+    public let hitRate: Double?
+    public let falseAlarmRate: Double?
+    public let dPrime: Double?
     public let hasReadiness: Bool
     /// `nil` = session recorded before primer conditions were stored. Metadata only, no effect analysis.
     public let primerCondition: PrimerCondition?
@@ -80,6 +85,11 @@ public struct HistoryEntry: Sendable, Hashable, Identifiable {
         coefficientOfVariation = analysis?.metrics.reactionTime?.coefficientOfVariation
         iqrMs = analysis?.metrics.reactionTime?.iqrMs
         lapseRate = analysis?.metrics.lapses?.rate
+        let goNoGo = (analysis?.metrics.counts.nonTargets ?? 0) > 0
+        accuracy = goNoGo ? analysis?.metrics.accuracy : nil
+        hitRate = goNoGo ? analysis?.metrics.hitRate : nil
+        falseAlarmRate = goNoGo ? analysis?.metrics.falseAlarmRate : nil
+        dPrime = goNoGo ? analysis?.metrics.signalDetection?.dPrime : nil
         hasReadiness = session.readiness != nil
         primerCondition = session.primer?.condition
         primer = session.primer

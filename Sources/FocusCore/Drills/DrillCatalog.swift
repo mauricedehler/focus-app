@@ -73,10 +73,11 @@ public enum DrillCatalog {
         secondaryTargets: [.responseControl]
     )
 
-    /// Continuous go/no-go: circle = respond, triangle = withhold.
+    /// Continuous go/no-go: circle = respond, triangle = withhold. Frequent go, rare no-go.
+    /// v2: secondary targets response control + lapse control, explicit shape size; first runnable version.
     public static let continuousShapes = DrillDefinition(
         id: "continuous-shapes",
-        version: 1,
+        version: 2,
         name: "Continuous Shapes",
         category: .attentionEndurance,
         primarySkill: .sustainedAttention,
@@ -99,7 +100,9 @@ public enum DrillCatalog {
         ],
         progression: ProgressionRules(allowedVariables: [.duration, .targetFrequency, .stimulusRate, .stimulusSimilarity]),
         scoring: provisionalScoring,
-        transferTargets: [.reading, .deepWork]
+        transferTargets: [.reading, .deepWork],
+        primaryTarget: .attentionEndurance,
+        secondaryTargets: [.responseControl, .lapseControl]
     )
 
     public static let all: [DrillDefinition] = [centralFixationStability, stableResponse, continuousShapes]
@@ -127,7 +130,9 @@ public enum DrillCatalog {
             structure: TrialStructure(practiceTrials: 10, blockCount: blocks, trialsPerBlock: 60),
             timing: TrialTiming(minForeperiodMs: 150, maxForeperiodMs: 350, stimulusDurationMs: 250,
                                 responseWindowMs: 900, anticipationThresholdMs: 100, responseEndsTrial: false),
-            stimulusSet: StimulusSet(targetStimulus: .circle, nonTargetStimulus: .triangle, targetProbability: 0.8)
+            // Go share 0.8 and 96 pt shapes are provisional prototype values, not an established optimum.
+            stimulusSet: StimulusSet(targetStimulus: .circle, nonTargetStimulus: .triangle, targetProbability: 0.8,
+                                     sizePoints: 96)
         )
     }
 }

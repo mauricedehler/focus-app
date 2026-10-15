@@ -29,12 +29,15 @@ struct HomeView: View {
             } header: {
                 Text("Drills")
             } footer: {
-                Text("Stable Response ist startbar. Die übrigen Drills sind definiert und folgen später.")
+                Text("Stable Response und Continuous Shapes sind startbar. Central Fixation läuft als Primer vor Stable Response.")
             }
 
             Section("Daten") {
                 NavigationLink(value: AppRoute.drillHistory(DrillCatalog.stableResponse.id)) {
                     Label("Stable Response – Verlauf", systemImage: "chart.line.uptrend.xyaxis")
+                }
+                NavigationLink(value: AppRoute.drillHistory(DrillCatalog.continuousShapes.id)) {
+                    Label("Continuous Shapes – Verlauf", systemImage: "chart.line.uptrend.xyaxis")
                 }
                 NavigationLink(value: AppRoute.history) {
                     Label("Alle Sessions", systemImage: "list.bullet")
@@ -67,7 +70,7 @@ struct HomeView: View {
     }
 
     /// Drills with a finished session flow.
-    static let startableDrills: Set<String> = [DrillCatalog.stableResponse.id]
+    static let startableDrills: Set<String> = [DrillCatalog.stableResponse.id, DrillCatalog.continuousShapes.id]
 
     private func drillLabel(_ drill: DrillDefinition) -> some View {
         VStack(alignment: .leading, spacing: 2) {
