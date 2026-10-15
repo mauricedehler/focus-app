@@ -10,6 +10,14 @@ public struct DifficultyConfiguration: Codable, Sendable, Hashable {
     public var stimulusSet: StimulusSet
     public var distractors: DistractorConfiguration?
 
+    /// Rough expected length of the scored part: trials × (mean foreperiod + assumed response time when the
+    /// response ends the trial, otherwise the full response window). For UI dosage texts only.
+    public func estimatedMainDurationSeconds(assumedResponseMs: Double = 250) -> Double {
+        let meanForeperiod = (timing.minForeperiodMs + timing.maxForeperiodMs) / 2
+        let afterOnset = timing.responseEndsTrial ? assumedResponseMs : timing.responseWindowMs
+        return Double(structure.scoredTrials) * (meanForeperiod + afterOnset) / 1000
+    }
+
     public init(level: Int, structure: TrialStructure, timing: TrialTiming, stimulusSet: StimulusSet, distractors: DistractorConfiguration? = nil) {
         self.level = level
         self.structure = structure

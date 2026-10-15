@@ -41,11 +41,13 @@ public enum DrillCatalog {
         transferTargets: []
     )
 
-    /// PVT-like. Instruction: fast enough, accurate, consistent — not maximum speed.
+    /// PVT-like. Instruction: respond as fast as possible without unnecessary premature responses.
     /// v2: targets attention stability (primary) and response control (secondary).
+    /// v3: short V1 product default (level 1: 5 practice + 2 × 10 main trials); level 2 keeps the longer
+    /// 4 × 20 variant. Timing parameters unchanged. Lengths are product defaults, not a validated optimum.
     public static let stableResponse = DrillDefinition(
         id: "stable-response",
-        version: 2,
+        version: 3,
         name: "Stable Response",
         category: .attentionStability,
         primarySkill: .sustainedAttention,
@@ -61,10 +63,11 @@ public enum DrillCatalog {
             references: ["Dinges & Powell (1985), Behavior Research Methods, Instruments, & Computers 17(6)"]
         ),
         safety: .standard,
-        nominalDurationSeconds: 180,
+        // Main part of level 1: 20 trials × ≈ 2.75 s mean (foreperiod 1–4 s + response) ≈ 55 s.
+        nominalDurationSeconds: 55,
         difficultyLevels: [
-            stableResponseLevel(1, blocks: 3),
-            stableResponseLevel(2, blocks: 4),
+            stableResponseLevel(1, blocks: 2, trialsPerBlock: 10),
+            stableResponseLevel(2, blocks: 4, trialsPerBlock: 20),
         ],
         progression: ProgressionRules(allowedVariables: [.duration, .temporalPredictability]),
         scoring: provisionalScoring,
@@ -75,9 +78,11 @@ public enum DrillCatalog {
 
     /// Continuous go/no-go: circle = respond, triangle = withhold. Frequent go, rare no-go.
     /// v2: secondary targets response control + lapse control, explicit shape size; first runnable version.
+    /// v3: short V1 product default (level 1: 5 practice + 2 × 20 main trials); level 2 keeps the longer
+    /// 5 × 60 variant. Lengths are product defaults, not a validated optimum.
     public static let continuousShapes = DrillDefinition(
         id: "continuous-shapes",
-        version: 2,
+        version: 3,
         name: "Continuous Shapes",
         category: .attentionEndurance,
         primarySkill: .sustainedAttention,
@@ -93,10 +98,11 @@ public enum DrillCatalog {
             references: ["Robertson et al. (1997), Neuropsychologia 35(6)"]
         ),
         safety: .standard,
-        nominalDurationSeconds: 290,
+        // Main part of level 1: 40 trials × ≈ 1.15 s mean (foreperiod 150–350 ms + 900 ms window).
+        nominalDurationSeconds: 46,
         difficultyLevels: [
-            continuousShapesLevel(1, blocks: 4),
-            continuousShapesLevel(2, blocks: 5),
+            continuousShapesLevel(1, practice: 5, blocks: 2, trialsPerBlock: 20),
+            continuousShapesLevel(2, practice: 10, blocks: 5, trialsPerBlock: 60),
         ],
         progression: ProgressionRules(allowedVariables: [.duration, .targetFrequency, .stimulusRate, .stimulusSimilarity]),
         scoring: provisionalScoring,
@@ -114,20 +120,20 @@ public enum DrillCatalog {
         return registry
     }
 
-    private static func stableResponseLevel(_ level: Int, blocks: Int) -> DifficultyConfiguration {
+    private static func stableResponseLevel(_ level: Int, blocks: Int, trialsPerBlock: Int) -> DifficultyConfiguration {
         DifficultyConfiguration(
             level: level,
-            structure: TrialStructure(practiceTrials: 5, blockCount: blocks, trialsPerBlock: 20),
+            structure: TrialStructure(practiceTrials: 5, blockCount: blocks, trialsPerBlock: trialsPerBlock),
             timing: TrialTiming(minForeperiodMs: 1_000, maxForeperiodMs: 4_000, stimulusDurationMs: nil,
                                 responseWindowMs: 1_500, anticipationThresholdMs: 100, responseEndsTrial: true),
             stimulusSet: StimulusSet(targetStimulus: .dot, nonTargetStimulus: nil, targetProbability: 1)
         )
     }
 
-    private static func continuousShapesLevel(_ level: Int, blocks: Int) -> DifficultyConfiguration {
+    private static func continuousShapesLevel(_ level: Int, practice: Int, blocks: Int, trialsPerBlock: Int) -> DifficultyConfiguration {
         DifficultyConfiguration(
             level: level,
-            structure: TrialStructure(practiceTrials: 10, blockCount: blocks, trialsPerBlock: 60),
+            structure: TrialStructure(practiceTrials: practice, blockCount: blocks, trialsPerBlock: trialsPerBlock),
             timing: TrialTiming(minForeperiodMs: 150, maxForeperiodMs: 350, stimulusDurationMs: 250,
                                 responseWindowMs: 900, anticipationThresholdMs: 100, responseEndsTrial: false),
             // Go share 0.8 and 96 pt shapes are provisional prototype values, not an established optimum.

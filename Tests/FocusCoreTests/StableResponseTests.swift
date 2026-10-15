@@ -13,7 +13,7 @@ import Testing
     }
 
     @Test func definitionMatchesPhase4Spec() {
-        #expect(drill.version == 2)
+        #expect(drill.version == 3)
         #expect(drill.primarySkill == .sustainedAttention)
         #expect(drill.primaryTarget == .attentionStability)
         #expect(drill.secondaryTargets == [.responseControl])
@@ -87,7 +87,7 @@ import Testing
         #expect(m.startNextTrial(at: 99_000) == nil)
         m.releaseHold()
         #expect(m.startNextTrial(at: 99_000)?.scheduled.block == 1)
-        #expect(m.scoredProgress == (0, 60))
+        #expect(m.scoredProgress == (0, 20)) // short V1 default: 2 × 10
     }
 
     /// Runs only the practice trials with 300 ms responses.

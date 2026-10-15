@@ -49,14 +49,16 @@ func simulate(
 
     @Test func practiceFirstThenExactTargetShareperBlock() {
         let plan = TrialScheduler.schedule(config, seed: 7)
-        #expect(plan.count == 10 + 4 * 60)
-        #expect(plan.prefix(10).allSatisfy { $0.isPractice && $0.block == 0 })
-        #expect(plan.dropFirst(10).allSatisfy { !$0.isPractice })
-        #expect(plan.prefix(10).filter { $0.targetClass == .target }.count == 8)
-        for block in 1...4 {
+        let s = config.structure
+        #expect((s.practiceTrials, s.blockCount, s.trialsPerBlock) == (5, 2, 20)) // short V1 default
+        #expect(plan.count == s.practiceTrials + s.blockCount * s.trialsPerBlock)
+        #expect(plan.prefix(s.practiceTrials).allSatisfy { $0.isPractice && $0.block == 0 })
+        #expect(plan.dropFirst(s.practiceTrials).allSatisfy { !$0.isPractice })
+        #expect(plan.prefix(s.practiceTrials).filter { $0.targetClass == .target }.count == 4) // round(5 × 0.8)
+        for block in 1...s.blockCount {
             let inBlock = plan.filter { $0.block == block }
-            #expect(inBlock.count == 60)
-            #expect(inBlock.filter { $0.targetClass == .target }.count == 48)
+            #expect(inBlock.count == 20)
+            #expect(inBlock.filter { $0.targetClass == .target }.count == 16)
         }
         #expect(plan.map(\.index) == Array(0..<plan.count))
     }
@@ -64,7 +66,7 @@ func simulate(
     @Test func foreperiodsJitteredWithinConfiguredBounds() {
         let fps = TrialScheduler.schedule(config, seed: 3).map(\.foreperiodMs)
         #expect(fps.allSatisfy { (150...350).contains($0) && $0 == $0.rounded() })
-        #expect(Set(fps).count > 50)
+        #expect(Set(fps).count > 30) // 45 draws from 201 whole-ms values
     }
 
     @Test func simpleReactionHasOnlyTargets() {
@@ -74,6 +76,7 @@ func simulate(
 }
 
 @Suite struct TrialStateMachineTests {
+    let config = DrillCatalog.continuousShapes.difficulty(level: 1)!
     func machine(_ drill: DrillDefinition = DrillCatalog.continuousShapes, seed: UInt64 = 11) throws -> TrialStateMachine {
         try TrialStateMachine(drill: drill, difficultyLevel: 1, sessionId: Fixtures.sessionId, userId: Fixtures.userId, seed: seed)
     }
@@ -102,7 +105,7 @@ func simulate(
         var m = try machine()
         simulate(&m) { _ in nil }
         let scored = m.completed.filter { !$0.isPractice }
-        #expect(m.isFinished && m.completed.count == 250)
+        #expect(m.isFinished && m.completed.count == config.structure.totalTrials)
         #expect(scored.filter { $0.targetClass == .target }.allSatisfy { $0.outcome == .omission && $0.reactionTimeMs == nil })
         #expect(scored.filter { $0.targetClass == .nonTarget }.allSatisfy { $0.outcome == .correctRejection })
     }
@@ -139,10 +142,10 @@ func simulate(
     @Test func fullRunKeepsPlannedAndActualOnset() throws {
         var m = try machine(DrillCatalog.stableResponse)
         simulate(&m, displayLagMs: 12) { _ in 300 }
-        #expect(m.completed.count == 65)
+        #expect(m.completed.count == 25)
         #expect(m.completed.allSatisfy { $0.estimatedOnsetErrorMs == 12 && $0.reactionTimeMs == 300 && $0.outcome == .hit })
         #expect(m.completed.prefix(5).allSatisfy { $0.isPractice })
-        #expect(m.completed.map(\.trialIndex) == Array(0..<65))
+        #expect(m.completed.map(\.trialIndex) == Array(0..<25))
     }
 
     @Test func pauseInvalidatesActiveTrialAndBlocksUntilResume() throws {
@@ -175,8 +178,8 @@ func simulate(
             return targets % 25 == 0 ? nil : 350
         }
         let metrics = MetricCalculator.compute(trials: m.completed, configuration: DrillCatalog.provisionalScoring, displayRefreshRateHz: 60)
-        #expect(metrics.counts.practice == 10)
-        #expect(metrics.counts.targets == 192 && metrics.counts.commissions == 0)
+        #expect(metrics.counts.practice == 5)
+        #expect(metrics.counts.targets == 32 && metrics.counts.commissions == 0)
         #expect(metrics.timing.meanOnsetErrorMs == 4)
         #expect(metrics.reactionTime?.medianMs == 350)
     }

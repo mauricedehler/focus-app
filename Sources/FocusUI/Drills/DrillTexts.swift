@@ -11,21 +11,21 @@ struct DrillTexts {
         switch drill.id {
         case DrillCatalog.stableResponse.id:
             let practice = drill.difficulty(level: 1)?.structure.practiceTrials ?? 0
-            let minutes = max(1, Int((Double(drill.nominalDurationSeconds) / 60).rounded()))
+            let duration = durationText(drill.nominalDurationSeconds)
             return DrillTexts(
                 title: "Stable Response",
                 instructions: [
                     "Sobald in der Mitte ein Punkt erscheint, tippe auf den Bildschirm.",
-                    "Es geht nicht um Höchstgeschwindigkeit: Reagiere schnell genug, genau und möglichst gleichmäßig.",
+                    "Tippe auf den Punkt so schnell wie möglich, ohne unnötig vorzeitig zu reagieren.",
                     "Tippe nicht, bevor der Punkt erscheint. Die Abstände zwischen den Punkten sind bewusst unregelmäßig.",
-                    "Ablauf: kurze Übung (\(practice) Durchgänge), danach etwa \(minutes) Minuten Hauptteil ohne Unterbrechung.",
+                    "Ablauf: kurze Übung (\(practice) Durchgänge), danach etwa \(duration) Hauptteil ohne Unterbrechung.",
                     "Während der Aufgabe gibt es keine Rückmeldung. Die Ergebnisse siehst du am Ende.",
                 ],
                 practiceDone: "Jetzt folgt der Hauptteil. Er läuft ohne Pause durch – am Ende siehst du deine Ergebnisse."
             )
         case DrillCatalog.continuousShapes.id:
             let practice = drill.difficulty(level: 1)?.structure.practiceTrials ?? 0
-            let minutes = max(1, Int((Double(drill.nominalDurationSeconds) / 60).rounded()))
+            let duration = durationText(drill.nominalDurationSeconds)
             return DrillTexts(
                 title: "Continuous Shapes",
                 instructions: [
@@ -33,7 +33,7 @@ struct DrillTexts {
                     "Kreis: tippe auf den Bildschirm. Dreieck: nicht tippen.",
                     "Kreise kommen oft, Dreiecke selten. Bleib bei jeder Form aufmerksam.",
                     "Reagiere zügig, aber genau – Fehler bei Dreiecken zählen genauso wie verpasste Kreise.",
-                    "Ablauf: kurze Übung (\(practice) Durchgänge), danach etwa \(minutes) Minuten Hauptteil ohne Unterbrechung.",
+                    "Ablauf: kurze Übung (\(practice) Durchgänge), danach etwa \(duration) Hauptteil ohne Unterbrechung.",
                     "Während der Aufgabe gibt es keine Rückmeldung. Die Ergebnisse siehst du am Ende.",
                 ],
                 practiceDone: "Jetzt folgt der Hauptteil. Er läuft ohne Pause durch – am Ende siehst du deine Ergebnisse."
@@ -41,6 +41,15 @@ struct DrillTexts {
         default:
             return nil
         }
+    }
+
+    /// "50 Sekunden" for short parts (rounded to 10 s), otherwise whole minutes.
+    static func durationText(_ seconds: Int) -> String {
+        if seconds < 120 {
+            return "\(max(10, Int((Double(seconds) / 10).rounded()) * 10)) Sekunden"
+        }
+        let minutes = Int((Double(seconds) / 60).rounded())
+        return minutes == 1 ? "1 Minute" : "\(minutes) Minuten"
     }
 }
 

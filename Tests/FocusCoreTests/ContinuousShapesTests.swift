@@ -27,7 +27,10 @@ import Testing
     }
 
     @Test func definitionMatchesProductRole() {
-        #expect(drill.version == 2)
+        #expect(drill.version == 3)
+        let structure = drill.difficulty(level: 1)!.structure
+        #expect((structure.practiceTrials, structure.scoredTrials) == (5, 40)) // short V1 default
+        #expect(drill.difficulty(level: 2)!.structure.scoredTrials == 300)    // longer variant kept
         #expect(drill.paradigm == .goNoGo)
         #expect(drill.category == .attentionEndurance)
         #expect(drill.primarySkill == .sustainedAttention)
@@ -47,7 +50,7 @@ import Testing
     // 1–4
     @Test func outcomesFollowTargetClassAndResponse() throws {
         let trials = try fullRun()
-        #expect(trials.count == 10 + 240)
+        #expect(trials.count == 5 + 40)
         for t in trials {
             let responded = t.responseTimestampMs != nil
             switch (t.targetClass, responded) {
@@ -80,10 +83,11 @@ import Testing
     @Test func practiceIsStoredButExcluded() throws {
         let trials = try fullRun()
         let m = analysis(trials)
-        #expect(trials.filter(\.isPractice).count == 10)
-        #expect(m.counts.practice == 10)
-        #expect(m.counts.valid == 240)
-        #expect(m.counts.targets + m.counts.nonTargets == 240)
+        #expect(trials.filter(\.isPractice).count == 5)
+        #expect(m.counts.practice == 5)
+        #expect(m.counts.valid == 40)
+        #expect(m.counts.targets + m.counts.nonTargets == 40)
+        #expect(m.counts.targets == 32) // 80 % go
     }
 
     // 7
@@ -155,7 +159,7 @@ import Testing
     @Test func timeOnTaskThirdsWithCommissions() throws {
         let trials = try fullRun()
         let tot = TimeOnTaskAnalysis.compute(trials: trials, lapseThresholdMs: 500)
-        #expect(tot.segments.map(\.scoredTrials) == [80, 80, 80])
+        #expect(tot.segments.map(\.scoredTrials) == [14, 13, 13])
         #expect(tot.segments.compactMap(\.commissions).reduce(0, +) == analysis(trials).counts.commissions)
         #expect(tot.segments.map(\.omissions).reduce(0, +) == analysis(trials).counts.omissions)
     }
@@ -197,7 +201,7 @@ import Testing
             }
         }
         let indices = m.completed.map(\.trialIndex)
-        #expect(indices == Array(0..<250))
+        #expect(indices == Array(0..<45))
         #expect(m.completed.filter { $0.outcome == .invalid }.count == 1)
     }
 
