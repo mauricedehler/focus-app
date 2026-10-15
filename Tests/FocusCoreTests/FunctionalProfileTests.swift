@@ -218,4 +218,84 @@ import Testing
         let ref = DrillReference(drillId: DrillCatalog.fCPT.id, drillVersion: 1, difficultyLevel: 1, stimulusSeed: 1, difficulty: config)
         #expect(ref.configurationFingerprint == SustainedAttentionTests.fCPTV1Fingerprint)
     }
+
+    // MARK: Phase 10.1 — neutral naming (logic unchanged)
+
+    static let displayNamesV1 = ["Low Activation Pattern", "Low-Stimulation Decline", "Early Performance Decline",
+                                 "Internally Directed Attention Pattern", "External Distraction Sensitivity",
+                                 "Response Inhibition Pattern", "State Instability / Lapse Pattern"]
+    static let oldDisplayNames = ["Low Arousal", "Underload / Boredom", "Overload / Fast Fatigue", "Mind-Wandering Dominant",
+                                  "External Distractibility", "Inhibition-Limited", "State Instability / Fast Lapse"]
+
+    @Test func neutralDisplayNamesInOrder() {
+        #expect(all.count == 7 && all.map(\.displayName) == Self.displayNamesV1)
+        for name in all.map(\.displayName) {
+            for word in ["Dominant", "Limited", "Fast Fatigue", "Fatigue", "Boredom", "Arousal", "Overload", "Underload",
+                         "Distractibility", "deficit", "impaired", "weak", "poor"] {
+                #expect(!name.localizedCaseInsensitiveContains(word), "\(name): \(word)")
+            }
+        }
+    }
+
+    @Test func oldDisplayNamesAreGoneFromSourcesAndDeveloperUI() throws {
+        let files = swiftFiles("Sources")
+        for file in files {
+            let text = try String(contentsOf: file, encoding: .utf8)
+            for old in Self.oldDisplayNames { #expect(!text.contains("\"\(old)\""), "\(file.lastPathComponent): \(old)") }
+        }
+        let view = try source("Sources/FocusUI/Assessment/FunctionalProfileModelView.swift")
+        #expect(view.contains("p.displayName") && !Self.oldDisplayNames.contains { view.contains($0) })
+    }
+
+    @Test func technicalIdsAreStable() {
+        #expect(FunctionalProfileType.allCases.map(\.rawValue) == [
+            "lowArousal", "underloadBoredom", "overloadFastFatigue", "mindWanderingDominant", "externalDistractibility",
+            "inhibitionLimited", "stateInstabilityFastLapse"])
+    }
+
+    @Test func logicIsUnchangedByTheNamingCleanup() {
+        // FNV-1a 64 of the snapshots taken before the cleanup (names and free text excluded).
+        #expect(Self.fnv(Self.familySnapshot()) == "da8371ec0ebf9a80")
+        #expect(Self.fnv(Self.logicSnapshot()) == "5760264c6aa85716")
+    }
+
+    @Test func noTrainingRecommendationOrRuleLogic() throws {
+        let code = try source("Sources/FocusCore/Assessment/FunctionalProfiles.swift")
+            + source("Sources/FocusUI/Assessment/FunctionalProfileModelView.swift")
+        // String literals only (comments state what is NOT done; identifiers like FocusCore are not text).
+        let text = code.split(separator: "\"", omittingEmptySubsequences: false).enumerated()
+            .filter { $0.offset % 2 == 1 }.map(\.element).joined(separator: " ")
+        #expect(text.count > 2_000)
+        for word in ["recommend", "Empfehl", "you should", "du solltest", "train with", "assign", "isMatched", "probability",
+                     "confidence", "percentile", "score"] {
+            #expect(!text.localizedCaseInsensitiveContains(word), "\(word)")
+        }
+    }
+
+    static func fnv(_ s: String) -> String {
+        var hash: UInt64 = 0xcbf2_9ce4_8422_2325
+        for byte in s.utf8 { hash ^= UInt64(byte); hash = hash &* 0x0000_0100_0000_01b3 }
+        return String(hash, radix: 16)
+    }
+
+    // MARK: Snapshots of the logic (names excluded), pinned before the Phase-10.1 naming cleanup.
+
+    /// metric → family for every Phase-9 metric key.
+    static func familySnapshot() -> String {
+        SubdimensionMetricKey.allCases.map { "\($0.rawValue):\($0.signalFamily?.rawValue ?? "-")" }.joined(separator: ",")
+    }
+
+    /// Everything a future rule could depend on, per profile (ids, roles, families, sources, requirements, ratings).
+    static func logicSnapshot() -> String {
+        FunctionalProfileCatalog.all.map { p in
+            let lines = p.evidenceLines.map { "\($0.role.rawValue)/\($0.family.rawValue)/\($0.source.rawValue)" }.joined(separator: ";")
+            let mins = p.minimumDataRequirements.minimums.map { "\($0.kind.rawValue)/\($0.limitedAt)/\($0.sufficientAt)/\($0.required)" }
+                .joined(separator: ";")
+            return [p.profileType.rawValue, p.relevantSubdimensions.map(\.rawValue).joined(separator: ";"), lines,
+                    p.minimumDataRequirements.requiredFamilies.map(\.rawValue).joined(separator: ";"), mins,
+                    p.currentMeasurability.rawValue, p.evidenceStrength.rawValue, p.futureRuleReadiness.rawValue,
+                    "\(p.alternativeExplanations.count)/\(p.limitations.count)/\(p.futureDataNeeded.count)/\(p.conflictingIndicators.count)"]
+                .joined(separator: "|")
+        }.joined(separator: "#")
+    }
 }

@@ -119,6 +119,7 @@ extension SubdimensionMetricKey {
 
 // MARK: Profile definitions
 
+/// Stable technical ids (unchanged since V1; not persisted). Names shown to anyone come only from `displayName`.
 public enum FunctionalProfileType: String, Sendable, CaseIterable {
     case lowArousal
     case underloadBoredom
@@ -221,7 +222,7 @@ public struct ProfileDataRequirements: Sendable, Hashable {
 /// Static definition of one functional profile. Contains no field that could hold a match, likelihood, rank or value.
 public struct FunctionalProfileDefinition: Sendable {
     public let profileType: FunctionalProfileType
-    /// Working name (English, internal).
+    /// Neutral working name (English, developer-facing). Describes a pattern, never a cause or a person.
     public let displayName: String
     public let status: ProfileDefinitionStatus
     public let functionalDefinition: String
@@ -285,7 +286,7 @@ public enum FunctionalProfileCatalog {
 
     public static let all: [FunctionalProfileDefinition] = [
         FunctionalProfileDefinition(
-            profileType: .lowArousal, displayName: "Low Arousal", status: .conceptDefined,
+            profileType: .lowArousal, displayName: "Low Activation Pattern", status: .conceptDefined,
             functionalDefinition: "Generally low activation or response readiness: responses are slower and more often very slow or missing across the whole task, not only later in it.",
             relevantSubdimensions: [.attentionStability, .lapseControl, .attentionEndurance],
             evidenceLines: [
@@ -308,12 +309,12 @@ public enum FunctionalProfileCatalog {
                 limitedWhen: "Fewer RTs or go trials than the sufficient values, or no readiness context.",
                 notDerivableWhen: "Fewer valid RTs or go trials than the limited values; session incomplete or data invalid."),
             currentMeasurability: .weaklyMeasurable, evidenceStrength: .partial, futureRuleReadiness: .insufficientForFutureRule,
-            limitations: ["Slow RT alone is not low arousal", "No motor-speed baseline, so slow responding cannot be separated from movement speed", "Speed and lapse lines overlap and largely coincide with state instability", "Readiness is a single self-report, used as context only"],
+            limitations: ["Slow RT alone is not a low activation pattern", "No motor-speed baseline, so slow responding cannot be separated from movement speed", "Speed and lapse lines overlap and largely coincide with state instability", "Readiness is a single self-report, used as context only"],
             futureDataNeeded: ["Simple-RT baseline", "Readiness before and after the task", "Repeated sessions on the same device to see within-person variation"],
             scientificNote: "Arousal is not measured physiologically. The pattern would require slow AND lapse-prone performance from the start of the task, with time-on-task flat; readiness may only frame, never establish, it."),
 
         FunctionalProfileDefinition(
-            profileType: .underloadBoredom, displayName: "Underload / Boredom", status: .conceptDefined,
+            profileType: .underloadBoredom, displayName: "Low-Stimulation Decline", status: .conceptDefined,
             functionalDefinition: "Performance declines when the task is monotonous and under-stimulating, with stable initial performance and increasing off-task thought later.",
             relevantSubdimensions: [.attentionEndurance, .internalFocusControl, .lapseControl],
             evidenceLines: [
@@ -325,8 +326,8 @@ public enum FunctionalProfileCatalog {
                 line(.readinessContext, .selfReport, .contextual, "Effort, motivation"),
                 line(.timeOnTask, .behavior, .conflicting, "Flat or improving performance over time"),
             ],
-            conflictingIndicators: ["No change or improvement over time", "Off-task reports early rather than late", "High reported effort (points to load rather than underload)"],
-            alternativeExplanations: ["Overload / early fatigue (same decline, opposite cause)", "Practice effects masking or mimicking change", "Random fluctuation in short segments", "Interruptions by probes"],
+            conflictingIndicators: ["No change or improvement over time", "Off-task reports early rather than late", "High reported effort (points to high rather than low task demand)"],
+            alternativeExplanations: ["Early performance decline (same decline, opposite assumed cause)", "Practice effects masking or mimicking change", "Random fluctuation in short segments", "Interruptions by probes"],
             minimumDataRequirements: ProfileDataRequirements(
                 requiredFamilies: [.timeOnTask, .internalAttention],
                 minimums: [minimum(.reactionTimesPerTimeSegment, T.enduranceLimitedRTsPerSegment, T.enduranceSufficientRTsPerSegment),
@@ -335,14 +336,14 @@ public enum FunctionalProfileCatalog {
                            minimum(.loadManipulation, 1, 1),
                            minimum(.boredomSelfReport, 1, 1)],
                 limitedWhen: "Short observation, few probes, or no boredom item.",
-                notDerivableWhen: "Without a load manipulation or boredom report the decline cannot be attributed to underload."),
+                notDerivableWhen: "Without a load manipulation or boredom report the decline cannot be attributed to low stimulation."),
             currentMeasurability: .notYetMeasurable, evidenceStrength: .notYetMeasured, futureRuleReadiness: .insufficientForFutureRule,
             limitations: ["Boredom is NOT measured directly in F-CPT v1", "Time-on-task decline is never interpreted as boredom on its own", "Only ~2½ minutes clean task", "3 probes cannot show a within-session increase"],
             futureDataNeeded: ["Easy vs. demanding task variants", "Short boredom / monotony item", "Longer task or more segments", "8–15 thought probes"],
-            scientificNote: "Underload and overload predict the same surface pattern (decline over time). They can only be separated by manipulating load and asking about boredom; until then the profile stays undefined in measurement."),
+            scientificNote: "Low-stimulation decline and early performance decline predict the same surface pattern (decline over time). They can only be separated by manipulating load and asking about boredom; until then the profile stays undefined in measurement."),
 
         FunctionalProfileDefinition(
-            profileType: .overloadFastFatigue, displayName: "Overload / Fast Fatigue", status: .conceptDefined,
+            profileType: .overloadFastFatigue, displayName: "Early Performance Decline", status: .conceptDefined,
             functionalDefinition: "Initially relatively stable performance that deteriorates early and clearly in the task (functional pattern, not a fatigue statement).",
             relevantSubdimensions: [.attentionEndurance, .attentionStability, .lapseControl],
             evidenceLines: [
@@ -352,8 +353,8 @@ public enum FunctionalProfileCatalog {
                 line(.readinessContext, .selfReport, .contextual, "Perceived effort, readiness fatigue"),
                 line(.timeOnTask, .behavior, .conflicting, "Stable or improving segments"),
             ],
-            conflictingIndicators: ["Stable or improving performance across segments", "Low reported effort", "Deterioration only in the last segment (fits underload better)"],
-            alternativeExplanations: ["Random fluctuation between short segments", "Learning effects in the opposite direction", "Distraction or probe interruptions", "Poor initial understanding of the task"],
+            conflictingIndicators: ["Stable or improving performance across segments", "Low reported effort", "Deterioration only in the last segment (fits low-stimulation decline better)"],
+            alternativeExplanations: ["Random fluctuation between short segments", "Learning effects in the opposite direction", "Distraction or probe interruptions", "Incomplete initial understanding of the task"],
             minimumDataRequirements: ProfileDataRequirements(
                 requiredFamilies: [.timeOnTask],
                 minimums: [minimum(.reactionTimesPerTimeSegment, T.enduranceLimitedRTsPerSegment, T.enduranceSufficientRTsPerSegment),
@@ -367,7 +368,7 @@ public enum FunctionalProfileCatalog {
             scientificNote: "Segment differences in a short task are noisy; early improvement through practice works against early decline. Supporting lines overlap with time-on-task, so they are not independent evidence."),
 
         FunctionalProfileDefinition(
-            profileType: .mindWanderingDominant, displayName: "Mind-Wandering Dominant", status: .conceptDefined,
+            profileType: .mindWanderingDominant, displayName: "Internally Directed Attention Pattern", status: .conceptDefined,
             functionalDefinition: "Internally directed thought (own thoughts, mind blank, task-related thoughts) is a relevant share of attention losses.",
             relevantSubdimensions: [.internalFocusControl, .lapseControl, .focusRecovery],
             evidenceLines: [
@@ -380,7 +381,7 @@ public enum FunctionalProfileCatalog {
                 line(.internalAttention, .selfReport, .conflicting, "Mostly on-task reports"),
             ],
             conflictingIndicators: ["Mostly 'on task' answers", "Off-task reports mainly external", "No performance difference before off-task vs. on-task probes"],
-            alternativeExplanations: ["Probe answers are unverified self-report", "Demand characteristics of the question", "Probe timing coincides with segment effects", "Mind blank may reflect low arousal rather than internal thought"],
+            alternativeExplanations: ["Probe answers are unverified self-report", "Demand characteristics of the question", "Probe timing coincides with segment effects", "Mind blank may reflect low activation rather than internal thought"],
             minimumDataRequirements: ProfileDataRequirements(
                 requiredFamilies: [.internalAttention],
                 minimums: [minimum(.answeredThoughtProbes, 3, 10),
@@ -393,7 +394,7 @@ public enum FunctionalProfileCatalog {
             scientificNote: "Probe-caught reports are the standard behavioral window on mind wandering, but with 3 probes a share can move by 33 percentage points per answer. Mind blank and own thoughts are recorded separately because they may reflect different states."),
 
         FunctionalProfileDefinition(
-            profileType: .externalDistractibility, displayName: "External Distractibility", status: .conceptDefined,
+            profileType: .externalDistractibility, displayName: "External Distraction Sensitivity", status: .conceptDefined,
             functionalDefinition: "Performance changes under external, task-irrelevant stimuli.",
             relevantSubdimensions: [.distractionResistance, .attentionStability],
             evidenceLines: [
@@ -419,7 +420,7 @@ public enum FunctionalProfileCatalog {
             scientificNote: "Within-part ring vs. no-ring comparison avoids the order confound but not the cueing effect. Not strongly classifiable until the design is counterbalanced."),
 
         FunctionalProfileDefinition(
-            profileType: .inhibitionLimited, displayName: "Inhibition-Limited", status: .conceptDefined,
+            profileType: .inhibitionLimited, displayName: "Response Inhibition Pattern", status: .conceptDefined,
             functionalDefinition: "Difficulty withholding a prepotent response on no-go trials, beyond what the general response bias explains.",
             relevantSubdimensions: [.responseControl],
             evidenceLines: [
@@ -443,7 +444,7 @@ public enum FunctionalProfileCatalog {
             scientificNote: "Directly observed (responses to no-go digits), but rates from 18 trials move by ~5.6 percentage points per trial. Bias (c) and sensitivity (d′) must be read together; neither direction of c is better per se."),
 
         FunctionalProfileDefinition(
-            profileType: .stateInstabilityFastLapse, displayName: "State Instability / Fast Lapse", status: .conceptDefined,
+            profileType: .stateInstabilityFastLapse, displayName: "State Instability / Lapse Pattern", status: .conceptDefined,
             functionalDefinition: "Short-term fluctuations with distinct individual performance drops: high variability TOGETHER with lapses, not high variability alone.",
             relevantSubdimensions: [.attentionStability, .lapseControl],
             evidenceLines: [
@@ -457,7 +458,7 @@ public enum FunctionalProfileCatalog {
                 line(.lapseSlowTail, .behavior, .conflicting, "Hardly any lapses"),
             ],
             conflictingIndicators: ["Low variability", "Hardly any lapses", "Variability concentrated in one segment (trend, not instability)"],
-            alternativeExplanations: ["Distraction", "Interruptions (probes, notifications)", "Inconsistent response strategy", "Device or touch irregularities", "Low arousal"],
+            alternativeExplanations: ["Distraction", "Interruptions (probes, notifications)", "Inconsistent response strategy", "Device or touch irregularities", "Low activation"],
             minimumDataRequirements: ProfileDataRequirements(
                 requiredFamilies: [.responseVariability, .lapseSlowTail],
                 minimums: [minimum(.validReactionTimes, T.stabilityLimitedRTs, T.stabilitySufficientRTs),
