@@ -72,7 +72,7 @@ import Testing
             #expect(drill.validationIssues().isEmpty, "\(drill.id): \(drill.validationIssues())")
         }
         let registry = try DrillCatalog.registry()
-        #expect(registry.drills.count == 3)
+        #expect(registry.drills.count == 4) // incl. the F-CPT assessment
     }
 
     @Test func approvedRolesAndScoring() {

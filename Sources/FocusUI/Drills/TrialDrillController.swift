@@ -17,6 +17,12 @@ final class TrialDrillController {
         /// Discomfort was reported during/after the primer: the drill does not start automatically.
         case safetyStop
         case instructions
+        /// Assessment: pause before the distractor condition (same rule, peripheral symbols added).
+        case conditionTransition
+        /// Assessment: thought probe between trials (not a trial).
+        case thoughtProbe
+        /// Assessment: short self-report after the last trial, before saving the results.
+        case assessmentReport
         case practice
         case practiceDone
         case main
@@ -42,6 +48,13 @@ final class TrialDrillController {
 
     /// Stable Response is preceded by the optional Central Fixation primer.
     var offersPrimer: Bool { drill.id == DrillCatalog.stableResponse.id }
+    /// Assessments (F-CPT) are stored as `SessionKind.assessment` and have probes / condition blocks.
+    var isAssessment: Bool { DrillCatalog.assessmentDrillIds.contains(drill.id) }
+    /// Index of the next thought probe (shown count), for the probe screen.
+    private(set) var answeredProbes = 0
+    @ObservationIgnored private var probeShownAtMs: Double?
+    @ObservationIgnored private var probeIndices: Set<Int> = []
+    @ObservationIgnored private var firstDistractorBlock: Int?
     /// Completed session (raw trials + analysis), available once finished or cancelled.
     private(set) var result: SessionRecord?
     private(set) var saveError: String?
@@ -133,7 +146,7 @@ final class TrialDrillController {
         guard session == nil else { return }
         let seed = UInt64.random(in: 1...UInt64(UInt32.max))
         var session = SessionRecord(
-            userId: model.userId ?? UUID(), kind: .training,
+            userId: model.userId ?? UUID(), kind: isAssessment ? .assessment : .training,
             drill: DrillReference(drillId: drill.id, drillVersion: drill.version, difficultyLevel: difficultyLevel,
                                   stimulusSeed: seed, difficulty: difficulty),
             createdAt: readiness == nil ? .now : readinessStartedAt, appVersion: model.appVersion,
@@ -142,6 +155,11 @@ final class TrialDrillController {
         if readiness != nil { try? session.lifecycle.beginReadiness(at: readinessStartedAt) }
         session.flowId = flowId
         session.primer = primerLink ?? (offersPrimer ? .noPrimer : nil)
+        if isAssessment, let difficulty {
+            let plan = difficulty.thoughtProbes?.trialIndices(in: TrialScheduler.schedule(difficulty, seed: seed), seed: seed) ?? []
+            session.assessment = AssessmentRecord(protocolId: drill.id, protocolVersion: drill.version,
+                                                  plannedProbeTrialIndices: plan)
+        }
         self.session = session
         model.autosave(session)
     }
@@ -206,6 +224,7 @@ final class TrialDrillController {
         guard !isActive, stage.isRunning, let runner, let clock else { return }
         let now = clock.sessionMs(fromHostSeconds: CACurrentMediaTime())
         runner.pause(reason: .interrupted) // closes the active trial as invalid (raw timestamps kept)
+        canvas.hideDistractor()
         try? session?.lifecycle.interrupt(at: .now, sessionTimeMs: now, reason: .appBackgrounded)
         pauseStartMs = now
         stageBeforeInterruption = stage
@@ -222,6 +241,13 @@ final class TrialDrillController {
             var machine = try TrialStateMachine(drill: drill, difficultyLevel: difficultyLevel,
                                                 sessionId: session.id, userId: session.userId, seed: seed)
             if hasPractice { machine.holdBeforeBlocks = [1] }
+            if isAssessment {
+                let blocks = machine.difficulty.blockConditions ?? []
+                firstDistractorBlock = blocks.firstIndex(of: .distractor).map { $0 + 1 }
+                if let block = firstDistractorBlock { machine.holdBeforeBlocks.insert(block) }
+                probeIndices = Set(session.assessment?.plannedProbeTrialIndices ?? [])
+                machine.holdBeforeTrialIndices = probeIndices
+            }
 
             session.device.inputMethod = useSyntheticResponses ? .synthetic : .touch
             session.device.displayRefreshRateHz = canvas.window?.windowScene?.screen.maximumFramesPerSecond
@@ -232,7 +258,7 @@ final class TrialDrillController {
             let runner = DisplayLinkTrialRunner(machine: machine, clock: clock, presenter: canvas)
             runner.onTrialCompleted = { [weak self] trial in self?.record(trial) }
             // Both fire inside the display-link callback → defer UI/state changes.
-            runner.onBlockHold = { [weak self] _ in Task { @MainActor in self?.stage = .practiceDone } }
+            runner.onBlockHold = { [weak self] block in Task { @MainActor in self?.handleHold(beforeBlock: block) } }
             runner.onFinished = { [weak self] _ in Task { @MainActor in self?.complete() } }
             canvas.onTouchDown = { [weak runner] timestamp in runner?.handleResponse(hostTimestamp: timestamp) }
 
@@ -254,6 +280,7 @@ final class TrialDrillController {
     }
 
     private func record(_ trial: TrialRecord) {
+        if trial.distractor != nil { canvas.hideDistractor() }
         // The canvas is reliably attached to a window once trials run (not yet at session start).
         if session?.device.displayRefreshRateHz == nil,
            let fps = canvas.window?.windowScene?.screen.maximumFramesPerSecond {
@@ -270,6 +297,58 @@ final class TrialDrillController {
     }
 
     private func complete() {
+        let now = clock.map { $0.sessionMs(fromHostSeconds: CACurrentMediaTime()) }
+        if isAssessment {
+            // Short self-report first; the session stays open (and recoverable) until it is answered or skipped.
+            canvas.hideDistractor()
+            session?.assessment?.taskEndedAtMs = now
+            if let session { model.autosave(session) }
+            stage = .assessmentReport
+            return
+        }
+        try? session?.lifecycle.complete(at: .now, sessionTimeMs: now)
+        finalize()
+    }
+
+    // MARK: Assessment steps
+
+    private func handleHold(beforeBlock block: Int) {
+        canvas.hideDistractor()
+        if let index = runner?.machine.heldBeforeTrialIndex, probeIndices.contains(index) {
+            probeShownAtMs = clock.map { $0.sessionMs(fromHostSeconds: CACurrentMediaTime()) }
+            stage = .thoughtProbe
+        } else if block == firstDistractorBlock {
+            stage = .conditionTransition
+        } else {
+            stage = .practiceDone
+        }
+    }
+
+    /// Stores the probe answer (not a trial) and continues with the next trial.
+    func answerThoughtProbe(_ answer: ThoughtProbeAnswer) {
+        guard stage == .thoughtProbe, let runner, let clock,
+              let before = runner.machine.heldBeforeTrialIndex else { return }
+        let now = clock.sessionMs(fromHostSeconds: CACurrentMediaTime())
+        let record = ThoughtProbeRecord(
+            probeIndex: answeredProbes, beforeTrialIndex: before, afterTrialIndex: runner.machine.completed.last?.trialIndex,
+            condition: runner.machine.schedule[before].condition, shownAtMs: probeShownAtMs ?? now, answeredAtMs: now,
+            answer: answer)
+        session?.assessment?.thoughtProbes.append(record)
+        answeredProbes += 1
+        probeShownAtMs = nil
+        if let session { model.autosave(session) }
+        stage = .main // canvasAppeared() releases the hold
+    }
+
+    func continueAfterConditionTransition() {
+        guard stage == .conditionTransition else { return }
+        stage = .main
+    }
+
+    /// Saves the (optional) post-task self-report, completes the session and shows the results.
+    func submitAssessmentReport(_ report: AssessmentSelfReport?) {
+        guard stage == .assessmentReport else { return }
+        session?.assessment?.selfReport = report
         let now = clock.map { $0.sessionMs(fromHostSeconds: CACurrentMediaTime()) }
         try? session?.lifecycle.complete(at: .now, sessionTimeMs: now)
         finalize()
@@ -292,6 +371,7 @@ final class TrialDrillController {
 
     private func observe(_ sample: FrameSample) {
         frames.append(sample)
+        updateDistractor(sample)
         #if DEBUG
         guard var responder = synthetic, let runner, let clock,
               let trial = runner.machine.activeTrial, let onset = trial.estimatedOnsetMs else { return }
@@ -302,6 +382,30 @@ final class TrialDrillController {
         }
         synthetic = responder
         #endif
+    }
+}
+
+extension TrialDrillController {
+    /// Shows / hides the planned peripheral distractor in the frame whose estimated display time is closest to the
+    /// plan (same rule as the main stimulus) and stores the measured timing with the trial. Not a timing decision
+    /// for the main stimulus.
+    fileprivate func updateDistractor(_ sample: FrameSample) {
+        guard let runner, let trial = runner.machine.activeTrial, let plan = trial.scheduled.distractor,
+              let config = runner.machine.difficulty.distractors else { return }
+        let frame = sample.nominalFrameMs
+        let half = frame / 2
+        let timing = PresentationTiming(callbackMs: sample.callbackMs, targetTimestampMs: sample.targetTimestampMs,
+                                        frameDurationMs: frame > 0 ? frame : nil)
+        if trial.distractorOnset == nil {
+            guard timing.estimatedDisplayMs >= trial.plannedOnsetMs + plan.onsetOffsetMs - half else { return }
+            canvas.showDistractor(position: plan.position, distance: config.distanceFromCenterPoints ?? 130,
+                                  size: config.sizePoints ?? 22)
+            runner.distractorPresented(timing)
+        } else if trial.distractorOffset == nil, let shown = trial.distractorOnset?.estimatedDisplayMs,
+                  timing.estimatedDisplayMs >= shown + plan.durationMs - half {
+            canvas.hideDistractor()
+            runner.distractorHidden(timing)
+        }
     }
 }
 

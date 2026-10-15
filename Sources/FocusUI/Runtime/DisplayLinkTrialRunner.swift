@@ -85,6 +85,10 @@ public final class DisplayLinkTrialRunner: NSObject {
         displayLink?.isPaused = false
     }
 
+    /// Visual distractors are drawn by the UI from frame callbacks; their measured timing is kept with the trial.
+    public func distractorPresented(_ presentation: PresentationTiming) { machine.distractorPresented(presentation) }
+    public func distractorHidden(_ presentation: PresentationTiming) { machine.distractorHidden(presentation) }
+
     /// Continues with a fresh trial (the interrupted one stays recorded as invalid).
     public func resume() {
         machine.resume()
@@ -124,7 +128,7 @@ public final class DisplayLinkTrialRunner: NSObject {
                 let timing = presentation()
                 guard timing.estimatedDisplayMs >= plannedMs - halfFrameMs,
                       let stimulus = machine.activeTrial?.scheduled.stimulus else { return }
-                presenter?.show(stimulus)
+                presenter?.show(stimulus, symbol: machine.activeTrial?.scheduled.symbol)
                 machine.stimulusPresented(timing)
 
             case .hideStimulus(let atMs):

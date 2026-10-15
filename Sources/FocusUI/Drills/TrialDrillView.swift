@@ -55,6 +55,15 @@ struct TrialDrillView: View {
             .navigationBarBackButtonHidden()
         case .instructions:
             DrillInstructionsView(controller: c, texts: texts)
+        case .conditionTransition:
+            message(title: "Zweiter Teil",
+                    text: "Gleiche Regel: Ziffern antippen, bei 3 nicht. Zusätzlich erscheinen ab und zu kleine graue Ringe am Rand – beachte sie nicht.",
+                    primary: "Weiter") { c.continueAfterConditionTransition() }
+                secondary: { c.cancel() }
+        case .thoughtProbe:
+            ThoughtProbeView(controller: c)
+        case .assessmentReport:
+            AssessmentReportView(controller: c)
         case .practice, .main:
             running(c)
         case .practiceDone:

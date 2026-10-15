@@ -50,6 +50,12 @@ public struct HistoryEntry: Sendable, Hashable, Identifiable {
     public let hitRate: Double?
     public let falseAlarmRate: Double?
     public let dPrime: Double?
+    public let omissions: Int?
+    public let commissions: Int?
+    /// Assessment (F-CPT) only: distractor − clean, and thought-probe summary. Descriptive.
+    public let distractorCost: DistractorCost?
+    public let probesAnswered: Int?
+    public let probesNotFullyOnTask: Int?
     public let hasReadiness: Bool
     /// `nil` = session recorded before primer conditions were stored. Metadata only, no effect analysis.
     public let primerCondition: PrimerCondition?
@@ -97,6 +103,11 @@ public struct HistoryEntry: Sendable, Hashable, Identifiable {
         hitRate = goNoGo ? analysis?.metrics.hitRate : nil
         falseAlarmRate = goNoGo ? analysis?.metrics.falseAlarmRate : nil
         dPrime = goNoGo ? analysis?.metrics.signalDetection?.dPrime : nil
+        omissions = analysis?.metrics.counts.omissions
+        commissions = goNoGo ? analysis?.metrics.counts.commissions : nil
+        distractorCost = analysis?.assessment?.distractorCost
+        probesAnswered = analysis?.assessment?.probes.answered
+        probesNotFullyOnTask = analysis?.assessment?.probes.notFullyOnTask
         hasReadiness = session.readiness != nil
         primerCondition = session.primer?.condition
         primer = session.primer

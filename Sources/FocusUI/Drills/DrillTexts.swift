@@ -38,6 +38,20 @@ struct DrillTexts {
                 ],
                 practiceDone: "Jetzt folgt der Hauptteil. Er läuft ohne Pause durch – am Ende siehst du deine Ergebnisse."
             )
+        case DrillCatalog.fCPT.id:
+            let practice = drill.difficulty(level: 1)?.structure.practiceTrials ?? 0
+            return DrillTexts(
+                title: "F-CPT",
+                instructions: [
+                    "Ein Aufmerksamkeits-Check von etwa 5 Minuten. Kein Training, keine Diagnose.",
+                    "In der Mitte erscheinen nacheinander Ziffern. Tippe bei jeder Ziffer auf den Bildschirm – nur bei der 3 nicht.",
+                    "Reagiere zügig und genau. Fehler bei der 3 zählen genauso wie verpasste Ziffern.",
+                    "Ablauf: kurze Übung (\(practice) Durchgänge), etwa 2½ Minuten Teil 1, kurze Pause, etwa 1½ Minuten Teil 2 mit kleinen Ringen am Rand.",
+                    "Zwischendurch fragt die App zwei- bis dreimal kurz, wo deine Aufmerksamkeit gerade war.",
+                    "Während der Aufgabe gibt es keine Rückmeldung. Die Ergebnisse siehst du am Ende.",
+                ],
+                practiceDone: "Jetzt folgt Teil 1. Er läuft etwa 2½ Minuten – am Ende siehst du deine Ergebnisse."
+            )
         default:
             return nil
         }

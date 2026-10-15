@@ -6,7 +6,13 @@ import FocusCore
 @MainActor
 public protocol StimulusPresenter: AnyObject {
     func show(_ stimulus: StimulusKind)
+    /// Symbol stimuli (e.g. digits). Default: shape only.
+    func show(_ stimulus: StimulusKind, symbol: String?)
     func hide()
+}
+
+public extension StimulusPresenter {
+    func show(_ stimulus: StimulusKind, symbol: String?) { show(stimulus) }
 }
 
 /// Rendering only: draws one stimulus with Core Animation layers and reports raw touch timestamps.
@@ -20,6 +26,8 @@ public final class StimulusCanvasView: UIView, StimulusPresenter {
     public var stimulusSize: CGFloat = 96
 
     private let shapeLayer = CAShapeLayer()
+    /// Peripheral visual distractor (assessment only). Separate layer, never the main stimulus.
+    private let distractorLayer = CAShapeLayer()
 
     override public init(frame: CGRect) {
         super.init(frame: frame)
@@ -27,6 +35,10 @@ public final class StimulusCanvasView: UIView, StimulusPresenter {
         isMultipleTouchEnabled = false
         shapeLayer.isHidden = true
         layer.addSublayer(shapeLayer)
+        distractorLayer.isHidden = true
+        distractorLayer.fillColor = nil
+        distractorLayer.lineWidth = 2
+        layer.addSublayer(distractorLayer)
     }
 
     @available(*, unavailable)
@@ -34,19 +46,71 @@ public final class StimulusCanvasView: UIView, StimulusPresenter {
 
     override public func layoutSubviews() {
         super.layoutSubviews()
-        withoutAnimation { shapeLayer.frame = bounds }
+        withoutAnimation {
+            shapeLayer.frame = bounds
+            distractorLayer.frame = bounds
+        }
     }
 
     public func show(_ stimulus: StimulusKind) {
+        show(stimulus, symbol: nil)
+    }
+
+    public func show(_ stimulus: StimulusKind, symbol: String?) {
         withoutAnimation {
             shapeLayer.fillColor = UIColor.label.resolvedColor(with: traitCollection).cgColor
-            shapeLayer.path = path(for: stimulus)
+            shapeLayer.path = symbol.flatMap { symbolPath($0) } ?? path(for: stimulus)
             shapeLayer.isHidden = false
         }
     }
 
     public func hide() {
         withoutAnimation { shapeLayer.isHidden = true }
+    }
+
+    /// Small neutral ring at a peripheral position ("top", "right", "bottom", "left"). No animation, no flicker.
+    public func showDistractor(position: String?, distance: CGFloat, size: CGFloat) {
+        let c = CGPoint(x: bounds.midX, y: bounds.midY)
+        let center: CGPoint = switch position {
+        case "top": CGPoint(x: c.x, y: c.y - distance)
+        case "bottom": CGPoint(x: c.x, y: c.y + distance)
+        case "left": CGPoint(x: c.x - distance, y: c.y)
+        default: CGPoint(x: c.x + distance, y: c.y)
+        }
+        withoutAnimation {
+            distractorLayer.strokeColor = UIColor.secondaryLabel.resolvedColor(with: traitCollection).cgColor
+            distractorLayer.path = UIBezierPath(ovalIn: CGRect(x: center.x - size / 2, y: center.y - size / 2,
+                                                               width: size, height: size)).cgPath
+            distractorLayer.isHidden = false
+        }
+    }
+
+    public func hideDistractor() {
+        withoutAnimation { distractorLayer.isHidden = true }
+    }
+
+    /// Vector outline of a symbol (bold system font), centred — drawn by the same shape layer as other stimuli.
+    private func symbolPath(_ symbol: String) -> CGPath? {
+        let font = CTFontCreateWithName(UIFont.systemFont(ofSize: stimulusSize, weight: .semibold).fontName as CFString,
+                                        stimulusSize, nil)
+        let characters = Array(symbol.utf16)
+        var glyphs = [CGGlyph](repeating: 0, count: characters.count)
+        guard CTFontGetGlyphsForCharacters(font, characters, &glyphs, characters.count) else { return nil }
+        let combined = CGMutablePath()
+        var x: CGFloat = 0
+        for glyph in glyphs {
+            if let g = CTFontCreatePathForGlyph(font, glyph, nil) {
+                combined.addPath(g, transform: CGAffineTransform(translationX: x, y: 0))
+            }
+            var advance = CGSize.zero
+            CTFontGetAdvancesForGlyphs(font, .horizontal, [glyph], &advance, 1)
+            x += advance.width
+        }
+        let box = combined.boundingBoxOfPath
+        guard !box.isNull, !box.isEmpty else { return nil }
+        // Glyph paths are y-up; flip and centre on the canvas.
+        var transform = CGAffineTransform(translationX: bounds.midX - box.midX, y: bounds.midY + box.midY).scaledBy(x: 1, y: -1)
+        return combined.copy(using: &transform)
     }
 
     override public func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {

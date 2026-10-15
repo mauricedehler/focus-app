@@ -64,6 +64,19 @@ extension DrillDefinition {
             if let dist = d.distractors, !(0...1).contains(dist.probability) {
                 issues.append("\(p) distractor probability outside 0...1")
             }
+            // A distractor planned in the first ms of a trial cannot be shown on time (the trial only becomes active
+            // after the previous trial's close grace of 20 ms plus up to one frame).
+            if let dist = d.distractors, let offset = dist.onsetOffsetMs,
+               d.timing.minForeperiodMs + offset < DrillValidation.minimumDistractorLeadAfterTrialStartMs {
+                issues.append("\(p) distractor may start before the trial is active")
+            }
+            if let conditions = d.blockConditions, conditions.count != d.structure.blockCount {
+                issues.append("\(p) block conditions must list every scored block")
+            }
+            if let probes = d.thoughtProbes,
+               probes.blocks.contains(where: { $0 < 1 || $0 > d.structure.blockCount }) || probes.minTrialInBlock > probes.maxTrialInBlock {
+                issues.append("\(p) thought probe schedule invalid")
+            }
         }
 
         if progression.requireSingleVariableSteps {
@@ -108,4 +121,9 @@ public struct DrillRegistry: Sendable {
 public enum DrillRegistryError: Error, Equatable {
     case invalidDrill([DrillValidationIssue])
     case duplicateId(String)
+}
+
+public enum DrillValidation {
+    /// Earliest planned distractor onset after trial start: 20 ms close grace + one 60-Hz frame + margin.
+    public static let minimumDistractorLeadAfterTrialStartMs: Double = 40
 }

@@ -55,6 +55,9 @@ public struct ReactionTimeSummary: Codable, Sendable, Hashable {
     public var madMs: Double
     /// Mean of the slowest `MetricConfiguration.slowTailFraction` of RTs.
     public var slowTailMeanMs: Double?
+    /// 90th / 95th percentile of the hit RTs (simple slow-tail indicators). Optional: older analyses lack them.
+    public var p90Ms: Double?
+    public var p95Ms: Double?
 }
 
 public struct SignalDetectionSummary: Codable, Sendable, Hashable {
@@ -210,7 +213,9 @@ public enum MetricCalculator {
             minMs: minRT,
             maxMs: maxRT,
             madMs: mad,
-            slowTailMeanMs: slowTailFraction.flatMap { Statistics.slowTailMean(rts, fraction: $0) }
+            slowTailMeanMs: slowTailFraction.flatMap { Statistics.slowTailMean(rts, fraction: $0) },
+            p90Ms: Statistics.percentile(rts, 0.9),
+            p95Ms: Statistics.percentile(rts, 0.95)
         )
     }
 

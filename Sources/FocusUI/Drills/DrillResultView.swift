@@ -16,7 +16,11 @@ struct DrillResultView: View {
             if let saveError {
                 Section("Speichern") { Text(saveError).foregroundStyle(.red) }
             }
-            if let analysis = session.analysis {
+            if let analysis = session.analysis, let assessment = analysis.assessment {
+                quality(analysis.quality)
+                FCPTResultSections(analysis: assessment, session: session)
+                timing(analysis.metrics.timing)
+            } else if let analysis = session.analysis {
                 quality(analysis.quality)
                 if analysis.metrics.counts.nonTargets > 0 {
                     goNoGoOutcomes(analysis.metrics)

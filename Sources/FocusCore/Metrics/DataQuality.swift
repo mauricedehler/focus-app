@@ -114,6 +114,8 @@ public struct SessionAnalysis: Codable, Sendable, Hashable {
     /// True until real-device timing validation (docs/TIMING.md) is complete. RTs are then
     /// "measured touch time minus estimated onset" with unvalidated device/display latency.
     public var reactionTimesProvisional: Bool
+    /// F-CPT: per-condition metrics, distractor cost, probes. nil for other sessions. Optional; added after v3.
+    public var assessment: FCPTAnalysis?
 
     public static func analyze(
         _ session: SessionRecord, configuration: MetricConfiguration, policy: DataQualityPolicy = .provisional, at date: Date
@@ -121,7 +123,7 @@ public struct SessionAnalysis: Codable, Sendable, Hashable {
         let metrics = MetricCalculator.compute(trials: session.trials, configuration: configuration,
                                                displayRefreshRateHz: session.device.displayRefreshRateHz,
                                                observedRefreshRateHz: session.device.observedRefreshRateHz)
-        return SessionAnalysis(
+        var analysis = SessionAnalysis(
             metricDefinitionsVersion: FocusCore.metricDefinitionsVersion,
             computedAt: date,
             metrics: metrics,
@@ -129,5 +131,12 @@ public struct SessionAnalysis: Codable, Sendable, Hashable {
             quality: DataQualityAssessment.assess(session, policy: policy),
             reactionTimesProvisional: true
         )
+        if session.assessment != nil {
+            analysis.assessment = FCPTAnalyzer.analyze(
+                trials: session.trials, probes: session.assessment?.thoughtProbes ?? [], configuration: configuration,
+                displayRefreshRateHz: session.device.displayRefreshRateHz,
+                observedRefreshRateHz: session.device.observedRefreshRateHz)
+        }
+        return analysis
     }
 }

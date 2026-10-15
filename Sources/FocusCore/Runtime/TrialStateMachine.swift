@@ -66,6 +66,8 @@ public struct TrialStateMachine: Sendable {
         public fileprivate(set) var beforeStartCount = 0
         public fileprivate(set) var invalidated = false
         public fileprivate(set) var invalidReason: TrialInvalidReason?
+        public fileprivate(set) var distractorOnset: PresentationTiming?
+        public fileprivate(set) var distractorOffset: PresentationTiming?
 
         /// ESTIMATED onset used for all scoring decisions.
         public var estimatedOnsetMs: Double? { onset?.estimatedDisplayMs }
@@ -85,8 +87,11 @@ public struct TrialStateMachine: Sendable {
     /// Blocks before which no trial starts until `releaseHold()` (e.g. `[1]` = pause after practice).
     /// Holds only apply when at least one earlier trial exists. Timing logic is unaffected.
     public var holdBeforeBlocks: Set<Int> = []
+    /// Trial indices before which no trial starts until `releaseHold()` (e.g. thought probes). Timing unaffected.
+    public var holdBeforeTrialIndices: Set<Int> = []
     public private(set) var isHeldAtBlockBoundary = false
     private var releasedBlocks: Set<Int> = []
+    private var releasedTrialIndices: Set<Int> = []
     private var nextIndex = 0
 
     public init(drill: DrillDefinition, difficultyLevel: Int, sessionId: UUID, userId: UUID, seed: UInt64) throws {
@@ -133,6 +138,10 @@ public struct TrialStateMachine: Sendable {
         guard activeTrial == nil, !isPaused, !isHeldAtBlockBoundary, nextIndex < schedule.count else { return nil }
         let scheduled = schedule[nextIndex]
         if nextIndex > 0, holdBeforeBlocks.contains(scheduled.block), !releasedBlocks.contains(scheduled.block) {
+            isHeldAtBlockBoundary = true
+            return nil
+        }
+        if nextIndex > 0, holdBeforeTrialIndices.contains(nextIndex), !releasedTrialIndices.contains(nextIndex) {
             isHeldAtBlockBoundary = true
             return nil
         }
@@ -212,8 +221,29 @@ public struct TrialStateMachine: Sendable {
             outcome: outcome,
             invalidReason: outcome == .invalid ? (trial.invalidReason ?? .stimulusNotPresented) : nil
         )
-        completed.append(record)
-        return record
+        var annotated = record
+        annotated.condition = trial.scheduled.condition
+        annotated.stimulusSymbol = trial.scheduled.symbol
+        if let planned = trial.scheduled.distractor {
+            annotated.distractor = DistractorMetadata(
+                modality: planned.modality, type: planned.type, plannedOnsetMs: trial.plannedOnsetMs + planned.onsetOffsetMs,
+                durationMs: planned.durationMs, position: planned.position, plannedOffsetFromStimulusMs: planned.onsetOffsetMs)
+            annotated.distractor?.presentation = trial.distractorOnset
+            annotated.distractor?.offsetPresentation = trial.distractorOffset
+        }
+        completed.append(annotated)
+        return annotated
+    }
+
+    /// Adds the measured presentation of the active trial's distractor (visual distractors are drawn by the UI).
+    public mutating func distractorPresented(_ presentation: PresentationTiming) {
+        guard activeTrial != nil, activeTrial?.distractorOnset == nil else { return }
+        activeTrial?.distractorOnset = presentation
+    }
+
+    public mutating func distractorHidden(_ presentation: PresentationTiming) {
+        guard activeTrial?.distractorOnset != nil, activeTrial?.distractorOffset == nil else { return }
+        activeTrial?.distractorOffset = presentation
     }
 
     // MARK: Interruptions
@@ -239,10 +269,16 @@ public struct TrialStateMachine: Sendable {
         isHeldAtBlockBoundary && nextIndex < schedule.count ? schedule[nextIndex].block : nil
     }
 
-    /// Allows the next block to start.
+    /// Trial index the machine is waiting before (nil if not held).
+    public var heldBeforeTrialIndex: Int? {
+        isHeldAtBlockBoundary && nextIndex < schedule.count ? nextIndex : nil
+    }
+
+    /// Allows the next block (or held trial) to start.
     public mutating func releaseHold() {
         guard let block = heldBeforeBlock else { return }
         releasedBlocks.insert(block)
+        releasedTrialIndices.insert(nextIndex)
         isHeldAtBlockBoundary = false
     }
 

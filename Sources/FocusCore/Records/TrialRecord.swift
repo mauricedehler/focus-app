@@ -35,13 +35,22 @@ public struct DistractorMetadata: Codable, Sendable, Hashable {
     /// Measured callback / system-predicted / estimated timing of a visual distractor (nil if not visual or not shown).
     public var presentation: PresentationTiming?
     public var durationMs: Double?
+    /// Screen position of a visual distractor (e.g. "top"); nil if not applicable.
+    public var position: String?
+    /// PLANNED distractor onset minus PLANNED stimulus onset (negative = before the stimulus).
+    public var plannedOffsetFromStimulusMs: Double?
+    /// Measured timing of the frame that removed the distractor (nil if not shown or still visible at close).
+    public var offsetPresentation: PresentationTiming?
 
-    public init(modality: SensoryModality, type: String, plannedOnsetMs: Double? = nil, presentation: PresentationTiming? = nil, durationMs: Double? = nil) {
+    public init(modality: SensoryModality, type: String, plannedOnsetMs: Double? = nil, presentation: PresentationTiming? = nil,
+                durationMs: Double? = nil, position: String? = nil, plannedOffsetFromStimulusMs: Double? = nil) {
         self.modality = modality
         self.type = type
         self.plannedOnsetMs = plannedOnsetMs
         self.presentation = presentation
         self.durationMs = durationMs
+        self.position = position
+        self.plannedOffsetFromStimulusMs = plannedOffsetFromStimulusMs
     }
 
     /// ESTIMATED distractor onset.
@@ -78,8 +87,13 @@ public struct TrialRecord: Codable, Sendable, Hashable {
     /// Unique within the session, e.g. "\(trialIndex)-circle".
     public let stimulusId: String
     public let stimulusType: StimulusKind
+    /// Symbol shown for symbol stimuli (e.g. "3"); nil for shapes. Optional; added after v3.
+    public var stimulusSymbol: String?
     public let targetClass: TargetClass
-    public let distractor: DistractorMetadata?
+    /// Planned distractor plus the measured presentation (filled in by the runtime when it was shown).
+    public var distractor: DistractorMetadata?
+    /// Task condition (practice / clean / distractor); nil for drills without conditions. Optional; added after v3.
+    public var condition: TrialCondition?
 
     // Timing — PLANNED
     public let trialStartMs: Double

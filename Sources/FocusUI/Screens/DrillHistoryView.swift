@@ -79,6 +79,11 @@ private struct HistoryRow: View {
             Text(context)
                 .font(.footnote)
                 .foregroundStyle(.secondary)
+            if let assessment = assessmentLine {
+                Text(assessment)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
             if drillId == DrillCatalog.stableResponse.id {
                 Text(PrimerTexts.summary(entry.primer))
                     .font(.footnote)
@@ -110,6 +115,22 @@ private struct HistoryRow: View {
         let iqr = entry.iqrMs.map { "IQR \(Int($0.rounded())) ms" } ?? "IQR –"
         let lapses = entry.lapseRate.map { "Lapses \(pct($0))" } ?? "Lapses –"
         return [median, cv, iqr, lapses].joined(separator: " · ")
+    }
+
+    /// F-CPT: errors, distractor cost (distractor − clean) and probe summary. Descriptive.
+    private var assessmentLine: String? {
+        guard drillId == DrillCatalog.fCPT.id else { return nil }
+        var parts: [String] = []
+        if let o = entry.omissions, let c = entry.commissions { parts.append("Auslassungen \(o) · Fehlreaktionen \(c)") }
+        if let cost = entry.distractorCost {
+            let acc = cost.accuracy.map { (($0 >= 0) ? "+" : "−") + (abs($0) * 100).formatted(.number.precision(.fractionLength(1))) + " %-Pkt." } ?? "–"
+            let med = cost.medianRTMs.map { (($0 >= 0) ? "+" : "−") + "\(Int(abs($0).rounded())) ms" } ?? "–"
+            parts.append("Mit Ringen: Genauigkeit \(acc), Median \(med)")
+        }
+        if let answered = entry.probesAnswered, answered > 0 {
+            parts.append("Nicht voll bei der Aufgabe: \(entry.probesNotFullyOnTask ?? 0) von \(answered)")
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: "\n")
     }
 
     private var context: String {

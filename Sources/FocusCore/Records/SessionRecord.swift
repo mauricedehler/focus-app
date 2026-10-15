@@ -110,6 +110,8 @@ public struct SessionRecord: Codable, Sendable, Hashable, Identifiable {
     public var fixation: FixationRecord?
     /// Set when the session was found unfinished after an app restart and then ended. Optional; added after v3.
     public var recovery: SessionRecovery?
+    /// Assessment-only raw data (thought probes, self-report). Optional; added after v3.
+    public var assessment: AssessmentRecord?
 
     public init(
         id: UUID = UUID(), userId: UUID, kind: SessionKind, drill: DrillReference? = nil,

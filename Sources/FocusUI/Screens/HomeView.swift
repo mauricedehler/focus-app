@@ -26,7 +26,7 @@ struct HomeView: View {
             }
 
             Section {
-                ForEach(model.drills) { drill in
+                ForEach(model.drills.filter { !DrillCatalog.assessmentDrillIds.contains($0.id) }) { drill in
                     if Self.startableDrills.contains(drill.id) {
                         NavigationLink(value: AppRoute.trialDrill(drill.id)) { drillLabel(drill) }
                     } else {
@@ -39,12 +39,30 @@ struct HomeView: View {
                 Text("Stable Response und Continuous Shapes sind startbar. Central Fixation läuft als Primer vor Stable Response.")
             }
 
+            Section {
+                NavigationLink(value: AppRoute.trialDrill(DrillCatalog.fCPT.id)) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("F-CPT")
+                        Text("Aufmerksamkeits-Check · etwa 5 Minuten")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            } header: {
+                Text("Assessment")
+            } footer: {
+                Text("Beschreibt deine Leistung bei einer längeren Aufmerksamkeitsaufgabe. Keine Diagnose, keine Normwerte.")
+            }
+
             Section("Daten") {
                 NavigationLink(value: AppRoute.drillHistory(DrillCatalog.stableResponse.id)) {
                     Label("Stable Response – Verlauf", systemImage: "chart.line.uptrend.xyaxis")
                 }
                 NavigationLink(value: AppRoute.drillHistory(DrillCatalog.continuousShapes.id)) {
                     Label("Continuous Shapes – Verlauf", systemImage: "chart.line.uptrend.xyaxis")
+                }
+                NavigationLink(value: AppRoute.drillHistory(DrillCatalog.fCPT.id)) {
+                    Label("F-CPT – Verlauf", systemImage: "chart.line.uptrend.xyaxis")
                 }
                 NavigationLink(value: AppRoute.history) {
                     Label("Alle Sessions", systemImage: "list.bullet")
@@ -135,7 +153,8 @@ struct HomeView: View {
     }
 
     /// Drills with a finished session flow.
-    static let startableDrills: Set<String> = [DrillCatalog.stableResponse.id, DrillCatalog.continuousShapes.id]
+    static let startableDrills: Set<String> = [DrillCatalog.stableResponse.id, DrillCatalog.continuousShapes.id,
+                                               DrillCatalog.fCPT.id]
 
     private func drillLabel(_ drill: DrillDefinition) -> some View {
         VStack(alignment: .leading, spacing: 2) {
