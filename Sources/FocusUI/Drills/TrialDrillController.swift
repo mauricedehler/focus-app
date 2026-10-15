@@ -97,12 +97,12 @@ final class TrialDrillController {
         guard stage == .primer else { return }
         primerLink = .noPrimer
         primerController = nil
-        stage = .instructions
+        enterInstructions()
     }
 
     private func afterReadiness() {
         guard offersPrimer else {
-            stage = .instructions
+            enterInstructions()
             return
         }
         primerController = FixationPrimerController(model: model, flowId: flowId, readiness: readiness) { [weak self] link in
@@ -115,7 +115,44 @@ final class TrialDrillController {
     private func primerFinished(_ link: PrimerLink) {
         primerLink = link
         primerController = nil
-        stage = link.allowsAutomaticContinuation ? .instructions : .safetyStop
+        if link.allowsAutomaticContinuation {
+            enterInstructions()
+        } else {
+            stage = .safetyStop // no training session is created
+        }
+    }
+
+    private func enterInstructions() {
+        prepareSession()
+        stage = .instructions
+    }
+
+    /// Creates and immediately saves the session (readiness and primer link included) before the drill starts,
+    /// so nothing answered so far is lost if the app ends now.
+    private func prepareSession() {
+        guard session == nil else { return }
+        let seed = UInt64.random(in: 1...UInt64(UInt32.max))
+        var session = SessionRecord(
+            userId: model.userId ?? UUID(), kind: .training,
+            drill: DrillReference(drillId: drill.id, drillVersion: drill.version, difficultyLevel: difficultyLevel,
+                                  stimulusSeed: seed, difficulty: difficulty),
+            createdAt: readiness == nil ? .now : readinessStartedAt, appVersion: model.appVersion,
+            device: DeviceContext.current(inputMethod: .touch), timingClock: .machAbsoluteTime, readiness: readiness
+        )
+        if readiness != nil { try? session.lifecycle.beginReadiness(at: readinessStartedAt) }
+        session.flowId = flowId
+        session.primer = primerLink ?? (offersPrimer ? .noPrimer : nil)
+        self.session = session
+        model.autosave(session)
+    }
+
+    /// Leaving the drill screen before the drill started: end the prepared session as cancelled
+    /// (kept, not discarded), so it is not reported as unfinished on the next app start.
+    func viewDisappeared() {
+        guard runner == nil, stage != .finished, var prepared = session, !prepared.phase.isTerminal else { return }
+        try? prepared.lifecycle.abort(at: .now, sessionTimeMs: nil, reason: .userCancelled)
+        session = prepared
+        model.autosave(prepared)
     }
 
     func start() {
@@ -147,6 +184,7 @@ final class TrialDrillController {
             try? session?.lifecycle.run(at: .now, sessionTimeMs: now)
             if let start = pauseStartMs { pauses.append(start...now) }
             pauseStartMs = nil
+            if let session { model.autosave(session) }
         }
         stageBeforeInterruption = nil
         stage = target // canvasAppeared() resumes the runner
@@ -167,34 +205,26 @@ final class TrialDrillController {
     func scenePhaseChanged(isActive: Bool) {
         guard !isActive, stage.isRunning, let runner, let clock else { return }
         let now = clock.sessionMs(fromHostSeconds: CACurrentMediaTime())
-        runner.pause(reason: .interrupted)
+        runner.pause(reason: .interrupted) // closes the active trial as invalid (raw timestamps kept)
         try? session?.lifecycle.interrupt(at: .now, sessionTimeMs: now, reason: .appBackgrounded)
         pauseStartMs = now
         stageBeforeInterruption = stage
         stage = .interrupted
+        if let session { model.autosave(session) } // the process may be ended while in the background
     }
 
     // MARK: Private
 
     private func beginSession() {
+        if session == nil { prepareSession() }
+        guard var session, let seed = session.drill?.stimulusSeed else { return }
         do {
-            let seed = UInt64.random(in: 1...UInt64(UInt32.max))
             var machine = try TrialStateMachine(drill: drill, difficultyLevel: difficultyLevel,
-                                                sessionId: UUID(), userId: model.userId ?? UUID(), seed: seed)
+                                                sessionId: session.id, userId: session.userId, seed: seed)
             if hasPractice { machine.holdBeforeBlocks = [1] }
 
-            var device = DeviceContext.current(inputMethod: useSyntheticResponses ? .synthetic : .touch)
-            device.displayRefreshRateHz = canvas.window?.windowScene?.screen.maximumFramesPerSecond
-            var session = SessionRecord(
-                id: machine.sessionId, userId: machine.userId, kind: .training,
-                drill: DrillReference(drillId: drill.id, drillVersion: drill.version, difficultyLevel: difficultyLevel,
-                                      stimulusSeed: seed, difficulty: machine.difficulty),
-                createdAt: readiness == nil ? .now : readinessStartedAt, appVersion: model.appVersion,
-                device: device, timingClock: .machAbsoluteTime, readiness: readiness
-            )
-            if readiness != nil { try session.lifecycle.beginReadiness(at: readinessStartedAt) }
-            session.flowId = flowId
-            session.primer = primerLink ?? (offersPrimer ? .noPrimer : nil)
+            session.device.inputMethod = useSyntheticResponses ? .synthetic : .touch
+            session.device.displayRefreshRateHz = canvas.window?.windowScene?.screen.maximumFramesPerSecond
             session.environment = RuntimeEnvironment.capture()
             let clock = SessionClock(originSeconds: CACurrentMediaTime())
             try session.lifecycle.run(at: .now, sessionTimeMs: 0)
@@ -216,6 +246,7 @@ final class TrialDrillController {
             self.session = session
             self.clock = clock
             self.runner = runner
+            model.autosave(session)
             runner.start()
         } catch {
             stage = .failed("\(error)")
@@ -234,6 +265,8 @@ final class TrialDrillController {
             // Never drop raw data silently: surface the problem.
             saveError = "Trial \(trial.trialIndex) konnte nicht übernommen werden: \(error)"
         }
+        // Raw data first: persist after every trial (background queue, atomic write).
+        if let session { model.autosave(session) }
     }
 
     private func complete() {

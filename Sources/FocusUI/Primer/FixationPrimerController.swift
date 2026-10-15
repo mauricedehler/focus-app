@@ -78,6 +78,7 @@ final class FixationPrimerController {
             accumulatedMs = 0
             remainingSeconds = configuration.durationSeconds
             stage = .running
+            model.autosave(session)
             resumeTimer()
         } catch {
             saveError = "Primer konnte nicht starten: \(error)"
@@ -90,6 +91,7 @@ final class FixationPrimerController {
         pauseTimer()
         reachedPlannedDuration = false
         stage = .selfReport
+        persistProgress()
     }
 
     func scenePhaseChanged(isActive: Bool) {
@@ -97,6 +99,9 @@ final class FixationPrimerController {
             pauseTimer()
             try? session?.lifecycle.interrupt(at: .now, sessionTimeMs: sessionTimeMs, reason: .appBackgrounded)
             stage = .interrupted
+            persistProgress() // the process may be ended while in the background
+        } else if !isActive, stage == .selfReport {
+            persistProgress()
         }
     }
 
@@ -104,6 +109,7 @@ final class FixationPrimerController {
         guard stage == .interrupted else { return }
         try? session?.lifecycle.run(at: .now, sessionTimeMs: sessionTimeMs)
         stage = .running
+        persistProgress()
         resumeTimer()
     }
 
@@ -128,6 +134,14 @@ final class FixationPrimerController {
     // MARK: Private
 
     private var sessionTimeMs: Double { (CACurrentMediaTime() - clockOrigin) * 1000 }
+
+    /// Saves the unfinished primer (fixation time so far, outcome still open) in the background.
+    private func persistProgress() {
+        guard var current = session else { return }
+        current.fixation?.completedDurationMs = accumulatedMs
+        session = current
+        model.autosave(current)
+    }
 
     private func resumeTimer() {
         runningSince = CACurrentMediaTime()
@@ -157,6 +171,7 @@ final class FixationPrimerController {
             accumulatedMs = planned
             reachedPlannedDuration = true
             stage = .selfReport
+            persistProgress()
         }
     }
 }

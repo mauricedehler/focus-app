@@ -27,6 +27,7 @@ struct TrialDrillView: View {
         .onChange(of: scenePhase) { _, phase in
             controller?.scenePhaseChanged(isActive: phase == .active)
         }
+        .onDisappear { controller?.viewDisappeared() }
     }
 
     @ViewBuilder

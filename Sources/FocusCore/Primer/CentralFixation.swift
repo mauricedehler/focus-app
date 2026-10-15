@@ -56,6 +56,8 @@ public enum PrimerOutcome: String, Codable, Sendable {
     case stoppedForSymptoms
     /// Ended early by the user without reported discomfort.
     case cancelled
+    /// The app ended during the primer; found and ended on the next start. Not completed.
+    case incomplete
 }
 
 /// Discomfort options of the optional post-primer question. Not a diagnosis.

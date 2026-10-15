@@ -29,6 +29,12 @@ public struct FileSessionRepository: SessionRepository {
         try FocusJSON.encoder().encode(session).write(to: url(for: session.id), options: Self.writeOptions)
     }
 
+    /// Writes are atomic (temporary file, then rename): a crash mid-write leaves the previous valid file.
+    public func delete(id: UUID) throws {
+        let url = url(for: id)
+        if FileManager.default.fileExists(atPath: url.path) { try FileManager.default.removeItem(at: url) }
+    }
+
     public func session(id: UUID) throws -> SessionRecord? {
         let url = url(for: id)
         guard FileManager.default.fileExists(atPath: url.path) else { return nil }

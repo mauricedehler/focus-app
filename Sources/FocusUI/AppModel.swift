@@ -12,8 +12,16 @@ public final class AppModel {
     public private(set) var loadError: String?
     public private(set) var userId: UUID?
     public let drillRegistry: DrillRegistry
+    /// Sessions found unfinished at app start (process ended while they were active). Resolved by the user.
+    public private(set) var recoverableSessions: [SessionRecord] = []
+    /// Last background-save failure, if any (shown, never hidden).
+    public private(set) var autosaveError: String?
 
     private let repository: (any SessionRepository)?
+    /// All writes go through one serial queue, so a queued autosave can never overwrite a later final save.
+    private let persistQueue = DispatchQueue(label: "focus.session-persistence", qos: .userInitiated)
+    private var didCheckRecovery = false
+    private var recoveryDetectedAt = Date.now
 
     public init(repository: (any SessionRepository)?, drillRegistry: DrillRegistry = DrillRegistry()) {
         self.repository = repository
@@ -54,6 +62,12 @@ public final class AppModel {
             sessions = result.sessions.reversed() // newest first for display
             unreadableFiles = result.unreadable
             loadError = nil
+            if !didCheckRecovery {
+                // Only at app start: nothing of this process is active yet.
+                didCheckRecovery = true
+                recoveryDetectedAt = .now
+                recoverableSessions = SessionRecoveryPolicy.unfinished(sessions)
+            }
         } catch {
             loadError = error.localizedDescription
         }
@@ -65,7 +79,52 @@ public final class AppModel {
     public func save(_ session: SessionRecord) -> String? {
         guard let repository else { return "Kein lokaler Speicher verfügbar." }
         do {
-            try repository.save(session)
+            // Waits for queued autosaves first, so this (final) state is written last.
+            try persistQueue.sync { try repository.save(session) }
+            load()
+            return nil
+        } catch {
+            return error.localizedDescription
+        }
+    }
+
+    /// Persists the current state of an active session in the background (raw data first).
+    /// Does not reload the session list. Writes are atomic; order is preserved by the serial queue.
+    public func autosave(_ session: SessionRecord) {
+        guard let repository else { return }
+        persistQueue.async { [weak self] in
+            do {
+                try repository.save(session)
+            } catch {
+                let message = "Zwischenspeichern fehlgeschlagen: \(error.localizedDescription)"
+                Task { @MainActor in self?.autosaveError = message }
+            }
+        }
+    }
+
+    // MARK: Recovery of unfinished sessions (no resume in V1)
+
+    /// "Beenden und speichern": keeps all raw data, marks the session as not completed.
+    @discardableResult
+    public func endRecoveredSession(id: UUID) -> String? {
+        guard let session = recoverableSessions.first(where: { $0.id == id }) else { return nil }
+        do {
+            let ended = try SessionRecoveryPolicy.endAsIncomplete(session, detectedAt: recoveryDetectedAt, now: .now)
+            if let error = save(ended) { return error }
+            recoverableSessions.removeAll { $0.id == id }
+            return nil
+        } catch {
+            return error.localizedDescription
+        }
+    }
+
+    /// "Verwerfen": permanently deletes the unfinished session file (user-confirmed).
+    @discardableResult
+    public func discardRecoveredSession(id: UUID) -> String? {
+        guard let repository, recoverableSessions.contains(where: { $0.id == id }) else { return nil }
+        do {
+            try persistQueue.sync { try repository.delete(id: id) }
+            recoverableSessions.removeAll { $0.id == id }
             load()
             return nil
         } catch {

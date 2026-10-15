@@ -9,6 +9,8 @@ public protocol SessionRepository: Sendable {
     func allSessions() throws -> SessionLoadResult
     /// Stable anonymous local user id, created on first use. No account.
     func localUserId() throws -> UUID
+    /// Permanently removes one session file (user-confirmed "Verwerfen" of an unfinished session).
+    func delete(id: UUID) throws
 }
 
 public struct SessionLoadResult: Sendable {
