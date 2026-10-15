@@ -77,6 +77,11 @@ struct HomeView: View {
                 NavigationLink(value: AppRoute.timingDiagnostics) {
                     Label("Timing-Diagnose", systemImage: "stopwatch")
                 }
+                NavigationLink {
+                    FunctionalProfileModelView()
+                } label: {
+                    Label("Profilmodell", systemImage: "square.grid.3x3")
+                }
             } header: {
                 Text("Entwicklung")
             } footer: {
