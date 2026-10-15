@@ -37,7 +37,8 @@ struct DrillHistoryView: View {
                 LabeledContent("Drill", value: drill.name)
             }
             if let device = history.referenceDeviceModel, let rate = history.referenceRefreshClass {
-                LabeledContent("Vergleichsbasis", value: "\(device) · \(rate.displayName)")
+                LabeledContent("Vergleichsbasis", value: "\(device) · \(rate.displayName)"
+                               + (history.referenceDrillVersion.map { " · v\($0)" } ?? ""))
             }
             LabeledContent("Vergleichbare Sessions", value: "\(series.count)")
             if history.hasEnoughForTrend {
@@ -54,7 +55,7 @@ struct DrillHistoryView: View {
             Text("Übersicht")
         } footer: {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Verglichen werden nur abgeschlossene Sessions ohne Unterbrechung, auf demselben Gerät und mit derselben Bildrate.")
+                Text("Verglichen werden nur abgeschlossene Sessions ohne Unterbrechung, mit derselben Drill-Konfiguration, auf demselben Gerät und mit derselben Bildrate.")
                 if history.hasEnoughForTrend {
                     Text("Die Darstellung ist beschreibend und bewertet keine Veränderung.")
                 } else {
@@ -126,6 +127,9 @@ private struct HistoryRow: View {
         var result = entry.exclusionReasons.map { "Nicht im Vergleich: \($0.displayName)" }
         if entry.differsFromReferenceDevice { result.append("Anderes Gerät (\(entry.deviceModel))") }
         if entry.differsFromReferenceRefreshClass { result.append("Andere Bildrate (\(entry.refreshClass.displayName))") }
+        if entry.differsFromReferenceConfiguration {
+            result.append("Andere Konfiguration" + (entry.drillVersion.map { " (v\($0))" } ?? ""))
+        }
         return result
     }
 

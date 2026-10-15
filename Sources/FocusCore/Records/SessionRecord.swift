@@ -58,6 +58,22 @@ public struct DrillReference: Codable, Sendable, Hashable {
     /// Exact difficulty parameters used, so the session stays interpretable if the catalog changes.
     public var difficulty: DifficultyConfiguration?
 
+    /// Identifies the exact task configuration (drill, version, level and difficulty parameters), so sessions are
+    /// only compared when they ran the same task. Derived on demand; nothing extra is stored. Older sessions
+    /// without a difficulty snapshot are identified by drill, version and level only.
+    public var configurationFingerprint: String {
+        var key = "\(drillId)|v\(drillVersion)|L\(difficultyLevel.map(String.init) ?? "-")"
+        if let difficulty, let data = try? FocusJSON.encoder().encode(difficulty) {
+            var hash: UInt64 = 0xcbf2_9ce4_8422_2325 // FNV-1a 64
+            for byte in data {
+                hash ^= UInt64(byte)
+                hash = hash &* 0x0000_0100_0000_01b3
+            }
+            key += "|" + String(hash, radix: 16)
+        }
+        return key
+    }
+
     public init(drillId: String, drillVersion: Int, difficultyLevel: Int?, stimulusSeed: UInt64?, difficulty: DifficultyConfiguration? = nil) {
         self.drillId = drillId
         self.drillVersion = drillVersion

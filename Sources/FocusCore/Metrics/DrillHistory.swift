@@ -32,6 +32,9 @@ public struct HistoryEntry: Sendable, Hashable, Identifiable {
     public let id: UUID
     public let date: Date
     public let deviceModel: String
+    public let drillVersion: Int?
+    /// `DrillReference.configurationFingerprint`; sessions are only compared within one configuration.
+    public let configurationFingerprint: String?
     /// Measured rate if available (session-level observed rate, else the median frame duration stored with
     /// the stimulus presentations), otherwise the display maximum (see `refreshRateIsObserved`).
     public let refreshRateHz: Double?
@@ -55,6 +58,8 @@ public struct HistoryEntry: Sendable, Hashable, Identifiable {
     public let exclusionReasons: [HistoryExclusionReason]
     /// Relative to the reference (most recent comparable session).
     public internal(set) var differsFromReferenceDevice = false
+    /// Different drill version or task parameters than the reference ("Andere Konfiguration").
+    public internal(set) var differsFromReferenceConfiguration = false
     public internal(set) var differsFromReferenceRefreshClass = false
 
     public var isComparable: Bool { exclusionReasons.isEmpty }
@@ -77,6 +82,8 @@ public struct HistoryEntry: Sendable, Hashable, Identifiable {
         id = session.id
         date = session.createdAt
         deviceModel = session.device.model
+        drillVersion = session.drill?.drillVersion
+        configurationFingerprint = session.drill?.configurationFingerprint
         refreshRateHz = rate
         refreshRateIsObserved = observed != nil
         refreshClass = RefreshRateClass.classify(rate)
@@ -115,14 +122,18 @@ public struct DrillHistory: Sendable {
     public let drillId: String
     /// Newest first.
     public let entries: [HistoryEntry]
-    /// Device and refresh class of the most recent comparable session.
+    /// Device, refresh class and task configuration of the most recent comparable session.
     public let referenceDeviceModel: String?
     public let referenceRefreshClass: RefreshRateClass?
+    public let referenceDrillVersion: Int?
 
-    /// Comparable sessions on the reference device and refresh class, oldest first.
+    /// Comparable sessions with the reference device, refresh class and configuration, oldest first.
     public var comparableSeries: [HistoryEntry] {
-        entries.filter { $0.isComparable && !$0.differsFromReferenceDevice && !$0.differsFromReferenceRefreshClass }
-            .reversed()
+        entries.filter {
+            $0.isComparable && !$0.differsFromReferenceDevice && !$0.differsFromReferenceRefreshClass
+                && !$0.differsFromReferenceConfiguration
+        }
+        .reversed()
     }
 
     public var hasEnoughForTrend: Bool { comparableSeries.count >= Self.minimumSessionsForTrend }
@@ -137,9 +148,12 @@ public struct DrillHistory: Sendable {
             for i in entries.indices {
                 entries[i].differsFromReferenceDevice = entries[i].deviceModel != reference.deviceModel
                 entries[i].differsFromReferenceRefreshClass = entries[i].refreshClass != reference.refreshClass
+                entries[i].differsFromReferenceConfiguration =
+                    entries[i].configurationFingerprint != reference.configurationFingerprint
             }
         }
         return DrillHistory(drillId: drillId, entries: entries,
-                            referenceDeviceModel: reference?.deviceModel, referenceRefreshClass: reference?.refreshClass)
+                            referenceDeviceModel: reference?.deviceModel, referenceRefreshClass: reference?.refreshClass,
+                            referenceDrillVersion: reference?.drillVersion)
     }
 }
