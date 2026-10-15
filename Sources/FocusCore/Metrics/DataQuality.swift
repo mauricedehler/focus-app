@@ -116,6 +116,9 @@ public struct SessionAnalysis: Codable, Sendable, Hashable {
     public var reactionTimesProvisional: Bool
     /// F-CPT: per-condition metrics, distractor cost, probes. nil for other sessions. Optional; added after v3.
     public var assessment: FCPTAnalysis?
+    /// F-CPT: seven sustained-attention subdimensions (no score). nil for other sessions and for analyses stored
+    /// before it existed (`SessionRecord.sustainedAttentionAnalysis` derives it then). Optional.
+    public var sustainedAttention: SustainedAttentionAnalysis?
 
     public static func analyze(
         _ session: SessionRecord, configuration: MetricConfiguration, policy: DataQualityPolicy = .provisional, at date: Date
@@ -136,6 +139,10 @@ public struct SessionAnalysis: Codable, Sendable, Hashable {
                 trials: session.trials, probes: session.assessment?.thoughtProbes ?? [], configuration: configuration,
                 displayRefreshRateHz: session.device.displayRefreshRateHz,
                 observedRefreshRateHz: session.device.observedRefreshRateHz)
+            if let assessment = analysis.assessment {
+                analysis.sustainedAttention = SustainedAttentionAnalyzer.analyze(
+                    session: session, assessment: assessment, quality: analysis.quality)
+            }
         }
         return analysis
     }

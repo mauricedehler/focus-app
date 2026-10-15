@@ -105,7 +105,7 @@ struct FCPTResultSections: View {
             LabeledContent("d′", value: m.signalDetection.map { num($0.dPrime) } ?? "–")
             LabeledContent("Gültige Durchgänge", value: "\(m.counts.valid)")
         } header: {
-            Text("Gesamtleistung")
+            Text("Gesamtleistung (beide Teile)")
         } footer: {
             Text("Beide Teile zusammen, ohne Übung. d′ beschreibt, wie gut Ziffern zum Tippen und die 3 auseinandergehalten wurden.")
         }
@@ -122,7 +122,7 @@ struct FCPTResultSections: View {
                 LabeledContent("Deutlich verzögert oder ausgelassen", value: "\(l.count)\(l.rate.map { " · \(pct($0))" } ?? "")")
             }
         } header: {
-            Text("Stabilität")
+            Text("Streuung (beide Teile)")
         } footer: {
             Text("Nur Treffer zählen zur Reaktionszeit. Verzögert: vorläufige, nicht-klinische Schwelle max(500 ms, Median + 2,5 × MAD).")
         }

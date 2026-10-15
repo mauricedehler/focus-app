@@ -22,7 +22,7 @@ import Testing
 
     /// Drives the machine like the app: holds (practice end, condition change, probes) are released,
     /// visual distractors are "drawn" at their planned time. `respond` returns an RT or nil.
-    private func run(probes: Bool = true, respond: (ScheduledTrial) -> Double?) throws -> (TrialStateMachine, [ThoughtProbeRecord]) {
+    func run(probes: Bool = true, respond: (ScheduledTrial) -> Double?) throws -> (TrialStateMachine, [ThoughtProbeRecord]) {
         var m = try TrialStateMachine(drill: drill, difficultyLevel: 1, sessionId: Fixtures.sessionId, userId: Fixtures.userId, seed: seed)
         m.holdBeforeBlocks = [1, 4]
         let probeIndices = config.thoughtProbes!.trialIndices(in: m.schedule, seed: seed)
@@ -66,14 +66,14 @@ import Testing
     }
 
     /// Go answered at 300–380 ms except every 9th go (omission); every 3rd no-go answered (commission).
-    private func standardResponder(_ s: ScheduledTrial) -> Double? {
+    func standardResponder(_ s: ScheduledTrial) -> Double? {
         switch s.targetClass {
         case .target: s.index % 9 == 0 ? nil : 300 + Double(s.index % 5) * 20
         case .nonTarget: s.index % 3 == 0 ? 330 : nil
         }
     }
 
-    private func session(trials: [TrialRecord], probes: [ThoughtProbeRecord], observed: Double = 120,
+    func session(trials: [TrialRecord], probes: [ThoughtProbeRecord], observed: Double = 120,
                          input: InputMethod = .touch, complete: Bool = true, version: Int? = nil,
                          offset: TimeInterval = 0) throws -> SessionRecord {
         var device = DeviceContext(model: "iPhone17,1", osVersion: "27.0", inputMethod: input, displayRefreshRateHz: 120)
