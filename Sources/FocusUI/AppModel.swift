@@ -29,7 +29,8 @@ public final class AppModel {
     }
 
     /// Production setup: local files in Application Support. Storage failure is shown, not hidden.
-    /// Drills come from the shared `DrillCatalog`; an invalid catalog is a programming error and shown.
+    /// Drills come from the active `DrillCatalog` (empty since the full neuro reset); an invalid catalog is a
+    /// programming error and shown.
     public static func live() -> AppModel {
         var registry = DrillRegistry()
         var errors: [String] = []
@@ -59,7 +60,8 @@ public final class AppModel {
         do {
             userId = try repository.localUserId()
             let result = try repository.allSessions()
-            sessions = result.sessions.reversed() // newest first for display
+            // Only sessions of active drills are shown; retired sessions stay on disk untouched.
+            sessions = SessionVisibility.visible(result.sessions, activeDrills: drillRegistry).reversed() // newest first
             unreadableFiles = result.unreadable
             loadError = nil
             if !didCheckRecovery {

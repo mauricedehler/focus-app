@@ -186,7 +186,7 @@ public enum CentralFixationSession {
         userId: UUID, flowId: UUID, configuration: FixationConfiguration, createdAt: Date,
         appVersion: String, device: DeviceContext, readiness: ReadinessResponse?
     ) throws -> SessionRecord {
-        let drill = DrillCatalog.centralFixationStability
+        let drill = LegacyDrills.centralFixationStability
         var session = SessionRecord(
             userId: userId, kind: .primer,
             drill: DrillReference(drillId: drill.id, drillVersion: drill.version, difficultyLevel: nil, stimulusSeed: nil),

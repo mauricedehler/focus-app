@@ -147,7 +147,7 @@ import Testing
     @Test func mindWanderingIsLimitedByThreeProbes() throws {
         let p = FunctionalProfileCatalog.definition(.mindWanderingDominant)
         let probes = try #require(p.minimumDataRequirements.minimums.first { $0.kind == .answeredThoughtProbes })
-        let v1Probes = DrillCatalog.fCPT.difficulty(level: 1)!.thoughtProbes!.blocks.count
+        let v1Probes = LegacyDrills.fCPT.difficulty(level: 1)!.thoughtProbes!.blocks.count
         #expect(v1Probes >= probes.limitedAt && v1Probes < probes.sufficientAt)
         #expect(p.limitations.contains { $0.contains("3 thought probes") })
     }
@@ -155,7 +155,7 @@ import Testing
     @Test func inhibitionIsLimitedByFewNoGoTrials() throws {
         let p = FunctionalProfileCatalog.definition(.inhibitionLimited)
         let noGo = try #require(p.minimumDataRequirements.minimums.first { $0.kind == .validNoGoTrials })
-        let config = DrillCatalog.fCPT.difficulty(level: 1)!
+        let config = LegacyDrills.fCPT.difficulty(level: 1)!
         let perBlock = config.structure.trialsPerBlock
         let noGoPerBlock = perBlock - Int((Double(perBlock) * config.stimulusSet.targetProbability).rounded())
         let cleanNoGo = noGoPerBlock * config.blockConditions!.filter { $0 == .clean }.count
@@ -166,7 +166,6 @@ import Testing
     // 25
     @Test func noDiagnosticOrDeficitWording() throws {
         let text = try source("Sources/FocusCore/Assessment/FunctionalProfiles.swift")
-            + source("Sources/FocusUI/Assessment/FunctionalProfileModelView.swift")
         for word in ["ADHD", "ADHS", "disorder", "dysfunction", "impaired", "deficien", "deficit", "abnormal", "diagnos",
                      "Störung", "Defizit", "patient", "symptom", "norm value", "percentile"] {
             #expect(!text.localizedCaseInsensitiveContains(word), "\(word)")
@@ -180,14 +179,10 @@ import Testing
             for phrase in ["Dein Profil", "dein Profil", "Du bist", "Profil-Typ", "Your profile"] {
                 #expect(!text.contains(phrase), "\(file.lastPathComponent): \(phrase)")
             }
-            if file.lastPathComponent != "FunctionalProfileModelView.swift" && text.contains("FunctionalProfile") {
-                // Only referenced inside a DEBUG block.
-                let before = text.components(separatedBy: "FunctionalProfileModelView()")[0]
-                #expect(before.components(separatedBy: "#if DEBUG").count > before.components(separatedBy: "#endif").count,
-                        "\(file.lastPathComponent)")
-            }
+            // Full neuro reset: the profile model is no longer referenced by any UI (not even Debug).
+            #expect(!text.contains("FunctionalProfile"), "\(file.lastPathComponent)")
         }
-        #expect(try source("Sources/FocusUI/Assessment/FunctionalProfileModelView.swift").hasPrefix("#if DEBUG"))
+        #expect(!FileManager.default.fileExists(atPath: root.appendingPathComponent("Sources/FocusUI/Assessment/FunctionalProfileModelView.swift").path))
     }
 
     // 27, 29, 30
@@ -214,8 +209,8 @@ import Testing
 
     // 28
     @Test func fCPTFingerprintUnchanged() {
-        let config = DrillCatalog.fCPT.difficulty(level: 1)!
-        let ref = DrillReference(drillId: DrillCatalog.fCPT.id, drillVersion: 1, difficultyLevel: 1, stimulusSeed: 1, difficulty: config)
+        let config = LegacyDrills.fCPT.difficulty(level: 1)!
+        let ref = DrillReference(drillId: LegacyDrills.fCPT.id, drillVersion: 1, difficultyLevel: 1, stimulusSeed: 1, difficulty: config)
         #expect(ref.configurationFingerprint == SustainedAttentionTests.fCPTV1Fingerprint)
     }
 
@@ -243,8 +238,6 @@ import Testing
             let text = try String(contentsOf: file, encoding: .utf8)
             for old in Self.oldDisplayNames { #expect(!text.contains("\"\(old)\""), "\(file.lastPathComponent): \(old)") }
         }
-        let view = try source("Sources/FocusUI/Assessment/FunctionalProfileModelView.swift")
-        #expect(view.contains("p.displayName") && !Self.oldDisplayNames.contains { view.contains($0) })
     }
 
     @Test func technicalIdsAreStable() {
@@ -261,11 +254,10 @@ import Testing
 
     @Test func noTrainingRecommendationOrRuleLogic() throws {
         let code = try source("Sources/FocusCore/Assessment/FunctionalProfiles.swift")
-            + source("Sources/FocusUI/Assessment/FunctionalProfileModelView.swift")
         // String literals only (comments state what is NOT done; identifiers like FocusCore are not text).
         let text = code.split(separator: "\"", omittingEmptySubsequences: false).enumerated()
             .filter { $0.offset % 2 == 1 }.map(\.element).joined(separator: " ")
-        #expect(text.count > 2_000)
+        #expect(text.count > 1_000)
         for word in ["recommend", "Empfehl", "you should", "du solltest", "train with", "assign", "isMatched", "probability",
                      "confidence", "percentile", "score"] {
             #expect(!text.localizedCaseInsensitiveContains(word), "\(word)")

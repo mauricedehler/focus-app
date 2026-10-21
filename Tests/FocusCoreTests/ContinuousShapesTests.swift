@@ -4,7 +4,7 @@ import Testing
 
 /// Continuous Shapes (go/no-go: circle = respond, triangle = withhold) on the shared runtime and metrics.
 @Suite struct ContinuousShapesTests {
-    let drill = DrillCatalog.continuousShapes
+    let drill = LegacyDrills.continuousShapes
 
     private func machine(seed: UInt64 = 21) throws -> TrialStateMachine {
         try TrialStateMachine(drill: drill, difficultyLevel: 1, sessionId: Fixtures.sessionId, userId: Fixtures.userId, seed: seed)
@@ -239,7 +239,7 @@ import Testing
     @Test func historyShowsGoNoGoValuesAndComparisonRules() throws {
         let a = try session(at: 0)
         let b = try session(at: 1_000, interrupted: true)
-        let stable = try session(at: 2_000, drillId: DrillCatalog.stableResponse.id)
+        let stable = try session(at: 2_000, drillId: LegacyDrills.stableResponse.id)
         let history = DrillHistory.build(sessions: [a, b, stable], drillId: drill.id, userId: Fixtures.userId)
         #expect(history.entries.map(\.id) == [b.id, a.id]) // Stable Response not mixed in
         let entry = try #require(history.entries.first { $0.id == a.id })
@@ -257,9 +257,9 @@ import Testing
         let s = try session(at: 0)
         var simple = s
         simple.trials = (0..<20).map { Fixtures.trial($0, block: 1, rt: 250) }
-        simple.drill?.drillId = DrillCatalog.stableResponse.id
+        simple.drill?.drillId = LegacyDrills.stableResponse.id
         simple.analysis = SessionAnalysis.analyze(simple, configuration: DrillCatalog.provisionalScoring, at: s.createdAt)
-        let entry = try #require(DrillHistory.build(sessions: [simple], drillId: DrillCatalog.stableResponse.id, userId: nil).entries.first)
+        let entry = try #require(DrillHistory.build(sessions: [simple], drillId: LegacyDrills.stableResponse.id, userId: nil).entries.first)
         #expect(entry.dPrime == nil && entry.accuracy == nil && entry.falseAlarmRate == nil)
     }
 

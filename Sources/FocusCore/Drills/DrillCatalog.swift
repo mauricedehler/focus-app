@@ -1,14 +1,35 @@
 import Foundation
 
-/// v0.1 drill definitions. All numeric parameters are **provisional pilot values**, not validated
-/// norms; change them only together with a `version` bump.
+/// Active drill catalog. Empty since the full neuro reset: no training drill or assessment is offered until the
+/// new neuro-athletic content is designed. Infrastructure (timing engine, metrics, persistence) is unaffected.
 public enum DrillCatalog {
-    /// Shared provisional scoring for v0.1 RT drills (approved prototype decisions).
+    /// Shared provisional scoring for RT tasks (approved prototype decisions).
     public static let provisionalScoring = MetricConfiguration(
         lapseThreshold: .provisionalPrototype,
         slowTailFraction: 0.1,
         signalDetectionCorrection: .logLinear
     )
+
+    /// Assessments (stored as `SessionKind.assessment`). None are active.
+    public static let assessmentDrillIds: Set<String> = []
+
+    /// Drills offered by the app. None are active.
+    public static let all: [DrillDefinition] = []
+
+    /// Registry with all active drills (each validated on registration).
+    public static func registry() throws -> DrillRegistry {
+        var registry = DrillRegistry()
+        for drill in all { try registry.register(drill) }
+        return registry
+    }
+}
+
+/// RETIRED drill and assessment definitions (Stable Response, Continuous Shapes, Central Fixation, F-CPT v1).
+/// Not offered anywhere in the app since the full neuro reset. Kept unchanged so stored sessions remain
+/// interpretable (ids, versions, configurations, fingerprints) and as fixtures for the infrastructure tests.
+/// All numeric parameters were provisional pilot values, not validated norms.
+public enum LegacyDrills {
+    static let provisionalScoring = DrillCatalog.provisionalScoring
 
     /// Short visual primer before attention training. Primary function: stable visual target binding
     /// (gaze on a central point). Not an attention measure; no metrics without eye tracking.
@@ -165,12 +186,13 @@ public enum DrillCatalog {
         thoughtProbes: ThoughtProbeSchedule(blocks: [2, 3, 5], minTrialInBlock: 10, maxTrialInBlock: 30)
     )
 
-    /// Assessments (stored as `SessionKind.assessment`, listed separately from training drills).
+    /// Retired assessment ids (F-CPT v1).
     public static let assessmentDrillIds: Set<String> = [fCPT.id]
 
+    /// All retired definitions (for reading old data only).
     public static let all: [DrillDefinition] = [centralFixationStability, stableResponse, continuousShapes, fCPT]
 
-    /// Registry with all catalog drills (each validated on registration).
+    /// Registry of the retired definitions (validation fixtures only; never used by the app).
     public static func registry() throws -> DrillRegistry {
         var registry = DrillRegistry()
         for drill in all { try registry.register(drill) }

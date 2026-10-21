@@ -31,7 +31,7 @@ import Testing
     private func stableResponse(link: PrimerLink?, flow: UUID? = nil) throws -> SessionRecord {
         var s = SessionRecord(
             userId: Fixtures.userId, kind: .training,
-            drill: DrillReference(drillId: DrillCatalog.stableResponse.id, drillVersion: DrillCatalog.stableResponse.version,
+            drill: DrillReference(drillId: LegacyDrills.stableResponse.id, drillVersion: LegacyDrills.stableResponse.version,
                                   difficultyLevel: 1, stimulusSeed: 1),
             createdAt: Fixtures.t0.addingTimeInterval(70), appVersion: "0.1.0", device: Fixtures.device,
             timingClock: .machAbsoluteTime, trials: (0..<20).map { Fixtures.trial($0, block: 1, rt: 250) })
@@ -47,8 +47,8 @@ import Testing
     @Test func createsOwnPrimerSession() throws {
         let s = try primer()
         #expect(s.kind == .primer)
-        #expect(s.drill?.drillId == DrillCatalog.centralFixationStability.id)
-        #expect(s.drill?.drillVersion == DrillCatalog.centralFixationStability.version)
+        #expect(s.drill?.drillId == LegacyDrills.centralFixationStability.id)
+        #expect(s.drill?.drillVersion == LegacyDrills.centralFixationStability.version)
         #expect(s.flowId == flowId)
         #expect(s.readiness != nil)
         #expect(s.lifecycle.events.map(\.phase) == [.created, .readiness, .running])
@@ -60,7 +60,7 @@ import Testing
         #expect(FixationConfiguration.standard.durationSeconds == 45)
         #expect(FixationConfiguration.standard.targetDiameterPoints == FixationConfiguration.defaultTargetDiameterPoints)
         #expect(!FixationConfiguration.standard.isDebugOverride)
-        #expect(DrillCatalog.centralFixationStability.nominalDurationSeconds == 45)
+        #expect(LegacyDrills.centralFixationStability.nominalDurationSeconds == 45)
     }
 
     // 3
@@ -134,7 +134,7 @@ import Testing
         let sr = try stableResponse(link: PrimerLink(primerSession: p), flow: flowId)
         #expect(sr.flowId == p.flowId)
         #expect(sr.primer?.primerSessionId == p.id)
-        #expect(sr.primer?.primerDrillId == DrillCatalog.centralFixationStability.id)
+        #expect(sr.primer?.primerDrillId == LegacyDrills.centralFixationStability.id)
         #expect(sr.primer?.plannedDurationSeconds == 45)
         #expect(sr.primer?.completedDurationSeconds == 45)
         #expect(sr.primer?.selfReport?.easeOfHoldingGaze == 4)
@@ -157,7 +157,7 @@ import Testing
         #expect(sr.primer?.condition == PrimerCondition.none)
         #expect(sr.primer?.primerSessionId == nil)
         #expect(PrimerLink.noPrimer.allowsAutomaticContinuation)
-        let entry = try #require(DrillHistory.build(sessions: [sr], drillId: DrillCatalog.stableResponse.id, userId: nil).entries.first)
+        let entry = try #require(DrillHistory.build(sessions: [sr], drillId: LegacyDrills.stableResponse.id, userId: nil).entries.first)
         #expect(entry.primerCondition == PrimerCondition.none && entry.isComparable)
     }
 
@@ -168,7 +168,7 @@ import Testing
         #expect(!json.contains("\"primer\"") && !json.contains("flowId") && !json.contains("\"fixation\""))
         let decoded = try FocusJSON.decoder().decode(SessionRecord.self, from: Data(json.utf8))
         #expect(decoded.primer == nil && decoded.flowId == nil && decoded.fixation == nil)
-        let entry = try #require(DrillHistory.build(sessions: [decoded], drillId: DrillCatalog.stableResponse.id, userId: nil).entries.first)
+        let entry = try #require(DrillHistory.build(sessions: [decoded], drillId: LegacyDrills.stableResponse.id, userId: nil).entries.first)
         #expect(entry.primerCondition == nil && entry.isComparable)
     }
 
@@ -176,7 +176,7 @@ import Testing
     @Test func historyShowsPrimerMetadataWithoutMixingInPrimerSessions() throws {
         let p = try finished(primer())
         let withPrimer = try stableResponse(link: PrimerLink(primerSession: p), flow: flowId)
-        let history = DrillHistory.build(sessions: [p, withPrimer], drillId: DrillCatalog.stableResponse.id, userId: nil)
+        let history = DrillHistory.build(sessions: [p, withPrimer], drillId: LegacyDrills.stableResponse.id, userId: nil)
         #expect(history.entries.map(\.id) == [withPrimer.id]) // primer session is not a Stable Response entry
         #expect(history.entries.first?.primerCondition == .centralFixation)
         #expect(history.entries.first?.primer?.completed == true)
@@ -185,7 +185,7 @@ import Testing
     @Test func debugPrimerIsNotComparable() throws {
         let p = try finished(primer(.debugOverride(durationSeconds: 5)))
         let sr = try stableResponse(link: PrimerLink(primerSession: p), flow: flowId)
-        let entry = try #require(DrillHistory.build(sessions: [sr], drillId: DrillCatalog.stableResponse.id, userId: nil).entries.first)
+        let entry = try #require(DrillHistory.build(sessions: [sr], drillId: LegacyDrills.stableResponse.id, userId: nil).entries.first)
         #expect(entry.exclusionReasons.contains(.debugPrimer))
     }
 
@@ -205,7 +205,7 @@ import Testing
         let s = try finished(primer(), report: try PrimerSelfReport(easeOfHoldingGaze: 3, discomfortReported: false))
         #expect(s.trials.isEmpty)
         #expect(s.analysis == nil)
-        #expect(DrillCatalog.centralFixationStability.scoring == nil)
+        #expect(LegacyDrills.centralFixationStability.scoring == nil)
         let data = try FocusJSON.encoder().encode(s.fixation)
         let keys = Set(try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any]).keys)
         // Only durations, outcome and the self-report — nothing that looks like a gaze measurement.
@@ -213,7 +213,7 @@ import Testing
     }
 
     @Test func centralFixationDefinitionMakesNoRegulationClaim() {
-        let d = DrillCatalog.centralFixationStability
+        let d = LegacyDrills.centralFixationStability
         #expect(d.version == 2)
         #expect(d.category == .visualAttentionControl)
         #expect(!d.secondarySkills.contains(.arousalControl))

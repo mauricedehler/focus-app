@@ -40,7 +40,7 @@ func simulate(
 }
 
 @Suite struct TrialSchedulerTests {
-    let config = DrillCatalog.continuousShapes.difficulty(level: 1)!
+    let config = LegacyDrills.continuousShapes.difficulty(level: 1)!
 
     @Test func sameSeedReproducesExactSequence() {
         #expect(TrialScheduler.schedule(config, seed: 42) == TrialScheduler.schedule(config, seed: 42))
@@ -70,23 +70,23 @@ func simulate(
     }
 
     @Test func simpleReactionHasOnlyTargets() {
-        let plan = TrialScheduler.schedule(DrillCatalog.stableResponse.difficulty(level: 1)!, seed: 9)
+        let plan = TrialScheduler.schedule(LegacyDrills.stableResponse.difficulty(level: 1)!, seed: 9)
         #expect(plan.allSatisfy { $0.targetClass == .target && $0.stimulus == .dot })
     }
 }
 
 @Suite struct TrialStateMachineTests {
-    let config = DrillCatalog.continuousShapes.difficulty(level: 1)!
-    func machine(_ drill: DrillDefinition = DrillCatalog.continuousShapes, seed: UInt64 = 11) throws -> TrialStateMachine {
+    let config = LegacyDrills.continuousShapes.difficulty(level: 1)!
+    func machine(_ drill: DrillDefinition = LegacyDrills.continuousShapes, seed: UInt64 = 11) throws -> TrialStateMachine {
         try TrialStateMachine(drill: drill, difficultyLevel: 1, sessionId: Fixtures.sessionId, userId: Fixtures.userId, seed: seed)
     }
 
     @Test func rejectsNonTrialDrillsAndUnknownLevels() {
         #expect(throws: TrialStateMachineError.notTrialBased("central-fixation-stability")) {
-            try TrialStateMachine(drill: DrillCatalog.centralFixationStability, difficultyLevel: 1, sessionId: UUID(), userId: UUID(), seed: 1)
+            try TrialStateMachine(drill: LegacyDrills.centralFixationStability, difficultyLevel: 1, sessionId: UUID(), userId: UUID(), seed: 1)
         }
         #expect(throws: TrialStateMachineError.unknownDifficultyLevel(9)) {
-            try TrialStateMachine(drill: DrillCatalog.stableResponse, difficultyLevel: 9, sessionId: UUID(), userId: UUID(), seed: 1)
+            try TrialStateMachine(drill: LegacyDrills.stableResponse, difficultyLevel: 9, sessionId: UUID(), userId: UUID(), seed: 1)
         }
     }
 
@@ -128,7 +128,7 @@ func simulate(
     }
 
     @Test func simpleReactionResponseEndsTrialAndNextStartsThere() throws {
-        var m = try machine(DrillCatalog.stableResponse)
+        var m = try machine(LegacyDrills.stableResponse)
         let t = m.startNextTrial(at: 0)!
         m.stimulusPresented(.simulated(displayAtMs: t.plannedOnsetMs))
         #expect(m.nextEvent == .closeTrial(atMs: t.plannedOnsetMs + 1_500)) // no response yet → window end
@@ -140,7 +140,7 @@ func simulate(
     }
 
     @Test func fullRunKeepsPlannedAndActualOnset() throws {
-        var m = try machine(DrillCatalog.stableResponse)
+        var m = try machine(LegacyDrills.stableResponse)
         simulate(&m, displayLagMs: 12) { _ in 300 }
         #expect(m.completed.count == 25)
         #expect(m.completed.allSatisfy { $0.estimatedOnsetErrorMs == 12 && $0.reactionTimeMs == 300 && $0.outcome == .hit })

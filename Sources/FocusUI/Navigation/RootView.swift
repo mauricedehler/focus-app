@@ -16,15 +16,8 @@ public struct RootView: View {
                 .navigationDestination(for: AppRoute.self) { route in
                     switch route {
                     case .history: SessionHistoryView()
-                    case .drillHistory(let id): DrillHistoryView(drillId: id)
                     case .sessionDetail(let id): SessionDetailView(sessionId: id)
                     case .about: AboutView()
-                    case .trialDrill(let id):
-                        #if canImport(UIKit)
-                        TrialDrillView(drillId: id)
-                        #else
-                        Text("Nur auf iOS verfügbar.")
-                        #endif
                     #if DEBUG && canImport(UIKit)
                     case .timingDiagnostics: TimingDiagnosticsView()
                     #endif

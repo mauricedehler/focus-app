@@ -22,3 +22,12 @@ public struct SessionLoadResult: Sendable {
         self.unreadable = unreadable
     }
 }
+
+/// Which stored sessions the app shows and analyzes: only sessions of drills that are currently active
+/// (registered). Sessions of retired drills (e.g. before the full neuro reset) stay on disk unchanged —
+/// no migration, no deletion, no re-analysis — and are simply not listed.
+public enum SessionVisibility {
+    public static func visible(_ sessions: [SessionRecord], activeDrills registry: DrillRegistry) -> [SessionRecord] {
+        sessions.filter { session in session.drill.map { registry.drill(id: $0.drillId) != nil } ?? false }
+    }
+}

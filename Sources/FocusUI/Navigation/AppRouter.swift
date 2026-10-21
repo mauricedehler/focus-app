@@ -5,12 +5,8 @@ import Observation
 /// are added here in later phases.
 public enum AppRoute: Hashable, Sendable {
     case history
-    /// Descriptive history of one drill (by DrillDefinition id).
-    case drillHistory(String)
     case sessionDetail(UUID)
     case about
-    /// Run a trial-based drill (by DrillDefinition id).
-    case trialDrill(String)
     #if DEBUG && canImport(UIKit)
     /// Developer-only timing check. Not compiled into release builds.
     case timingDiagnostics

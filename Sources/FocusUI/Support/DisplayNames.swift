@@ -64,33 +64,3 @@ extension NeuroRole {
         }
     }
 }
-
-/// User-facing primer texts. Functional wording only; no effect claims.
-enum PrimerTexts {
-    /// e.g. "Primer: Central Fixation · 45 s", "Kein Primer", "Primer: nicht erfasst" (older sessions).
-    static func summary(_ link: PrimerLink?) -> String {
-        guard let link else { return String(localized: "Primer: nicht erfasst") }
-        switch link.condition {
-        case .none:
-            return String(localized: "Kein Primer")
-        case .centralFixation:
-            let seconds = link.completedDurationSeconds.map { " · \(Int($0.rounded())) s" } ?? ""
-            let state = link.stoppedForSymptoms ? String(localized: " · wegen Beschwerden beendet")
-                : link.completed ? "" : String(localized: " · vorzeitig beendet")
-            return String(localized: "Primer: Central Fixation") + seconds + state
-        }
-    }
-}
-
-extension PrimerSymptom {
-    var displayName: String {
-        switch self {
-        case .eyeStrain: String(localized: "Augenbelastung")
-        case .dizziness: String(localized: "Schwindel")
-        case .headache: String(localized: "Kopfschmerz")
-        case .nausea: String(localized: "Übelkeit")
-        case .doubleVision: String(localized: "Doppelbilder")
-        case .other: String(localized: "Sonstiges")
-        }
-    }
-}

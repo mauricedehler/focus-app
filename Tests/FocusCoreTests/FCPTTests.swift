@@ -4,7 +4,7 @@ import Testing
 
 /// F-CPT v1 on the shared runtime, metrics, persistence and history.
 @Suite struct FCPTTests {
-    let drill = DrillCatalog.fCPT
+    let drill = LegacyDrills.fCPT
     var config: DifficultyConfiguration { drill.difficulty(level: 1)! }
     let seed: UInt64 = 4242
 
@@ -104,7 +104,7 @@ import Testing
 
     @Test func definitionIsAnAssessmentWithProvisionalV1Parameters() {
         #expect(drill.validationIssues().isEmpty)
-        #expect(DrillCatalog.assessmentDrillIds == [drill.id])
+        #expect(LegacyDrills.assessmentDrillIds == [drill.id])
         #expect(drill.version == 1 && drill.paradigm == .goNoGo && drill.evidence.neuroRoles == [.none])
         // Shortened V1 product defaults: 10 practice, 120 clean, 80 distractor; 34 go / 6 no-go per block of 40.
         #expect(practice == 10 && trials(.clean) == 120 && trials(.distractor) == 80)
@@ -144,7 +144,7 @@ import Testing
     }
 
     @Test func otherDrillsAreNotAnnotated() {
-        let plan = TrialScheduler.schedule(DrillCatalog.continuousShapes.difficulty(level: 1)!, seed: seed)
+        let plan = TrialScheduler.schedule(LegacyDrills.continuousShapes.difficulty(level: 1)!, seed: seed)
         #expect(plan.allSatisfy { $0.condition == nil && $0.symbol == nil && $0.distractor == nil })
     }
 

@@ -38,7 +38,7 @@ import Testing
         let p = try profile(try standard())
         #expect(p.subdimensions.map(\.subdimension) == SustainedAttentionSubdimension.allCases)
         #expect(p.modelVersion == SustainedAttentionAnalysis.modelVersion)
-        #expect(p.sourceProtocolId == DrillCatalog.fCPT.id && p.sourceAssessmentVersion == DrillCatalog.fCPT.version)
+        #expect(p.sourceProtocolId == LegacyDrills.fCPT.id && p.sourceAssessmentVersion == LegacyDrills.fCPT.version)
         for s in p.subdimensions { #expect(!s.primaryMetrics.isEmpty && !s.limitations.isEmpty) }
     }
 
@@ -211,7 +211,7 @@ import Testing
         try s.lifecycle.interrupt(at: Fixtures.t0.addingTimeInterval(60), sessionTimeMs: 60_000, reason: .appBackgrounded)
         try s.lifecycle.run(at: Fixtures.t0.addingTimeInterval(70), sessionTimeMs: 60_000)
         try s.lifecycle.complete(at: Fixtures.t0.addingTimeInterval(420), sessionTimeMs: 420_000)
-        s.analysis = SessionAnalysis.analyze(s, configuration: DrillCatalog.fCPT.scoring!, at: Fixtures.t0)
+        s.analysis = SessionAnalysis.analyze(s, configuration: LegacyDrills.fCPT.scoring!, at: Fixtures.t0)
         let stability = try sub(s, .attentionStability)
         #expect(stability.dataSufficiency == .limited && stability.sufficiencyReasons.contains(.interrupted))
     }
@@ -257,12 +257,12 @@ import Testing
     // 22
     @Test func nonAssessmentSessionsHaveNoProfile() throws {
         var s = SessionRecord(id: UUID(), userId: Fixtures.userId, kind: .training,
-                              drill: DrillReference(drillId: DrillCatalog.stableResponse.id, drillVersion: 1, difficultyLevel: 1, stimulusSeed: 1),
+                              drill: DrillReference(drillId: LegacyDrills.stableResponse.id, drillVersion: 1, difficultyLevel: 1, stimulusSeed: 1),
                               createdAt: Fixtures.t0, appVersion: "0.1.0", device: Fixtures.device, timingClock: .machAbsoluteTime,
                               trials: (0..<30).map { Fixtures.trial($0, rt: 300 + Double($0)) })
         try s.lifecycle.run(at: Fixtures.t0, sessionTimeMs: 0)
         try s.lifecycle.complete(at: Fixtures.t0.addingTimeInterval(60), sessionTimeMs: 60_000)
-        s.analysis = SessionAnalysis.analyze(s, configuration: DrillCatalog.stableResponse.scoring!, at: Fixtures.t0)
+        s.analysis = SessionAnalysis.analyze(s, configuration: LegacyDrills.stableResponse.scoring!, at: Fixtures.t0)
         let decoded = try FocusJSON.decoder().decode(SessionRecord.self, from: try FocusJSON.encoder().encode(s))
         #expect(decoded.analysis?.sustainedAttention == nil && decoded.sustainedAttentionAnalysis == nil)
         #expect(!String(decoding: try FocusJSON.encoder().encode(s), as: UTF8.self).contains("sustainedAttention"))
@@ -281,34 +281,23 @@ import Testing
 
     // 25
     @Test func configurationFingerprintIsUnchanged() {
-        let config = DrillCatalog.fCPT.difficulty(level: 1)!
-        let ref = DrillReference(drillId: DrillCatalog.fCPT.id, drillVersion: 1, difficultyLevel: 1, stimulusSeed: 1, difficulty: config)
+        let config = LegacyDrills.fCPT.difficulty(level: 1)!
+        let ref = DrillReference(drillId: LegacyDrills.fCPT.id, drillVersion: 1, difficultyLevel: 1, stimulusSeed: 1, difficulty: config)
         #expect(ref.configurationFingerprint == Self.fCPTV1Fingerprint)
     }
 
     /// Fingerprint of F-CPT v1 (10/120/80) as stored by the validated device session; must not change.
     static let fCPTV1Fingerprint = "f-cpt|v1|L1|edb429421e8275cc"
 
-    // 18, 19
-    @Test func profileTextsAreNeitherDiagnosticNorNormativeNorEvaluative() throws {
-        let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("Sources/FocusUI/Assessment/SustainedAttentionViews.swift")
-        let text = try String(contentsOf: file, encoding: .utf8)
-        let literals = text.split(separator: "\"", omittingEmptySubsequences: false).enumerated()
-            .filter { $0.offset % 2 == 1 }.map { String($0.element) }
-        #expect(literals.count > 50)
-        // Whole words (case-insensitive), so "Prozentpunkte" or "gut" inside other words are not flagged.
-        let forbidden = ["stark", "stärker", "schwach", "schwächer", "gut", "besser", "schlecht", "schlechter", "Defizit",
-                         "gestört", "Störung", "auffällig", "normal", "unnormal", "klinisch", "ADHS", "ADHD", "Diagnose",
-                         "Durchschnitt", "durchschnittlich", "Bevölkerung", "Perzentil", "Prozentrang", "Norm", "Normen",
-                         "Score", "Punkte", "Note", "Ampel", "Fatigue", "Ermüdungsdiagnose", "Gesamtwert", "anderen Nutzern"]
-        for literal in literals {
-            let words = Set(literal.lowercased().split { !$0.isLetter }.map(String.init))
-            for word in forbidden where words.contains(word.lowercased()) || (word.contains(" ") && literal.contains(word)) {
-                let negated = literal.lowercased().range(of: word.lowercased()).map { literal.lowercased()[..<$0.lowerBound].suffix(30).contains("kein") } ?? false
-                if !negated { Issue.record("\"\(literal)\" contains \(word)") }
-            }
+    // 18, 19 — since the full neuro reset the subdimension profile has no UI any more.
+    @Test func profileIsNoLongerShownInTheApp() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        #expect(!FileManager.default.fileExists(atPath: root.appendingPathComponent("Sources/FocusUI/Assessment/SustainedAttentionViews.swift").path))
+        let ui = FileManager.default.enumerator(at: root.appendingPathComponent("Sources/FocusUI"), includingPropertiesForKeys: nil)!
+            .compactMap { $0 as? URL }.filter { $0.pathExtension == "swift" }
+        for file in ui {
+            let text = try String(contentsOf: file, encoding: .utf8)
+            #expect(!text.contains("sustainedAttentionAnalysis") && !text.contains("SustainedAttentionComparison"), "\(file.lastPathComponent)")
         }
-        for scale in ["/ 100", "/100", "von 100", "0–100"] { #expect(!text.contains(scale)) }
     }
 }

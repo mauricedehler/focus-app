@@ -4,7 +4,7 @@ import Testing
 
 /// Phase 4: Stable Response on the production state machine (deterministic, clock-free).
 @Suite struct StableResponseFlowTests {
-    let drill = DrillCatalog.stableResponse
+    let drill = LegacyDrills.stableResponse
 
     func machine(seed: UInt64 = 7, hold: Bool = true) throws -> TrialStateMachine {
         var m = try TrialStateMachine(drill: drill, difficultyLevel: 1, sessionId: Fixtures.sessionId, userId: Fixtures.userId, seed: seed)
@@ -250,13 +250,13 @@ import Testing
         let repo = FileSessionRepository(directory: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
         var s = try session(scoredRTs: rts)
         s.drill = DrillReference(drillId: "stable-response", drillVersion: 2, difficultyLevel: 1, stimulusSeed: 9,
-                                 difficulty: DrillCatalog.stableResponse.difficulty(level: 1))
+                                 difficulty: LegacyDrills.stableResponse.difficulty(level: 1))
         s.analysis = SessionAnalysis.analyze(s, configuration: DrillCatalog.provisionalScoring, at: Fixtures.t0)
         try repo.save(s)
         let loaded = try #require(try repo.session(id: s.id))
         #expect(loaded == s)
         #expect(loaded.analysis?.metrics.lapses?.thresholdMs == 500)
-        #expect(loaded.drill?.difficulty == DrillCatalog.stableResponse.difficulty(level: 1))
+        #expect(loaded.drill?.difficulty == LegacyDrills.stableResponse.difficulty(level: 1))
         #expect(loaded.trials.filter(\.isPractice).count == 5)
         // Raw data is authoritative: recomputation gives the same result.
         #expect(SessionAnalysis.analyze(loaded, configuration: DrillCatalog.provisionalScoring, at: Fixtures.t0) == loaded.analysis)

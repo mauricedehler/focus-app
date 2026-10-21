@@ -68,21 +68,21 @@ import Testing
 
 @Suite struct DrillCatalogTests {
     @Test func allCatalogDrillsAreValidAndRegister() throws {
-        for drill in DrillCatalog.all {
+        for drill in LegacyDrills.all {
             #expect(drill.validationIssues().isEmpty, "\(drill.id): \(drill.validationIssues())")
         }
-        let registry = try DrillCatalog.registry()
+        let registry = try LegacyDrills.registry()
         #expect(registry.drills.count == 4) // incl. the F-CPT assessment
     }
 
     @Test func approvedRolesAndScoring() {
-        #expect(DrillCatalog.centralFixationStability.evidence.neuroRoles == [.neuroPrimer, .neuroSupport])
-        #expect(DrillCatalog.centralFixationStability.paradigm == .fixation)
-        #expect(DrillCatalog.centralFixationStability.safety.loadedModalities == [.visual])
-        #expect(DrillCatalog.stableResponse.evidence.neuroRoles == [.cognitiveCore])
-        #expect(DrillCatalog.continuousShapes.evidence.neuroRoles == [.cognitiveCore])
-        #expect(DrillCatalog.continuousShapes.category == .attentionEndurance)
-        for drill in [DrillCatalog.stableResponse, DrillCatalog.continuousShapes] {
+        #expect(LegacyDrills.centralFixationStability.evidence.neuroRoles == [.neuroPrimer, .neuroSupport])
+        #expect(LegacyDrills.centralFixationStability.paradigm == .fixation)
+        #expect(LegacyDrills.centralFixationStability.safety.loadedModalities == [.visual])
+        #expect(LegacyDrills.stableResponse.evidence.neuroRoles == [.cognitiveCore])
+        #expect(LegacyDrills.continuousShapes.evidence.neuroRoles == [.cognitiveCore])
+        #expect(LegacyDrills.continuousShapes.category == .attentionEndurance)
+        for drill in [LegacyDrills.stableResponse, LegacyDrills.continuousShapes] {
             #expect(drill.scoring?.lapseThreshold == .provisionalPrototype)
             #expect(drill.scoring?.signalDetectionCorrection == .logLinear)
         }
@@ -90,7 +90,7 @@ import Testing
 
     @Test func noBrainRegionClaimsInDescriptions() {
         let banned = ["cortex", "frontal", "dopamine", "midbrain", "pons", "adhd", "activates"]
-        for drill in DrillCatalog.all {
+        for drill in LegacyDrills.all {
             let text = (drill.evidence.functionalTarget + " " + drill.evidence.rationale).lowercased()
             let words = Set(text.split { !$0.isLetter }.map(String.init))
             for word in banned { #expect(!words.contains(word), "\(drill.id) contains '\(word)'") }

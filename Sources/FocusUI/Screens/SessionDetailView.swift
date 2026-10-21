@@ -1,7 +1,7 @@
 import SwiftUI
 import FocusCore
 
-/// Metadata view of one stored session, with a link to its results.
+/// Metadata view of one stored session (no drill-specific results).
 struct SessionDetailView: View {
     @Environment(AppModel.self) private var model
     let sessionId: UUID
@@ -9,13 +9,6 @@ struct SessionDetailView: View {
     var body: some View {
         if let session = model.session(id: sessionId) {
             List {
-                if session.analysis != nil {
-                    Section {
-                        NavigationLink("Ergebnis anzeigen") {
-                            DrillResultView(session: session, drill: session.drill.flatMap { model.drillRegistry.drill(id: $0.drillId) })
-                        }
-                    }
-                }
                 Section("Übersicht") {
                     LabeledContent("Art", value: session.kind.displayName)
                     LabeledContent("Status", value: session.phase.displayName)

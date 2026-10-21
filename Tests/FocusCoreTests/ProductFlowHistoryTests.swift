@@ -18,7 +18,7 @@ import Testing
         let main = (5..<25).map { Fixtures.trial($0, block: 1, rt: rt + Double($0), frameMs: frameMs) }
         var s = SessionRecord(
             userId: Fixtures.userId, kind: .training,
-            drill: DrillReference(drillId: DrillCatalog.stableResponse.id, drillVersion: DrillCatalog.stableResponse.version,
+            drill: DrillReference(drillId: LegacyDrills.stableResponse.id, drillVersion: LegacyDrills.stableResponse.version,
                                   difficultyLevel: 1, stimulusSeed: 1),
             createdAt: date, appVersion: "0.1.0", device: device, timingClock: .machAbsoluteTime,
             readiness: response, trials: practice + main
@@ -52,7 +52,7 @@ import Testing
         #expect(readiness.modelVersion == ReadinessModel.v1.version)
         for (item, value) in Self.answers { #expect(readiness.value(for: item) == value) }
         #expect(loaded.lifecycle.events.map(\.phase) == [.created, .readiness, .running, .completed])
-        #expect(loaded.drill?.drillId == DrillCatalog.stableResponse.id)
+        #expect(loaded.drill?.drillId == LegacyDrills.stableResponse.id)
     }
 
     @Test func practiceTrialsStayExcluded() throws {
@@ -68,7 +68,7 @@ import Testing
         let repo = try tempRepository()
         for day in 0..<3 { try repo.save(try session(at: Fixtures.t0.addingTimeInterval(Double(day) * 86_400))) }
         let loaded = try repo.allSessions().sessions
-        let history = DrillHistory.build(sessions: loaded, drillId: DrillCatalog.stableResponse.id, userId: Fixtures.userId)
+        let history = DrillHistory.build(sessions: loaded, drillId: LegacyDrills.stableResponse.id, userId: Fixtures.userId)
         #expect(history.entries.count == 3)
         #expect(history.entries.map(\.date) == history.entries.map(\.date).sorted(by: >))
         #expect(history.comparableSeries.count == 3)
@@ -81,7 +81,7 @@ import Testing
         #expect(!json.contains("\"readiness\""))
         let decoded = try FocusJSON.decoder().decode(SessionRecord.self, from: Data(json.utf8))
         #expect(decoded.readiness == nil)
-        let entry = try #require(DrillHistory.build(sessions: [decoded], drillId: DrillCatalog.stableResponse.id, userId: nil).entries.first)
+        let entry = try #require(DrillHistory.build(sessions: [decoded], drillId: LegacyDrills.stableResponse.id, userId: nil).entries.first)
         #expect(!entry.hasReadiness && entry.isComparable)
     }
 
@@ -90,7 +90,7 @@ import Testing
         let json = String(decoding: try FocusJSON.encoder().encode(s), as: UTF8.self)
         #expect(!json.contains("observedRefreshRateHz"))
         let decoded = try FocusJSON.decoder().decode(SessionRecord.self, from: Data(json.utf8))
-        let entry = try #require(DrillHistory.build(sessions: [decoded], drillId: DrillCatalog.stableResponse.id, userId: nil).entries.first)
+        let entry = try #require(DrillHistory.build(sessions: [decoded], drillId: LegacyDrills.stableResponse.id, userId: nil).entries.first)
         #expect(entry.refreshRateHz == 120 && !entry.refreshRateIsObserved && entry.refreshClass == .hz120)
     }
 
@@ -98,7 +98,7 @@ import Testing
         let newest = try session(at: Fixtures.t0.addingTimeInterval(3_000), observed: 120)
         let lowPower = try session(at: Fixtures.t0.addingTimeInterval(2_000), display: 120, observed: 60)
         let otherDevice = try session(at: Fixtures.t0.addingTimeInterval(1_000), model: "iPhone16,1", display: 60, observed: 60)
-        let history = DrillHistory.build(sessions: [otherDevice, lowPower, newest], drillId: DrillCatalog.stableResponse.id, userId: nil)
+        let history = DrillHistory.build(sessions: [otherDevice, lowPower, newest], drillId: LegacyDrills.stableResponse.id, userId: nil)
         #expect(history.referenceRefreshClass == .hz120 && history.referenceDeviceModel == "iPhone17,1")
         let byId = Dictionary(uniqueKeysWithValues: history.entries.map { ($0.id, $0) })
         #expect(byId[newest.id]?.differsFromReferenceRefreshClass == false)
@@ -114,7 +114,7 @@ import Testing
         let interrupted = try session(at: Fixtures.t0.addingTimeInterval(1_000), interrupted: true)
         let aborted = try session(at: Fixtures.t0.addingTimeInterval(2_000), completed: false)
         let synthetic = try session(at: Fixtures.t0.addingTimeInterval(3_000), input: .synthetic)
-        let history = DrillHistory.build(sessions: [normal, interrupted, aborted, synthetic], drillId: DrillCatalog.stableResponse.id, userId: nil)
+        let history = DrillHistory.build(sessions: [normal, interrupted, aborted, synthetic], drillId: LegacyDrills.stableResponse.id, userId: nil)
         let byId = Dictionary(uniqueKeysWithValues: history.entries.map { ($0.id, $0) })
         #expect(byId[interrupted.id]?.exclusionReasons.contains(.interrupted) == true)
         #expect(byId[aborted.id]?.exclusionReasons.contains(.notCompleted) == true)
@@ -130,7 +130,7 @@ import Testing
         let current = try session(at: Fixtures.t0.addingTimeInterval(1_000), display: 120, observed: 120)
         let legacy60 = try session(at: Fixtures.t0, display: 120, observed: nil, frameMs: 1000.0 / 60)
         let legacy120 = try session(at: Fixtures.t0.addingTimeInterval(500), display: 120, observed: nil, frameMs: 1000.0 / 120)
-        let history = DrillHistory.build(sessions: [legacy60, legacy120, current], drillId: DrillCatalog.stableResponse.id, userId: nil)
+        let history = DrillHistory.build(sessions: [legacy60, legacy120, current], drillId: LegacyDrills.stableResponse.id, userId: nil)
         let byId = Dictionary(uniqueKeysWithValues: history.entries.map { ($0.id, $0) })
         #expect(byId[legacy60.id]?.refreshRateHz == 60 && byId[legacy60.id]?.refreshRateIsObserved == true)
         #expect(byId[legacy60.id]?.differsFromReferenceRefreshClass == true)
@@ -140,17 +140,17 @@ import Testing
 
     @Test func trendNeedsEnoughComparableSessions() throws {
         let four = try (0..<4).map { try session(at: Fixtures.t0.addingTimeInterval(Double($0) * 3_600)) }
-        #expect(!DrillHistory.build(sessions: four, drillId: DrillCatalog.stableResponse.id, userId: nil).hasEnoughForTrend)
+        #expect(!DrillHistory.build(sessions: four, drillId: LegacyDrills.stableResponse.id, userId: nil).hasEnoughForTrend)
         let five = four + [try session(at: Fixtures.t0.addingTimeInterval(5 * 3_600))]
-        #expect(DrillHistory.build(sessions: five, drillId: DrillCatalog.stableResponse.id, userId: nil).hasEnoughForTrend)
+        #expect(DrillHistory.build(sessions: five, drillId: LegacyDrills.stableResponse.id, userId: nil).hasEnoughForTrend)
     }
 
     @Test func otherDrillsAndUsersAreNotMixedIn() throws {
         var other = try session(at: Fixtures.t0)
         other.drill?.drillId = "continuous-shapes"
         let mine = try session(at: Fixtures.t0)
-        let history = DrillHistory.build(sessions: [other, mine], drillId: DrillCatalog.stableResponse.id, userId: Fixtures.userId)
+        let history = DrillHistory.build(sessions: [other, mine], drillId: LegacyDrills.stableResponse.id, userId: Fixtures.userId)
         #expect(history.entries.map(\.id) == [mine.id])
-        #expect(DrillHistory.build(sessions: [mine], drillId: DrillCatalog.stableResponse.id, userId: UUID()).entries.isEmpty)
+        #expect(DrillHistory.build(sessions: [mine], drillId: LegacyDrills.stableResponse.id, userId: UUID()).entries.isEmpty)
     }
 }

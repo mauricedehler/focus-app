@@ -4,7 +4,7 @@ import Testing
 
 /// Short V1 product defaults (not a validated optimum); longer variants stay available as level 2.
 @Suite struct DrillDefaultsTests {
-    private let sr = DrillCatalog.stableResponse
+    private let sr = LegacyDrills.stableResponse
 
     @Test func stableResponseV3IsShort() {
         #expect(sr.version == 3)
@@ -21,14 +21,14 @@ import Testing
         let srEstimate = sr.difficulty(level: 1)!.estimatedMainDurationSeconds()
         #expect(abs(srEstimate - 55) < 1)                           // 20 × (2 500 + 250) ms
         #expect(abs(Double(sr.nominalDurationSeconds) - srEstimate) / srEstimate < 0.1)
-        let cs = DrillCatalog.continuousShapes
+        let cs = LegacyDrills.continuousShapes
         let csEstimate = cs.difficulty(level: 1)!.estimatedMainDurationSeconds()
         #expect(abs(csEstimate - 46) < 1)                           // 40 × (250 + 900) ms
         #expect(abs(Double(cs.nominalDurationSeconds) - csEstimate) / csEstimate < 0.1)
     }
 
     @Test func continuousShapesUnchanged() {
-        let cs = DrillCatalog.continuousShapes
+        let cs = LegacyDrills.continuousShapes
         #expect(cs.version == 3)
         let d = cs.difficulty(level: 1)!
         #expect(d.structure.practiceTrials == 5 && d.structure.scoredTrials == 40)

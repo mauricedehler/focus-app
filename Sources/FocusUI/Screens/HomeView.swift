@@ -2,9 +2,10 @@ import SwiftUI
 import FocusCore
 
 /// Calm start screen. Deliberately no streaks, badges or activity counters.
+/// Since the full neuro reset no training drill or assessment is offered; the sections stay empty until the
+/// neuro-athletic content is designed.
 struct HomeView: View {
     @Environment(AppModel.self) private var model
-    @Environment(AppRouter.self) private var router
     @State private var selectedRecovery: SessionRecord?
     @State private var pendingDiscard: SessionRecord?
     @State private var recoveryError: String?
@@ -16,9 +17,9 @@ struct HomeView: View {
             }
             Section {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Sustained Attention Lab")
+                    Text("Focus & Attention Training")
                         .font(.title2.weight(.semibold))
-                    Text("v0.1 · Grundlage")
+                    Text("Neuroathletisch · im Aufbau")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
@@ -26,44 +27,20 @@ struct HomeView: View {
             }
 
             Section {
-                ForEach(model.drills.filter { !DrillCatalog.assessmentDrillIds.contains($0.id) }) { drill in
-                    if Self.startableDrills.contains(drill.id) {
-                        NavigationLink(value: AppRoute.trialDrill(drill.id)) { drillLabel(drill) }
-                    } else {
-                        drillLabel(drill)
-                    }
-                }
+                Text("Hier entstehen deine zukünftigen neuroathletischen Trainingsbereiche.")
+                    .foregroundStyle(.secondary)
             } header: {
-                Text("Drills")
-            } footer: {
-                Text("Stable Response und Continuous Shapes sind startbar. Central Fixation läuft als Primer vor Stable Response.")
+                Text("Neuroathletisches Training")
             }
 
             Section {
-                NavigationLink(value: AppRoute.trialDrill(DrillCatalog.fCPT.id)) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("F-CPT")
-                        Text("Aufmerksamkeits-Check · etwa 5 Minuten")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                    }
-                }
+                Text("Noch keine Assessments verfügbar.")
+                    .foregroundStyle(.secondary)
             } header: {
-                Text("Assessment")
-            } footer: {
-                Text("Beschreibt deine Leistung bei einer längeren Aufmerksamkeitsaufgabe. Keine Diagnose, keine Normwerte.")
+                Text("Neuroathletische Assessments")
             }
 
             Section("Daten") {
-                NavigationLink(value: AppRoute.drillHistory(DrillCatalog.stableResponse.id)) {
-                    Label("Stable Response – Verlauf", systemImage: "chart.line.uptrend.xyaxis")
-                }
-                NavigationLink(value: AppRoute.drillHistory(DrillCatalog.continuousShapes.id)) {
-                    Label("Continuous Shapes – Verlauf", systemImage: "chart.line.uptrend.xyaxis")
-                }
-                NavigationLink(value: AppRoute.drillHistory(DrillCatalog.fCPT.id)) {
-                    Label("F-CPT – Verlauf", systemImage: "chart.line.uptrend.xyaxis")
-                }
                 NavigationLink(value: AppRoute.history) {
                     Label("Alle Sessions", systemImage: "list.bullet")
                 }
@@ -76,11 +53,6 @@ struct HomeView: View {
             Section {
                 NavigationLink(value: AppRoute.timingDiagnostics) {
                     Label("Timing-Diagnose", systemImage: "stopwatch")
-                }
-                NavigationLink {
-                    FunctionalProfileModelView()
-                } label: {
-                    Label("Profilmodell", systemImage: "square.grid.3x3")
                 }
             } header: {
                 Text("Entwicklung")
@@ -101,11 +73,6 @@ struct HomeView: View {
             get: { selectedRecovery != nil }, set: { if !$0 { selectedRecovery = nil } }
         ), titleVisibility: .visible, presenting: selectedRecovery) { session in
             Button("Beenden und speichern") { resolve(model.endRecoveredSession(id: session.id)) }
-            Button("Neu starten") {
-                let drillId = restartDrillId(for: session)
-                resolve(model.endRecoveredSession(id: session.id))
-                if recoveryError == nil, let drillId { router.show(.trialDrill(drillId)) }
-            }
             Button("Verwerfen", role: .destructive) { pendingDiscard = session }
             Button("Abbrechen", role: .cancel) {}
         } message: { _ in
@@ -139,34 +106,15 @@ struct HomeView: View {
         } header: {
             Text("Nicht abgeschlossen")
         } footer: {
-            Text("Eine vorherige Session wurde nicht abgeschlossen. Tippe sie an, um sie zu beenden, neu zu starten oder zu verwerfen.")
+            Text("Eine vorherige Session wurde nicht abgeschlossen. Tippe sie an, um sie zu beenden oder zu verwerfen.")
         }
     }
 
     private func recoveryTitle(_ session: SessionRecord) -> String {
-        let name = session.drill.flatMap { model.drillRegistry.drill(id: $0.drillId)?.name } ?? session.kind.displayName
-        return session.kind == .primer ? "Primer: \(name)" : name
-    }
-
-    /// Primer sessions belong to the Stable Response flow; restarting starts that flow again.
-    private func restartDrillId(for session: SessionRecord) -> String? {
-        session.kind == .primer ? DrillCatalog.stableResponse.id : session.drill?.drillId
+        session.drill.flatMap { model.drillRegistry.drill(id: $0.drillId)?.name } ?? session.kind.displayName
     }
 
     private func resolve(_ error: String?) {
         recoveryError = error
-    }
-
-    /// Drills with a finished session flow.
-    static let startableDrills: Set<String> = [DrillCatalog.stableResponse.id, DrillCatalog.continuousShapes.id,
-                                               DrillCatalog.fCPT.id]
-
-    private func drillLabel(_ drill: DrillDefinition) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(drill.name)
-            Text("\(drill.evidence.tier.rawValue) · \(drill.evidence.neuroRoles.map(\.displayName).joined(separator: " / "))")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-        }
     }
 }

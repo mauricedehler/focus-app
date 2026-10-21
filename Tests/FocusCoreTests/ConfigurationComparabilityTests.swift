@@ -3,7 +3,7 @@ import Testing
 @testable import FocusCore
 
 @Suite struct ConfigurationComparabilityTests {
-    private let sr = DrillCatalog.stableResponse
+    private let sr = LegacyDrills.stableResponse
 
     /// Completed, comparable-looking Stable Response session with the given drill reference.
     private func session(at offset: TimeInterval, reference: DrillReference) throws -> SessionRecord {

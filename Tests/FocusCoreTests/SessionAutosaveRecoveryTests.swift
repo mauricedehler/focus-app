@@ -17,7 +17,7 @@ import Testing
 
     /// Session as `TrialDrillController.prepareSession()` creates it (before the drill starts).
     private func prepared(flowId: UUID = UUID(), withReadiness: Bool = true) throws -> SessionRecord {
-        let sr = DrillCatalog.stableResponse
+        let sr = LegacyDrills.stableResponse
         var s = SessionRecord(
             id: Fixtures.sessionId, userId: Fixtures.userId, kind: .training,
             drill: DrillReference(drillId: sr.id, drillVersion: sr.version, difficultyLevel: 1, stimulusSeed: 5,
@@ -31,7 +31,7 @@ import Testing
     }
 
     private func machine() throws -> TrialStateMachine {
-        try TrialStateMachine(drill: DrillCatalog.stableResponse, difficultyLevel: 1,
+        try TrialStateMachine(drill: LegacyDrills.stableResponse, difficultyLevel: 1,
                               sessionId: Fixtures.sessionId, userId: Fixtures.userId, seed: 5)
     }
 
@@ -139,12 +139,12 @@ import Testing
         var m = try machine()
         _ = try runTrials(4, &m, &s)
         let ended = try SessionRecoveryPolicy.endAsIncomplete(s, detectedAt: Fixtures.t0, now: Fixtures.t0.addingTimeInterval(60))
-        let history = DrillHistory.build(sessions: [ended], drillId: DrillCatalog.stableResponse.id, userId: nil)
+        let history = DrillHistory.build(sessions: [ended], drillId: LegacyDrills.stableResponse.id, userId: nil)
         let entry = try #require(history.entries.first)
         #expect(entry.exclusionReasons.contains(.notCompleted) && !entry.isComparable)
         #expect(history.comparableSeries.isEmpty && !history.hasEnoughForTrend)
         // Also while still unresolved (phase running):
-        let open = DrillHistory.build(sessions: [s], drillId: DrillCatalog.stableResponse.id, userId: nil)
+        let open = DrillHistory.build(sessions: [s], drillId: LegacyDrills.stableResponse.id, userId: nil)
         #expect(open.entries.first?.exclusionReasons.contains(.notCompleted) == true)
     }
 

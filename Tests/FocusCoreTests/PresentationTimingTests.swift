@@ -57,7 +57,7 @@ import Testing
     }
 
     @Test func stateMachineScoresAgainstEstimatedOnset() throws {
-        var m = try TrialStateMachine(drill: DrillCatalog.stableResponse, difficultyLevel: 1,
+        var m = try TrialStateMachine(drill: LegacyDrills.stableResponse, difficultyLevel: 1,
                                       sessionId: UUID(), userId: UUID(), seed: 1)
         let trial = m.startNextTrial(at: 0)!
         let late = PresentationTiming(callbackMs: trial.plannedOnsetMs + 0.5, targetTimestampMs: trial.plannedOnsetMs, frameDurationMs: frame)
@@ -166,7 +166,7 @@ import Testing
 
 @Suite struct LateDeliveredInputTests {
     @Test func responseFromBeforeTrialStartIsNotPrematureInNextTrial() throws {
-        var m = try TrialStateMachine(drill: DrillCatalog.continuousShapes, difficultyLevel: 1,
+        var m = try TrialStateMachine(drill: LegacyDrills.continuousShapes, difficultyLevel: 1,
                                       sessionId: UUID(), userId: UUID(), seed: 4)
         let first = m.startNextTrial(at: 0)!
         m.stimulusPresented(.simulated(displayAtMs: first.plannedOnsetMs))
