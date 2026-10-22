@@ -19,13 +19,16 @@ public struct RootView: View {
                     case .sessionDetail(let id): SessionDetailView(sessionId: id)
                     case .about: AboutView()
                     #if canImport(UIKit)
+                    case .neuroDrill(Convergence.drillId): ConvergencePreparationView()
                     case .neuroDrill: PreciseSaccadesModeSelectionView()
+                    case .neuroDrillHistory(Convergence.drillId): ConvergenceHistoryView()
                     case .neuroDrillHistory: PreciseSaccadesHistoryView()
                     case .saccadePreparation(.display): DisplaySaccadePreparationView()
                     case .saccadePreparation(.realWorld): RealWorldSaccadePreparationView()
                     case .saccadeSession(let configuration): SaccadeSessionView(configuration: configuration)
+                    case .convergenceSession(let configuration): ConvergenceSessionView(configuration: configuration)
                     #else
-                    case .neuroDrill, .neuroDrillHistory, .saccadePreparation, .saccadeSession: Text("Nur auf iOS verfügbar.")
+                    case .neuroDrill, .neuroDrillHistory, .saccadePreparation, .saccadeSession, .convergenceSession: Text("Nur auf iOS verfügbar.")
                     #endif
                     #if DEBUG && canImport(UIKit)
                     case .timingDiagnostics: TimingDiagnosticsView()

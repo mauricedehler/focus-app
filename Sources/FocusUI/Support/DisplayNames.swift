@@ -69,6 +69,7 @@ extension DrillCategory {
     var displayName: String {
         switch self {
         case .oculomotorControl: String(localized: "Neuroathletik · Okulomotorische Kontrolle")
+        case .visualControl: String(localized: "Neuroathletik · Visuelle Kontrolle")
         default: rawValue
         }
     }

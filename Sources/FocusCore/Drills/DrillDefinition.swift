@@ -11,6 +11,9 @@ public enum TaskParadigm: String, Codable, Sendable, CaseIterable {
     case realWorldFocus
     /// Guided or self-paced gaze shifts between fixation targets; no trials, no responses scored.
     case guidedSaccades
+    /// Self-paced near-fixation movement with a real-world target (e.g. fingertip towards the nose and back);
+    /// no trials, no responses scored.
+    case vergence
 
     public var isTrialBased: Bool { self == .simpleReaction || self == .goNoGo }
 }

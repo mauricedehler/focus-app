@@ -114,6 +114,8 @@ public struct SessionRecord: Codable, Sendable, Hashable, Identifiable {
     public var assessment: AssessmentRecord?
     /// Präzise Sakkaden: mode, configuration, timing and self-report. Optional.
     public var preciseSaccades: PreciseSaccadesRecord?
+    /// Konvergenz & Divergenz: configuration, time frame, pauses, relaxation and self-report. Optional.
+    public var convergence: ConvergenceRecord?
 
     public init(
         id: UUID = UUID(), userId: UUID, kind: SessionKind, drill: DrillReference? = nil,

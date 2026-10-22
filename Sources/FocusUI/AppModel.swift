@@ -50,9 +50,10 @@ public final class AppModel {
         return model
     }
 
-    /// Catalog drills in stable display order.
+    /// Catalog drills in catalog order (drills outside the catalog last, by id).
     public var drills: [DrillDefinition] {
-        drillRegistry.drills.values.sorted { $0.id < $1.id }
+        let order = Dictionary(uniqueKeysWithValues: DrillCatalog.all.enumerated().map { ($1.id, $0) })
+        return drillRegistry.drills.values.sorted { (order[$0.id] ?? .max, $0.id) < (order[$1.id] ?? .max, $1.id) }
     }
 
     public func load() {

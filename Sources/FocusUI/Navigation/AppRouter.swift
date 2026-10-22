@@ -14,6 +14,8 @@ public enum AppRoute: Hashable, Sendable {
     case neuroDrillHistory(String)
     case saccadePreparation(SaccadeMode)
     case saccadeSession(SaccadeModeConfiguration)
+    /// Konvergenz & Divergenz: training (preparation → training → optional relaxation → result).
+    case convergenceSession(ConvergenceConfiguration)
     #if DEBUG && canImport(UIKit)
     /// Developer-only timing check. Not compiled into release builds.
     case timingDiagnostics
