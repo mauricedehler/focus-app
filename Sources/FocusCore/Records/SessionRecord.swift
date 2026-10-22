@@ -112,6 +112,8 @@ public struct SessionRecord: Codable, Sendable, Hashable, Identifiable {
     public var recovery: SessionRecovery?
     /// Assessment-only raw data (thought probes, self-report). Optional; added after v3.
     public var assessment: AssessmentRecord?
+    /// Präzise Sakkaden: mode, configuration, timing and self-report. Optional.
+    public var preciseSaccades: PreciseSaccadesRecord?
 
     public init(
         id: UUID = UUID(), userId: UUID, kind: SessionKind, drill: DrillReference? = nil,

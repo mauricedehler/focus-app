@@ -2,8 +2,7 @@ import SwiftUI
 import FocusCore
 
 /// Calm start screen. Deliberately no streaks, badges or activity counters.
-/// Since the full neuro reset no training drill or assessment is offered; the sections stay empty until the
-/// neuro-athletic content is designed.
+/// Lists the drills of the neuro-athletic library; assessments follow later.
 struct HomeView: View {
     @Environment(AppModel.self) private var model
     @State private var selectedRecovery: SessionRecord?
@@ -27,10 +26,18 @@ struct HomeView: View {
             }
 
             Section {
-                Text("Hier entstehen deine zukünftigen neuroathletischen Trainingsbereiche.")
-                    .foregroundStyle(.secondary)
+                ForEach(model.drills.filter { !DrillCatalog.assessmentDrillIds.contains($0.id) }) { drill in
+                    NavigationLink(value: AppRoute.neuroDrill(drill.id)) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(drill.name)
+                            Text(drill.category.displayName).font(.footnote).foregroundStyle(.secondary)
+                        }
+                    }
+                }
             } header: {
                 Text("Neuroathletisches Training")
+            } footer: {
+                Text("Hier entstehen deine zukünftigen neuroathletischen Trainingsbereiche.")
             }
 
             Section {

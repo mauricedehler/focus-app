@@ -64,3 +64,12 @@ extension NeuroRole {
         }
     }
 }
+
+extension DrillCategory {
+    var displayName: String {
+        switch self {
+        case .oculomotorControl: String(localized: "Neuroathletik · Okulomotorische Kontrolle")
+        default: rawValue
+        }
+    }
+}

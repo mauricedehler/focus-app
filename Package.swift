@@ -14,6 +14,6 @@ let package = Package(
     targets: [
         .target(name: "FocusCore"),
         .target(name: "FocusUI", dependencies: ["FocusCore"]),
-        .testTarget(name: "FocusCoreTests", dependencies: ["FocusCore"]),
+        .testTarget(name: "FocusCoreTests", dependencies: ["FocusCore"], exclude: ["Fixtures"]),
     ]
 )

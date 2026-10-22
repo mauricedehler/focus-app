@@ -18,6 +18,15 @@ public struct RootView: View {
                     case .history: SessionHistoryView()
                     case .sessionDetail(let id): SessionDetailView(sessionId: id)
                     case .about: AboutView()
+                    #if canImport(UIKit)
+                    case .neuroDrill: PreciseSaccadesModeSelectionView()
+                    case .neuroDrillHistory: PreciseSaccadesHistoryView()
+                    case .saccadePreparation(.display): DisplaySaccadePreparationView()
+                    case .saccadePreparation(.realWorld): RealWorldSaccadePreparationView()
+                    case .saccadeSession(let configuration): SaccadeSessionView(configuration: configuration)
+                    #else
+                    case .neuroDrill, .neuroDrillHistory, .saccadePreparation, .saccadeSession: Text("Nur auf iOS verfügbar.")
+                    #endif
                     #if DEBUG && canImport(UIKit)
                     case .timingDiagnostics: TimingDiagnosticsView()
                     #endif

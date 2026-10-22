@@ -29,6 +29,8 @@ public enum DrillCategory: String, Codable, Sendable, CaseIterable {
     case distractionResistance
     case focusRecovery
     case realWorldDeepFocus
+    /// Neuro-athletic oculomotor control (e.g. deliberate saccades between fixation targets).
+    case oculomotorControl
 }
 
 /// Role of a session in ASSESS -> PRIME -> TRAIN -> TRANSFER -> MEASURE.

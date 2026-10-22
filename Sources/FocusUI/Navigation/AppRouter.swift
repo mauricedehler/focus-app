@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import FocusCore
 
 /// Every destination of the app. New flows (readiness, drills, focus session, results)
 /// are added here in later phases.
@@ -7,6 +8,12 @@ public enum AppRoute: Hashable, Sendable {
     case history
     case sessionDetail(UUID)
     case about
+    /// Entry of a neuro drill (by DrillDefinition id), e.g. the mode selection of Präzise Sakkaden.
+    case neuroDrill(String)
+    /// Session history of one neuro drill, separated by mode.
+    case neuroDrillHistory(String)
+    case saccadePreparation(SaccadeMode)
+    case saccadeSession(SaccadeModeConfiguration)
     #if DEBUG && canImport(UIKit)
     /// Developer-only timing check. Not compiled into release builds.
     case timingDiagnostics

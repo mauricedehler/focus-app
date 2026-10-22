@@ -38,8 +38,9 @@ import Testing
 
     // 1, 2
     @Test func appHasNoActiveDrillsOrAssessments() throws {
-        #expect(DrillCatalog.all.isEmpty && DrillCatalog.assessmentDrillIds.isEmpty)
-        #expect(try DrillCatalog.registry().drills.isEmpty)
+        // Since Neurodrill 01 the active catalog holds exactly the new neuro-athletic drill; no assessment yet.
+        #expect(DrillCatalog.all.map(\.id) == [PreciseSaccades.drillId] && DrillCatalog.assessmentDrillIds.isEmpty)
+        #expect(try DrillCatalog.registry().drills.keys.sorted() == [PreciseSaccades.drillId])
         // Retired definitions stay readable (old data), but are not part of the active catalog.
         #expect(LegacyDrills.all.map(\.id) == ["central-fixation-stability", "stable-response", "continuous-shapes", "f-cpt"])
         for drill in LegacyDrills.all { #expect(try DrillCatalog.registry().drill(id: drill.id) == nil) }
@@ -83,9 +84,9 @@ import Testing
         #expect(home.contains("Neuroathletisches Training") && home.contains("Hier entstehen deine zukünftigen neuroathletischen Trainingsbereiche."))
         #expect(home.contains("Neuroathletische Assessments") && home.contains("Noch keine Assessments verfügbar."))
         #expect(!home.contains("Chart") && !home.contains("Verlauf\""))
-        let routes = ["AppRoute.history", "AppRoute.about", "AppRoute.timingDiagnostics"]
+        let routes = ["AppRoute.history", "AppRoute.about", "AppRoute.timingDiagnostics", "AppRoute.neuroDrill(drill.id"]
         let linked = home.components(separatedBy: "NavigationLink(value: ").dropFirst().map { String($0.prefix { $0 != ")" }) }
-        #expect(Set(linked).isSubset(of: Set(routes)) && linked.count == 3)
+        #expect(Set(linked).isSubset(of: Set(routes)) && linked.count == 4)
         // Timing diagnostics only inside `#if DEBUG`.
         for file in ["Sources/FocusUI/Screens/HomeView.swift", "Sources/FocusUI/Navigation/AppRouter.swift", "Sources/FocusUI/Navigation/RootView.swift"] {
             var debugDepth: [Bool] = []

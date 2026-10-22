@@ -443,12 +443,16 @@ import Testing
             let literals = text.split(separator: "\"", omittingEmptySubsequences: false).enumerated()
                 .filter { $0.offset % 2 == 1 }.map(\.element)
             for literal in literals {
-                for word in forbidden where literal.localizedCaseInsensitiveContains(word) && !isNegatedDisclaimer(String(literal), word) {
+                for word in forbidden where literal.localizedCaseInsensitiveContains(word) && !isNegatedDisclaimer(String(literal), word)
+                    && !Self.allowedSymptomLabels.contains(where: { literal.contains($0) }) {
                     Issue.record("\(file.lastPathComponent): \"\(literal)\" contains \(word)")
                 }
             }
         }
     }
+
+    /// Safety-question answer options that name a symptom (not a diagnosis), e.g. "Doppelbilder / andere Sehstörungen".
+    static let allowedSymptomLabels = ["Sehstörung"]
 
     /// Explicit disclaimers ("kein ADHS-Test", "keine Normwerte") are allowed: the word is preceded by "kein…".
     private func isNegatedDisclaimer(_ literal: String, _ word: String) -> Bool {

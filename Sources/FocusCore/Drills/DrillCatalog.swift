@@ -1,7 +1,7 @@
 import Foundation
 
-/// Active drill catalog. Empty since the full neuro reset: no training drill or assessment is offered until the
-/// new neuro-athletic content is designed. Infrastructure (timing engine, metrics, persistence) is unaffected.
+/// Active drill catalog of the neuro-athletic library (rebuilt after the full neuro reset). Infrastructure
+/// (timing engine, metrics, persistence) is unaffected.
 public enum DrillCatalog {
     /// Shared provisional scoring for RT tasks (approved prototype decisions).
     public static let provisionalScoring = MetricConfiguration(
@@ -13,8 +13,8 @@ public enum DrillCatalog {
     /// Assessments (stored as `SessionKind.assessment`). None are active.
     public static let assessmentDrillIds: Set<String> = []
 
-    /// Drills offered by the app. None are active.
-    public static let all: [DrillDefinition] = []
+    /// Drills offered by the app (neuro-athletic library).
+    public static let all: [DrillDefinition] = [PreciseSaccades.drill]
 
     /// Registry with all active drills (each validated on registration).
     public static func registry() throws -> DrillRegistry {

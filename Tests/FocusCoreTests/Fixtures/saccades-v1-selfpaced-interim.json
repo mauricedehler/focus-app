@@ -1,0 +1,71 @@
+{
+  "appVersion": "0.1.0",
+  "device": {
+    "displayRefreshRateHz": 60,
+    "inputMethod": "touch",
+    "isSimulator": true,
+    "model": "iPhone19,2",
+    "osVersion": "Version 27.0 (Build 24A434)"
+  },
+  "drill": {
+    "drillId": "neuro-precise-saccades",
+    "drillVersion": 1
+  },
+  "id": "615F0DBA-406F-4C5D-A9A5-4E495E21724B",
+  "kind": "training",
+  "lifecycle": {
+    "events": [
+      {
+        "at": "2026-10-21T10:50:40.598Z",
+        "phase": "created"
+      },
+      {
+        "at": "2026-10-21T10:50:40.598Z",
+        "phase": "running",
+        "sessionTimeMs": 0
+      },
+      {
+        "at": "2026-10-21T10:51:13.584Z",
+        "phase": "completed",
+        "sessionTimeMs": 33010.24566667547
+      }
+    ]
+  },
+  "preciseSaccades": {
+    "activeTrainingMs": 30000,
+    "audioCues": [
+      "completionGong"
+    ],
+    "beats": [],
+    "configuration": {
+      "display": {
+        "_0": {
+          "activeOpacity": 1,
+          "color": "pastelGreen",
+          "inactiveOpacity": 0.5,
+          "leftXFraction": 0.15,
+          "orientation": "landscape",
+          "preparationSeconds": 3,
+          "rightXFraction": 0.85,
+          "startSide": "left",
+          "targetOpacity": 1,
+          "targetSizePoints": 20,
+          "trainingDurationSeconds": 30,
+          "yFraction": 0.5
+        }
+      }
+    },
+    "layoutHeightPoints": 382,
+    "layoutWidthPoints": 750,
+    "modeId": "display",
+    "pauses": [],
+    "plannedDurationSeconds": 30,
+    "targetDiameterPoints": 20,
+    "trainingEndedAtSessionMs": 33010.24566667547,
+    "trainingStartedAtSessionMs": 2986.347541671421
+  },
+  "schemaVersion": 3,
+  "timingClock": "machAbsoluteTime",
+  "trials": [],
+  "userId": "00000000-0000-0000-0000-0000000000AA"
+}

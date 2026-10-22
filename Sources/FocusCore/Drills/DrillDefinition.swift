@@ -9,6 +9,8 @@ public enum TaskParadigm: String, Codable, Sendable, CaseIterable {
     case fixation
     /// Untimed real-world focus block (reading, writing …); no trials.
     case realWorldFocus
+    /// Guided or self-paced gaze shifts between fixation targets; no trials, no responses scored.
+    case guidedSaccades
 
     public var isTrialBased: Bool { self == .simpleReaction || self == .goNoGo }
 }
