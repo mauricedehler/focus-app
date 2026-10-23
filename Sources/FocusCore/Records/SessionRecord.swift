@@ -116,6 +116,8 @@ public struct SessionRecord: Codable, Sendable, Hashable, Identifiable {
     public var preciseSaccades: PreciseSaccadesRecord?
     /// Konvergenz & Divergenz: configuration, time frame, pauses, relaxation and self-report. Optional.
     public var convergence: ConvergenceRecord?
+    /// Peripheres Sehen & Peripheres Tippen: mode, time frame, display targets and touches, relaxation, self-report. Optional.
+    public var peripheralAttention: PeripheralAttentionRecord?
 
     public init(
         id: UUID = UUID(), userId: UUID, kind: SessionKind, drill: DrillReference? = nil,

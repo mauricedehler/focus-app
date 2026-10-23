@@ -20,15 +20,21 @@ public struct RootView: View {
                     case .about: AboutView()
                     #if canImport(UIKit)
                     case .neuroDrill(Convergence.drillId): ConvergencePreparationView()
+                    case .neuroDrill(PeripheralAttention.drillId): PeripheralModeSelectionView()
                     case .neuroDrill: PreciseSaccadesModeSelectionView()
                     case .neuroDrillHistory(Convergence.drillId): ConvergenceHistoryView()
+                    case .neuroDrillHistory(PeripheralAttention.drillId): PeripheralHistoryView()
                     case .neuroDrillHistory: PreciseSaccadesHistoryView()
                     case .saccadePreparation(.display): DisplaySaccadePreparationView()
                     case .saccadePreparation(.realWorld): RealWorldSaccadePreparationView()
                     case .saccadeSession(let configuration): SaccadeSessionView(configuration: configuration)
                     case .convergenceSession(let configuration): ConvergenceSessionView(configuration: configuration)
+                    case .peripheralPreparation(.display): PeripheralDisplayPreparationView()
+                    case .peripheralPreparation(.realWorld): PeripheralRealWorldPreparationView()
+                    case .peripheralSession(let configuration): PeripheralSessionView(configuration: configuration)
                     #else
-                    case .neuroDrill, .neuroDrillHistory, .saccadePreparation, .saccadeSession, .convergenceSession: Text("Nur auf iOS verfügbar.")
+                    case .neuroDrill, .neuroDrillHistory, .saccadePreparation, .saccadeSession, .convergenceSession,
+                         .peripheralPreparation, .peripheralSession: Text("Nur auf iOS verfügbar.")
                     #endif
                     #if DEBUG && canImport(UIKit)
                     case .timingDiagnostics: TimingDiagnosticsView()

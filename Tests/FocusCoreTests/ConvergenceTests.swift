@@ -65,7 +65,7 @@ import Testing
         #expect(d.validationIssues().isEmpty && d.scoring == nil && d.difficultyLevels.isEmpty && d.nominalDurationSeconds == 30)
         #expect(!DrillCatalog.assessmentDrillIds.contains(d.id))
         // Neurodrill 01 stays registered and unchanged; Konvergenz is the second drill in catalog order.
-        #expect(DrillCatalog.all.map(\.id) == [PreciseSaccades.drillId, Convergence.drillId])
+        #expect(Array(DrillCatalog.all.map(\.id).prefix(2)) == [PreciseSaccades.drillId, Convergence.drillId])
         let saccades = try #require(registry.drill(id: PreciseSaccades.drillId))
         #expect(saccades == PreciseSaccades.drill && saccades.name == "Präzise Sakkaden" && saccades.category == .oculomotorControl)
         let model = try text("Sources/FocusUI/AppModel.swift")

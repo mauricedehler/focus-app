@@ -14,6 +14,9 @@ public enum TaskParadigm: String, Codable, Sendable, CaseIterable {
     /// Self-paced near-fixation movement with a real-world target (e.g. fingertip towards the nose and back);
     /// no trials, no responses scored.
     case vergence
+    /// Central fixation with peripheral targets (display: tap the target; real world: self-paced hand movements);
+    /// no trial difficulty levels, no scoring.
+    case peripheralTargets
 
     public var isTrialBased: Bool { self == .simpleReaction || self == .goNoGo }
 }

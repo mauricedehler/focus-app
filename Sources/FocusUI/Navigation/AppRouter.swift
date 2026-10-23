@@ -16,6 +16,9 @@ public enum AppRoute: Hashable, Sendable {
     case saccadeSession(SaccadeModeConfiguration)
     /// Konvergenz & Divergenz: training (preparation → training → optional relaxation → result).
     case convergenceSession(ConvergenceConfiguration)
+    /// Peripheres Sehen & Peripheres Tippen: preparation of one mode, then the training.
+    case peripheralPreparation(PeripheralMode)
+    case peripheralSession(PeripheralModeConfiguration)
     #if DEBUG && canImport(UIKit)
     /// Developer-only timing check. Not compiled into release builds.
     case timingDiagnostics

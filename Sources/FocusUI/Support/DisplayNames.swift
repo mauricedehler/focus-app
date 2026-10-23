@@ -70,6 +70,7 @@ extension DrillCategory {
         switch self {
         case .oculomotorControl: String(localized: "Neuroathletik · Okulomotorische Kontrolle")
         case .visualControl: String(localized: "Neuroathletik · Visuelle Kontrolle")
+        case .visualAttentionControl: String(localized: "Neuroathletik · Visuelle Aufmerksamkeitskontrolle")
         default: rawValue
         }
     }
