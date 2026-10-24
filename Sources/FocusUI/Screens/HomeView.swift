@@ -1,119 +1,198 @@
+#if canImport(UIKit)
 import SwiftUI
 import FocusCore
 
-/// Calm start screen. Deliberately no streaks, badges or activity counters.
-/// Lists the drills of the neuro-athletic library; assessments follow later.
+/// Home dashboard (reference: left screen). Calm: no streaks, badges or scores. Shows the provisional Today's Focus
+/// suggestion, an empty Focus Readiness card (no validated measure exists yet) and the real training activity.
 struct HomeView: View {
     @Environment(AppModel.self) private var model
+    @Environment(AppRouter.self) private var router
     @State private var selectedRecovery: SessionRecord?
-    @State private var pendingDiscard: SessionRecord?
     @State private var recoveryError: String?
+    @State private var range: ActivityRange = .week
+    @State private var showsReadinessInfo = false
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        List {
-            if !model.recoverableSessions.isEmpty {
-                recoverySection
-            }
-            Section {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Focus & Attention Training")
-                        .font(.title2.weight(.semibold))
-                    Text("Neuroathletisch · im Aufbau")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+        ScrollView {
+            VStack(alignment: .leading, spacing: FocusSpacing.screen) {
+                header
+                greeting
+                if !model.recoverableSessions.isEmpty { recoveryCard }
+                if let drill = TodaysFocus.suggestion(drills: model.drills, sessions: model.sessions) {
+                    TodaysFocusCard(drill: drill).padding(.bottom, FocusSpacing.xs)
                 }
-                .padding(.vertical, 4)
-            }
-
-            Section {
-                ForEach(model.drills.filter { !DrillCatalog.assessmentDrillIds.contains($0.id) }) { drill in
-                    NavigationLink(value: AppRoute.neuroDrill(drill.id)) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(drill.name)
-                            Text(drill.category.displayName).font(.footnote).foregroundStyle(.secondary)
-                        }
+                activityCard
+                LastTrainedCard()
+                readinessCard
+                if let error = model.loadError {
+                    FocusCard {
+                        Text("Lokale Daten konnten nicht geladen werden: \(error)").focusFont(.secondary).foregroundStyle(FocusColor.error)
                     }
                 }
-            } header: {
-                Text("Neuroathletisches Training")
-            } footer: {
-                Text("Hier entstehen deine zukünftigen neuroathletischen Trainingsbereiche.")
             }
-
-            Section {
-                Text("Noch keine Assessments verfügbar.")
-                    .foregroundStyle(.secondary)
-            } header: {
-                Text("Neuroathletische Assessments")
-            }
-
-            Section("Daten") {
-                NavigationLink(value: AppRoute.history) {
-                    Label("Alle Sessions", systemImage: "list.bullet")
-                }
-                NavigationLink(value: AppRoute.about) {
-                    Label("Über & Sicherheit", systemImage: "info.circle")
-                }
-            }
-
-            #if DEBUG && canImport(UIKit)
-            Section {
-                NavigationLink(value: AppRoute.timingDiagnostics) {
-                    Label("Timing-Diagnose", systemImage: "stopwatch")
-                }
-            } header: {
-                Text("Entwicklung")
-            } footer: {
-                Text("Nur in Debug-Builds sichtbar.")
-            }
-            #endif
-
-            if let error = model.loadError {
-                Section("Speicher") {
-                    Text("Lokale Daten konnten nicht geladen werden: \(error)")
-                        .foregroundStyle(.red)
-                }
-            }
+            .padding(.horizontal, FocusSpacing.screen)
+            .padding(.bottom, FocusSpacing.l)
         }
-        .navigationTitle("Fokus")
+        .scrollIndicators(.hidden)
+        .background(FocusColor.backgroundPrimary.ignoresSafeArea())
         .confirmationDialog("Nicht abgeschlossene Session", isPresented: Binding(
             get: { selectedRecovery != nil }, set: { if !$0 { selectedRecovery = nil } }
         ), titleVisibility: .visible, presenting: selectedRecovery) { session in
+            // "Beenden und speichern" first: it keeps the session (marked as not regularly completed).
             Button("Beenden und speichern") { resolve(model.endRecoveredSession(id: session.id)) }
-            Button("Verwerfen", role: .destructive) { pendingDiscard = session }
+            // Reversible (Session Data Safety V1): the file is moved unchanged into the trash, nothing is deleted.
+            Button("In den Papierkorb") { resolve(model.discardRecoveredSession(id: session.id)) }
             Button("Abbrechen", role: .cancel) {}
-        } message: { _ in
-            Text("Die bisherigen Daten sind gespeichert. Die Session kann nicht fortgesetzt werden.")
+        } message: { session in
+            Text(Self.recoveryMessage(session))
         }
-        .alert("Session endgültig löschen?", isPresented: Binding(
-            get: { pendingDiscard != nil }, set: { if !$0 { pendingDiscard = nil } }
-        ), presenting: pendingDiscard) { session in
-            Button("Löschen", role: .destructive) { resolve(model.discardRecoveredSession(id: session.id)) }
-            Button("Abbrechen", role: .cancel) {}
-        } message: { _ in
-            Text("Alle Rohdaten dieser Session werden gelöscht.")
+        .alert("Focus Readiness", isPresented: $showsReadinessInfo) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Die App berechnet noch keine Readiness. Ein Wert erscheint erst, wenn ein wissenschaftlich fundiertes Assessment dafür existiert.")
         }
     }
 
-    private var recoverySection: some View {
-        Section {
+    // MARK: Header and greeting
+
+    private var header: some View {
+        HStack(spacing: FocusSpacing.m) {
+            FocusLogo()
+            Spacer()
+            Button { router.show(.history) } label: {
+                Image(systemName: "calendar").font(.system(size: 19, weight: .light)).foregroundStyle(FocusColor.textPrimary)
+                    .frame(width: 36, height: 36)
+            }
+            .accessibilityLabel("Alle Sessions")
+            Button { router.selectedTab = .profile } label: {
+                Image(systemName: "person.fill").font(.system(size: 15)).foregroundStyle(FocusColor.textSecondary)
+                    .frame(width: 36, height: 36)
+                    .background(FocusColor.surfaceElevated, in: Circle())
+            }
+            .accessibilityLabel("Profil")
+        }
+        .buttonStyle(.plain)
+        .padding(.top, FocusSpacing.xs)
+    }
+
+    private var greeting: some View {
+        VStack(alignment: .leading, spacing: FocusSpacing.xs) {
+            Text(Date.now.formatted(.dateTime.weekday(.wide).day().month(.wide)))
+                .focusFont(.secondary).foregroundStyle(FocusColor.textMuted)
+            Text(Self.greeting(for: .now)).focusFont(.greeting).foregroundStyle(FocusColor.textPrimary)
+                .accessibilityAddTraits(.isHeader)
+            Text("Zeit, deinen Fokus zu stärken.").focusFont(.body).foregroundStyle(FocusColor.textSecondary)
+        }
+        .padding(.top, FocusSpacing.xs)
+        .padding(.bottom, FocusSpacing.s)
+        .padding(.horizontal, 4)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(alignment: .topTrailing) {
+            // Fixed size like the reference (≈ 45 % of the width, from below the header to above the first card).
+            MountainBackdrop().frame(width: 180, height: 144).offset(x: FocusSpacing.screen, y: -22)
+        }
+    }
+
+    /// Dialog text for an unfinished session. Sessions without training time are named as such: saving keeps them,
+    /// but they never count as a completed training.
+    static func recoveryMessage(_ session: SessionRecord) -> String {
+        let base = "Die bisherigen Daten sind gespeichert. Die Session kann nicht fortgesetzt werden."
+        let save = TrainingActivity.activeSeconds(session) == 0
+            ? " Sie enthält keine Trainingszeit. „Beenden und speichern“ speichert sie als nicht regulär abgeschlossen – sie zählt nicht als Training."
+            : " „Beenden und speichern“ speichert sie als nicht regulär abgeschlossen."
+        return base + save + " Im Papierkorb bleibt sie unverändert erhalten und lässt sich unter Profil › Daten & Verlauf wiederherstellen."
+    }
+
+    /// Time-of-day greeting without a stored name.
+    static func greeting(for date: Date, calendar: Calendar = .current) -> String {
+        switch calendar.component(.hour, from: date) {
+        case 5..<11: "Guten Morgen."
+        case 11..<18: "Guten Tag."
+        default: "Guten Abend."
+        }
+    }
+
+    // MARK: Cards
+
+    /// Insight card: compact, one line of explanation; no empty bar, no value (no validated readiness measure yet).
+    private var readinessCard: some View {
+        InsightCard(icon: "waveform.path.ecg", role: .measurement, title: "Focus Readiness",
+                    text: "Noch keine Messung – verfügbar, sobald ein fundiertes Assessment existiert.") {
+            showsReadinessInfo = true
+        }
+    }
+
+    /// Data card: total active training time of the range, sessions and training days, then the chart.
+    private var activityCard: some View {
+        let buckets = TrainingActivity.buckets(model.sessions, range: range, now: .now)
+        let total = TrainingActivity.total(buckets)
+        let summary = TrainingActivity.summary(model.sessions, range: range, now: .now)
+        return FocusCard {
+            HStack {
+                SectionLabel(text: "Deine Trainingsaktivität")
+                Spacer(minLength: FocusSpacing.xs)
+                Menu {
+                    Picker("Zeitraum", selection: $range) {
+                        Text(ActivityRange.week.displayName).tag(ActivityRange.week)
+                        Text(ActivityRange.month.displayName).tag(ActivityRange.month)
+                    }
+                } label: {
+                    HStack(spacing: 6) {
+                        Text(range.displayName).focusFont(.secondary)
+                        Image(systemName: "chevron.down").font(.system(size: 11, weight: .semibold))
+                    }
+                    .foregroundStyle(FocusColor.textSecondary)
+                    .frame(minHeight: 44)
+                }
+                .accessibilityLabel("Zeitraum: \(range.displayName)")
+            }
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(ProgressOverviewView.totalNumber(total)).focusFont(.metric).foregroundStyle(FocusColor.textPrimary)
+                Text(ProgressOverviewView.totalUnit(total)).focusFont(.metricUnit).foregroundStyle(FocusColor.textMuted)
+                Spacer(minLength: FocusSpacing.xs)
+                Text("\(summary.sessions) \(summary.sessions == 1 ? "Session" : "Sessions") · \(summary.activeDays) \(summary.activeDays == 1 ? "Tag" : "Tage")")
+                    .focusFont(.statLabel).foregroundStyle(FocusColor.textSecondary)
+            }
+            .accessibilityElement(children: .combine)
+            FocusChart(buckets: buckets, range: range)
+                .padding(.top, FocusSpacing.s)
+            if total == 0 {
+                Text("Noch keine Trainingszeit in diesem Zeitraum.")
+                    .focusFont(.statLabel).foregroundStyle(FocusColor.textMuted).padding(.top, FocusSpacing.xs)
+            }
+        }
+    }
+
+    /// Compact notice for unfinished sessions (still accessible: tap to end or discard).
+    private var recoveryCard: some View {
+        VStack(alignment: .leading, spacing: FocusSpacing.xs) {
             ForEach(model.recoverableSessions) { session in
                 Button { selectedRecovery = session } label: {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(recoveryTitle(session)).foregroundStyle(.primary)
-                        Text("\(session.createdAt.formatted(.dateTime.day().month().hour().minute())) · \(session.trials.count) Durchgänge gespeichert")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
+                    HStack(spacing: FocusSpacing.s) {
+                        Image(systemName: "exclamationmark.circle").font(.system(size: 16, weight: .light))
+                            .foregroundStyle(FocusColor.warning)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Nicht abgeschlossen: \(recoveryTitle(session))").focusFont(.secondary).foregroundStyle(FocusColor.textPrimary)
+                            Text(session.createdAt.formatted(.dateTime.day().month().hour().minute())
+                                 + (TrainingActivity.activeSeconds(session) == 0 ? " · keine Trainingszeit" : "")
+                                 + " · Tippen zum Beenden oder für den Papierkorb")
+                                .focusFont(.statLabel).foregroundStyle(FocusColor.textMuted)
+                        }
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.right").foregroundStyle(FocusColor.textMuted)
                     }
+                    .padding(.horizontal, FocusSpacing.m)
+                    .frame(minHeight: 56)
+                    .background(FocusColor.surfacePrimary, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(FocusColor.warning.opacity(0.35), lineWidth: 1))
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
             }
             if let recoveryError {
-                Text(recoveryError).font(.footnote).foregroundStyle(.red)
+                Text(recoveryError).focusFont(.statLabel).foregroundStyle(FocusColor.error)
             }
-        } header: {
-            Text("Nicht abgeschlossen")
-        } footer: {
-            Text("Eine vorherige Session wurde nicht abgeschlossen. Tippe sie an, um sie zu beenden oder zu verwerfen.")
         }
     }
 
@@ -125,3 +204,117 @@ struct HomeView: View {
         recoveryError = error
     }
 }
+
+/// Activity card: the last regularly completed session (compact), or an empty state.
+struct LastTrainedCard: View {
+    @Environment(AppModel.self) private var model
+    @Environment(AppRouter.self) private var router
+
+    var body: some View {
+        let last = TrainingActivity.lastCompleted(model.sessions)
+        let drill = last.flatMap { s in s.drill.flatMap { model.drillRegistry.drill(id: $0.drillId) } }
+        Button {
+            if let drill { router.show(.neuroDrillHistory(drill.id)) }
+        } label: {
+            HStack(spacing: FocusSpacing.m) {
+                Image(systemName: "clock.arrow.circlepath").font(.system(size: 17, weight: .light))
+                    .foregroundStyle(FocusColor.sageGreen)
+                    .frame(width: 40, height: 40)
+                    .background(FocusColor.surfaceElevated.opacity(0.6), in: Circle())
+                VStack(alignment: .leading, spacing: 2) {
+                    SectionLabel(text: "Zuletzt trainiert")
+                    if let last, let drill {
+                        Text(drill.name).focusFont(.body).foregroundStyle(FocusColor.textPrimary).lineLimit(2)
+                        Text(last.createdAt.formatted(.relative(presentation: .named)) + " · "
+                             + TrainingActivity.durationText(TrainingActivity.activeSeconds(last)))
+                            .focusFont(.statLabel).foregroundStyle(FocusColor.textMuted)
+                    } else {
+                        Text("Noch kein abgeschlossenes Training").focusFont(.body).foregroundStyle(FocusColor.textMuted)
+                    }
+                }
+                Spacer(minLength: 0)
+                if drill != nil { Image(systemName: "chevron.right").foregroundStyle(FocusColor.textMuted) }
+            }
+            .padding(FocusSpacing.m)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(FocusColor.surfacePrimary, in: RoundedRectangle(cornerRadius: FocusSpacing.cardRadius, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: FocusSpacing.cardRadius, style: .continuous).strokeBorder(FocusColor.borderDefault, lineWidth: 1))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PressableCardStyle())
+        .disabled(drill == nil)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Insight card: compact explanation with an icon in its semantic accent and an info button.
+struct InsightCard: View {
+    let icon: String
+    let role: FocusAccentRole
+    let title: String
+    let text: String
+    let onInfo: () -> Void
+
+    var body: some View {
+        HStack(alignment: .center, spacing: FocusSpacing.m) {
+            Image(systemName: icon).font(.system(size: 16, weight: .light)).foregroundStyle(role.color)
+                .frame(width: 32)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                SectionLabel(text: title)
+                Text(text).focusFont(.statLabel).foregroundStyle(FocusColor.textMuted).fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+            Button(action: onInfo) {
+                Image(systemName: "info.circle").font(.system(size: 15)).foregroundStyle(FocusColor.textSecondary)
+                    .frame(width: 44, height: 44)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Was ist \(title)?")
+        }
+        .padding(.leading, FocusSpacing.m)
+        .padding(.vertical, FocusSpacing.xs)
+        .background(FocusColor.surfacePrimary.opacity(0.6), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(FocusColor.borderSubtle, lineWidth: 1))
+    }
+}
+
+/// Uniform drill metadata: category, duration, modes, equipment (line icons).
+struct DrillMetaRow: View {
+    let drill: DrillDefinition
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(drill.category.shortDisplayName).focusFont(.secondary).foregroundStyle(FocusColor.textSecondary)
+            HStack(spacing: FocusSpacing.s) {
+                meta("clock", "\(Int(drill.nominalDurationSeconds)) s")
+                if let modes = drill.modeCount { meta("square.split.2x1", modes == 1 ? "1 Modus" : "\(modes) Modi") }
+                if let equipment = drill.equipment { meta("hand.raised", equipment) }
+            }
+            .focusFont(.statLabel).foregroundStyle(FocusColor.textMuted)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func meta(_ icon: String, _ text: String) -> some View {
+        HStack(spacing: 4) {
+            Image(systemName: icon).font(.system(size: 11, weight: .light)).accessibilityHidden(true)
+            Text(text).lineLimit(1).minimumScaleFactor(0.85)
+        }
+    }
+}
+
+/// Round icon of a training card (green target symbol on a dark disc).
+struct DrillIcon: View {
+    var size: CGFloat = 56
+    var body: some View {
+        Image(systemName: "scope")
+            .font(.system(size: size * 0.42, weight: .light))
+            .foregroundStyle(FocusColor.accentPrimary)
+            .frame(width: size, height: size)
+            .background(Color(hex: 0x0F1614), in: Circle())
+            .overlay(Circle().strokeBorder(FocusColor.borderDefault, lineWidth: 1))
+            .accessibilityHidden(true)
+    }
+}
+#endif

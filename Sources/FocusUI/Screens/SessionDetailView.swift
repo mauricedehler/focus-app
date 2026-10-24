@@ -1,45 +1,272 @@
 import SwiftUI
 import FocusCore
 
-/// Metadata view of one stored session (no drill-specific results).
+/// Detail view of one stored session. Read-only: shows what the session stored, never changes it.
+/// Neurodrill sessions get a drill-specific layout (training, task, self-report); sessions of the earlier drills keep
+/// the generic metadata list, where trials and readiness still mean something.
 struct SessionDetailView: View {
     @Environment(AppModel.self) private var model
     let sessionId: UUID
 
     var body: some View {
         if let session = model.session(id: sessionId) {
-            List {
-                Section("Übersicht") {
-                    LabeledContent("Art", value: session.kind.displayName)
-                    LabeledContent("Status", value: session.phase.displayName)
-                    LabeledContent("Erstellt") {
-                        Text(session.createdAt, format: .dateTime)
-                    }
-                    if let drill = session.drill {
-                        LabeledContent("Drill", value: "\(drill.drillId) v\(drill.drillVersion)")
-                    }
-                    LabeledContent("Trials", value: "\(session.trials.count)")
-                    LabeledContent("Unterbrechungen", value: "\(session.lifecycle.interruptionCount)")
-                    LabeledContent("Zustand erfasst", value: session.readiness == nil ? "nein" : "ja")
-                    LabeledContent("Gerät", value: session.device.model)
-                    LabeledContent("Bildrate", value: session.device.observedRefreshRateHz.map { "\(Int($0.rounded())) Hz (beobachtet)" }
-                        ?? session.device.displayRefreshRateHz.map { "max. \($0) Hz" } ?? "–")
-                }
-
-                Section("Ablauf") {
-                    ForEach(Array(session.lifecycle.events.enumerated()), id: \.offset) { _, event in
-                        HStack {
-                            Text(event.phase.displayName)
-                            Spacer()
-                            Text(event.at, format: .dateTime.hour().minute().second())
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                }
+            #if canImport(UIKit)
+            if let detail = NeuroSessionDetail(session) {
+                NeuroSessionDetailView(session: session, detail: detail)
+            } else {
+                LegacySessionDetailView(session: session)
             }
-            .navigationTitle(session.kind.displayName)
+            #else
+            LegacySessionDetailView(session: session)
+            #endif
         } else {
             ContentUnavailableView("Session nicht gefunden", systemImage: "questionmark.folder")
         }
     }
 }
+
+/// Generic metadata of sessions from the earlier drills (unchanged content).
+private struct LegacySessionDetailView: View {
+    @Environment(AppModel.self) private var model
+    let session: SessionRecord
+
+    var body: some View {
+        List {
+            Section("Übersicht") {
+                LabeledContent("Art", value: session.kind.displayName)
+                LabeledContent("Status", value: session.phase.displayName)
+                LabeledContent("Erstellt") {
+                    Text(session.createdAt, format: .dateTime)
+                }
+                if let drill = session.drill {
+                    LabeledContent("Drill", value: model.drillRegistry.drill(id: drill.drillId)?.name ?? drill.drillId)
+                }
+                LabeledContent("Trials", value: "\(session.trials.count)")
+                LabeledContent("Unterbrechungen", value: "\(session.lifecycle.interruptionCount)")
+                LabeledContent("Zustand erfasst", value: session.readiness == nil ? "nein" : "ja")
+                LabeledContent("Gerät", value: session.device.model)
+                LabeledContent("Bildrate", value: SessionDetailText.refreshRate(session.device))
+            }.listRowBackground(FocusColor.surfacePrimary)
+
+            Section("Technische Details") {
+                if let drill = session.drill {
+                    LabeledContent("Drill-Kennung", value: "\(drill.drillId) v\(drill.drillVersion)")
+                }
+                LabeledContent("Session-ID", value: session.id.uuidString.prefix(8) + "…")
+            }.listRowBackground(FocusColor.surfacePrimary)
+            Section("Ablauf") {
+                ForEach(Array(session.lifecycle.events.enumerated()), id: \.offset) { _, event in
+                    HStack {
+                        Text(event.phase.displayName)
+                        Spacer()
+                        Text(event.at, format: .dateTime.hour().minute().second())
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            }.listRowBackground(FocusColor.surfacePrimary)
+        }
+        .navigationTitle(session.kind.displayName)
+        .focusListStyle()
+    }
+}
+
+enum SessionDetailText {
+    static func refreshRate(_ device: DeviceContext) -> String {
+        device.observedRefreshRateHz.map { "\(Int($0.rounded())) Hz (beobachtet)" }
+            ?? device.displayRefreshRateHz.map { "max. \($0) Hz" } ?? "–"
+    }
+
+    static func seconds(_ ms: Double) -> String { "\(Int((ms / 1000).rounded())) Sekunden" }
+}
+
+#if canImport(UIKit)
+
+/// What a neurodrill session stored, reduced to the facts that belong to that drill. Only values that exist in the
+/// record are listed; nothing is derived beyond counting and rounding.
+struct NeuroSessionDetail {
+    let drillName: String
+    let mode: String
+    let training: [(String, String)]
+    /// Peripheral display mode only: task metrics.
+    let task: [(String, String)]?
+    let selfReport: [(String, String)]?
+    let reportedSymptoms: Bool
+    let safetyText: String
+    let noMeasurement: String
+    /// Display modes: the refresh rate is relevant for the on-screen targets.
+    let usesDisplay: Bool
+
+    init?(_ s: SessionRecord) {
+        let status = SessionStatusText.line(s)
+        if let r = s.preciseSaccades {
+            drillName = "Präzise Sakkaden"
+            mode = r.modeId.displayName
+            var facts = [("Trainingsmodus", mode), ("Status", status),
+                         ("Aktive Trainingszeit", SessionDetailText.seconds(r.activeTrainingMs)),
+                         ("Geplante Dauer", SessionDetailText.seconds(r.plannedDurationSeconds * 1000))]
+            facts.append(("Rhythmus", r.configuration.display?.legacyPacing?.bpm.map { "\($0) BPM (frühere Version)" } ?? "Selbstgesteuert"))
+            facts.append(("Pausen", Self.pauses(r.pauses.count)))
+            training = facts
+            task = nil
+            selfReport = r.feedback.map { f in
+                [("Blickziel klar fixiert", f.fixationClarity?.displayName ?? "Nicht beantwortet"),
+                 ("Beschwerden", Self.symptoms(f.symptomsAnswered, f.symptoms.map(\.displayName)))]
+            }
+            reportedSymptoms = r.feedback?.reportedSymptoms ?? false
+            safetyText = "Mach eine Pause und steigere das Training nicht. Bei anhaltenden oder ausgeprägten Beschwerden lass sie bitte medizinisch abklären."
+            noMeasurement = SaccadeTexts.noMeasurement
+            usesDisplay = r.modeId == .display
+        } else if let r = s.convergence {
+            drillName = Convergence.name
+            mode = "Realitätsmodus"
+            training = [("Trainingsmodus", mode), ("Status", status),
+                        ("Aktive Trainingszeit", SessionDetailText.seconds(r.activeTrainingMs)),
+                        ("Geplante Dauer", SessionDetailText.seconds(r.plannedDurationSeconds * 1000)),
+                        ("Rhythmus", "Selbstgesteuert"), ("Pausen", Self.pauses(r.pauses.count))]
+                + Self.relaxation(r.relaxation)
+            task = nil
+            selfReport = r.feedback.map { f in
+                [("Fingerkuppe fixiert", f.fixation?.displayName ?? "Nicht beantwortet"),
+                 ("Beschwerden", Self.symptoms(f.symptomsAnswered, f.symptoms.map(\.displayName)))]
+            }
+            reportedSymptoms = r.feedback?.reportedSymptoms ?? false
+            safetyText = "Mach eine Pause und steigere das Training nicht. Lass wiederholt auftretende oder anhaltende Beschwerden bitte fachlich abklären."
+            noMeasurement = ConvergenceInstructions.noMeasurement
+            usesDisplay = false
+        } else if let r = s.peripheralAttention {
+            drillName = PeripheralHistory.title(r.modeId)          // the variant that ran, as in the history
+            mode = r.modeId.displayName
+            training = [("Trainingsmodus", mode), ("Status", status),
+                        ("Aktive Trainingszeit", SessionDetailText.seconds(r.activeTrainingMs)),
+                        ("Geplante Dauer", SessionDetailText.seconds(r.plannedDurationSeconds * 1000)),
+                        ("Ausführung", "Selbstgesteuert"), ("Pausen", Self.pauses(r.pauses.count))]
+                + Self.relaxation(r.relaxation)
+            task = r.display.map { [("Gültige Berührungen", "\($0.hitCount)"), ("Timeouts", "\($0.timeoutCount)")] }
+            selfReport = r.feedback.map { f in
+                [("Fixationspunkt im Blick", f.fixation?.displayName ?? "Nicht beantwortet"),
+                 ("Beschwerden", Self.symptoms(f.symptomsAnswered, f.symptoms.map(\.displayName)))]
+            }
+            reportedSymptoms = r.feedback?.reportedSymptoms ?? false
+            safetyText = "Mach eine Pause und steigere das Training nicht. Lass wiederholt auftretende oder anhaltende Beschwerden bitte fachlich abklären."
+            noMeasurement = PeripheralTexts.resultFootnote(r.modeId)
+            usesDisplay = r.modeId == .display
+        } else {
+            return nil
+        }
+    }
+
+    private static func pauses(_ n: Int) -> String { n == 0 ? "Keine" : "\(n)" }
+
+    private static func symptoms(_ answered: Bool, _ names: [String]) -> String {
+        guard answered else { return "Nicht beantwortet" }
+        return names.isEmpty ? "Keine" : names.joined(separator: ", ")
+    }
+
+    private static func relaxation(_ r: ConvergenceRelaxation?) -> [(String, String)] {
+        guard let r else { return [] }
+        return [("Entspannungsphase", r.outcome == .completed ? "Abgeschlossen (\(r.plannedSeconds) Sekunden)" : "Übersprungen")]
+    }
+}
+
+/// Neuro Design layout: header, training facts, task metrics (if any), self-report, collapsed technical details.
+private struct NeuroSessionDetailView: View {
+    let session: SessionRecord
+    let detail: NeuroSessionDetail
+    @State private var showsTechnical = false
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: FocusSpacing.screen) {
+                ResultHeader(completed: session.phase == .completed, title: detail.drillName,
+                             subtitle: session.createdAt.formatted(.dateTime.weekday(.wide).day().month(.wide).hour().minute()))
+                    .padding(.top, FocusSpacing.s)
+
+                section("Training") { FactsCard(facts: detail.training) }
+
+                if let task = detail.task {
+                    section("Aufgabe") {
+                        // Task metrics (measurement role: Neural Blue) – describe the task only.
+                        FactsCard(facts: task, valueColor: FocusAccentRole.measurement.color)
+                        TaskOnlyNote()                          // shown once; the footnote below does not repeat it
+                    }
+                }
+
+                section("Selbstauskunft") {
+                    if let report = detail.selfReport {
+                        FactsCard(facts: report)
+                    } else {
+                        FocusCard {
+                            Text("Für diese Session wurde keine Rückmeldung gespeichert.")
+                                .focusFont(.body).foregroundStyle(FocusColor.textMuted).fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    if detail.reportedSymptoms {
+                        SafetyNoticeCard(text: detail.safetyText)
+                    }
+                    note("Deine Antworten sind eine Selbstauskunft. " + detail.noMeasurement)
+                }
+
+                technical
+            }
+            .padding(.horizontal, FocusSpacing.screen)
+            .padding(.bottom, FocusSpacing.l)
+        }
+        .background(FocusColor.backgroundPrimary.ignoresSafeArea())
+        .navigationTitle("Session")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: FocusSpacing.s) {
+            SectionLabel(text: title).padding(.horizontal, 4).accessibilityAddTraits(.isHeader)
+            content()
+        }
+    }
+
+    private func note(_ text: String) -> some View {
+        Text(text).focusFont(.statLabel).foregroundStyle(FocusColor.textMuted)
+            .fixedSize(horizontal: false, vertical: true).padding(.horizontal, 4)
+    }
+
+    /// Device, version and lifecycle: kept for traceability, collapsed so they do not compete with the training facts.
+    private var technical: some View {
+        VStack(alignment: .leading, spacing: FocusSpacing.s) {
+            Button {
+                withAnimation(FocusMotion.reveal) { showsTechnical.toggle() }
+            } label: {
+                HStack {
+                    SectionLabel(text: "Technische Details")
+                    Spacer()
+                    Image(systemName: "chevron.down").font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(FocusColor.textMuted)
+                        .rotationEffect(.degrees(showsTechnical ? 180 : 0))
+                        .accessibilityHidden(true)
+                }
+                .padding(.horizontal, 4)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(showsTechnical ? "Eingeblendet" : "Ausgeblendet")
+
+            if showsTechnical {
+                FactsCard(facts: technicalFacts)
+                FactsCard(facts: session.lifecycle.events.map {
+                    ($0.phase.displayName, $0.at.formatted(.dateTime.hour().minute().second()))
+                })
+            }
+        }
+    }
+
+    private var technicalFacts: [(String, String)] {
+        var facts: [(String, String)] = []
+        if let drill = session.drill { facts.append(("Drill-Version", "v\(drill.drillVersion)")) }
+        facts.append(("Gerät", session.device.model + (session.device.isSimulator ? " (Simulator)" : "")))
+        facts.append(("iOS", session.device.osVersion))
+        if detail.usesDisplay { facts.append(("Bildrate", SessionDetailText.refreshRate(session.device))) }
+        facts.append(("App-Version", session.appVersion))
+        facts.append(("Session-ID", String(session.id.uuidString.prefix(8)) + "…"))
+        return facts
+    }
+}
+#endif

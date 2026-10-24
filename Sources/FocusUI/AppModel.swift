@@ -16,16 +16,24 @@ public final class AppModel {
     public private(set) var recoverableSessions: [SessionRecord] = []
     /// Last background-save failure, if any (shown, never hidden).
     public private(set) var autosaveError: String?
+    /// Session Data Safety V1: discarded sessions (moved unchanged into `FocusData/trash/`).
+    public private(set) var trash: [TrashEntry] = []
+    public private(set) var trashUnreadable: [String] = []
+    /// Last event-log write failure (data operations are never blocked by it).
+    public private(set) var eventLogError: String?
 
     private let repository: (any SessionRepository)?
     /// All writes go through one serial queue, so a queued autosave can never overwrite a later final save.
     private let persistQueue = DispatchQueue(label: "focus.session-persistence", qos: .userInitiated)
     private var didCheckRecovery = false
     private var recoveryDetectedAt = Date.now
+    private let events: SessionEventRecorder?
 
     public init(repository: (any SessionRepository)?, drillRegistry: DrillRegistry = DrillRegistry()) {
         self.repository = repository
         self.drillRegistry = drillRegistry
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.0.0"
+        events = repository.map { SessionEventRecorder(log: $0.eventLog, appVersion: version) }
     }
 
     /// Production setup: local files in Application Support. Storage failure is shown, not hidden.
@@ -70,9 +78,22 @@ public final class AppModel {
                 didCheckRecovery = true
                 recoveryDetectedAt = .now
                 recoverableSessions = SessionRecoveryPolicy.unfinished(sessions)
+                let counts = repository.fileCounts()
+                events?.appStarted(sessions: result.sessions, activeFiles: counts.active, trash: counts.trash,
+                                   location: { repository.location(of: $0) })
+                eventLogError = events?.writeError
             }
+            loadTrash()
         } catch {
             loadError = error.localizedDescription
+        }
+    }
+
+    private func loadTrash() {
+        guard let repository else { return }
+        if let result = try? repository.trashedSessions() {
+            trash = result.entries
+            trashUnreadable = result.unreadable
         }
     }
 
@@ -84,6 +105,8 @@ public final class AppModel {
         do {
             // Waits for queued autosaves first, so this (final) state is written last.
             try persistQueue.sync { try repository.save(session) }
+            events?.sessionSaved(session)
+            eventLogError = events?.writeError
             load()
             return nil
         } catch {
@@ -95,9 +118,11 @@ public final class AppModel {
     /// Does not reload the session list. Writes are atomic; order is preserved by the serial queue.
     public func autosave(_ session: SessionRecord) {
         guard let repository else { return }
+        let events = events
         persistQueue.async { [weak self] in
             do {
                 try repository.save(session)
+                events?.sessionSaved(session)
             } catch {
                 let message = "Zwischenspeichern fehlgeschlagen: \(error.localizedDescription)"
                 Task { @MainActor in self?.autosaveError = message }
@@ -121,18 +146,75 @@ public final class AppModel {
         }
     }
 
-    /// "Verwerfen": permanently deletes the unfinished session file (user-confirmed).
+    // MARK: Trash (Session Data Safety V1)
+    //
+    // Order of every operation: log the start → do the file operation → only on success change the visible state and
+    // log the result. A crash in between is reconciled at the next start (`SessionEventDerivation.reconcile`).
+
+    /// "In den Papierkorb": moves the unfinished session file unchanged into the trash (no permanent deletion).
     @discardableResult
     public func discardRecoveredSession(id: UUID) -> String? {
-        guard let repository, recoverableSessions.contains(where: { $0.id == id }) else { return nil }
+        guard let repository, let session = recoverableSessions.first(where: { $0.id == id }) else { return nil }
+        let op = UUID()
+        events?.operation(.operationStarted, .discard, id: id, operationId: op, drillId: session.drill?.drillId)
         do {
-            try persistQueue.sync { try repository.delete(id: id) }
-            recoverableSessions.removeAll { $0.id == id }
-            load()
-            return nil
+            try persistQueue.sync { _ = try repository.moveToTrash(id: id) }
         } catch {
+            events?.operation(.operationFailed, .discard, id: id, operationId: op, drillId: session.drill?.drillId)
+            eventLogError = events?.writeError
             return error.localizedDescription
         }
+        recoverableSessions.removeAll { $0.id == id }
+        events?.operation(.sessionDiscarded, .discard, id: id, operationId: op, drillId: session.drill?.drillId)
+        eventLogError = events?.writeError
+        load()
+        return nil
+    }
+
+    /// Moves a trash entry back. An unfinished session is offered again as "Nicht abgeschlossen"; a completed one
+    /// appears in the history as before.
+    @discardableResult
+    public func restoreFromTrash(_ entry: TrashEntry) -> String? {
+        guard let repository else { return "Kein lokaler Speicher verfügbar." }
+        let id = entry.session.id
+        let op = UUID()
+        events?.operation(.operationStarted, .restore, id: id, operationId: op, drillId: entry.session.drill?.drillId)
+        do {
+            try persistQueue.sync { _ = try repository.restoreFromTrash(fileName: entry.fileName) }
+        } catch {
+            events?.operation(.operationFailed, .restore, id: id, operationId: op, drillId: entry.session.drill?.drillId)
+            eventLogError = events?.writeError
+            return error.localizedDescription
+        }
+        events?.markLogged(entry.session)
+        events?.operation(.sessionRestored, .restore, id: id, operationId: op, drillId: entry.session.drill?.drillId)
+        eventLogError = events?.writeError
+        load()
+        if let restored = sessions.first(where: { $0.id == id }), !restored.phase.isTerminal,
+           !recoverableSessions.contains(where: { $0.id == id }) {
+            recoverableSessions.append(restored)
+        }
+        return nil
+    }
+
+    /// Permanently deletes one trash entry (explicitly confirmed in the UI). The only permanent deletion.
+    @discardableResult
+    public func deletePermanently(_ entry: TrashEntry) -> String? {
+        guard let repository else { return "Kein lokaler Speicher verfügbar." }
+        let id = entry.session.id
+        let op = UUID()
+        events?.operation(.operationStarted, .deletePermanently, id: id, operationId: op, drillId: entry.session.drill?.drillId)
+        do {
+            try persistQueue.sync { try repository.deleteFromTrash(fileName: entry.fileName) }
+        } catch {
+            events?.operation(.operationFailed, .deletePermanently, id: id, operationId: op, drillId: entry.session.drill?.drillId)
+            eventLogError = events?.writeError
+            return error.localizedDescription
+        }
+        events?.operation(.sessionDeletedPermanently, .deletePermanently, id: id, operationId: op, drillId: entry.session.drill?.drillId)
+        eventLogError = events?.writeError
+        loadTrash()
+        return nil
     }
 
     public var appVersion: String {

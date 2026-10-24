@@ -79,17 +79,23 @@ import Testing
         }
     }
 
-    // 17, 18, 19
+    // 17, 18, 19 — since the dark-green redesign the library lives in the Training tab and Home is a dashboard.
     @Test func homeIsNeutralAndDebugToolsStayDebugOnly() throws {
         let home = try text("Sources/FocusUI/Screens/HomeView.swift")
-        #expect(home.contains("Neuroathletisches Training") && home.contains("Hier entstehen deine zukünftigen neuroathletischen Trainingsbereiche."))
-        #expect(home.contains("Neuroathletische Assessments") && home.contains("Noch keine Assessments verfügbar."))
-        #expect(!home.contains("Chart") && !home.contains("Verlauf\""))
-        let routes = ["AppRoute.history", "AppRoute.about", "AppRoute.timingDiagnostics", "AppRoute.neuroDrill(drill.id"]
-        let linked = home.components(separatedBy: "NavigationLink(value: ").dropFirst().map { String($0.prefix { $0 != ")" }) }
-        #expect(Set(linked).isSubset(of: Set(routes)) && linked.count == 4)
+        let tabs = try text("Sources/FocusUI/Screens/TabScreens.swift")
+        #expect(tabs.contains("Neuroathletisches Training") && tabs.contains("Hier entstehen deine zukünftigen neuroathletischen Trainingsbereiche."))
+        #expect(tabs.contains("Neuroathletische Assessments") && tabs.contains("Noch keine Assessments verfügbar."))
+        // No scores, readiness values or streaks on Home; the readiness card stays an empty state.
+        for forbidden in ["/ 100", "Score", "Streak", "Badge"] { #expect(!home.contains(forbidden), "\(forbidden)") }
+        #expect(home.contains("Noch keine Messung") && home.contains("TrainingActivity.buckets") && home.contains("TodaysFocus.suggestion"))
+        // Every former Home destination is still reachable from a tab root.
+        for route in ["router.show(.history)", "router.show(.about)", "router.show(.neuroDrill(drill.id))"] {
+            #expect((home + tabs).contains(route), "\(route)")
+        }
+        #expect(tabs.contains("router.show(.timingDiagnostics)"))
         // Timing diagnostics only inside `#if DEBUG`.
-        for file in ["Sources/FocusUI/Screens/HomeView.swift", "Sources/FocusUI/Navigation/AppRouter.swift", "Sources/FocusUI/Navigation/RootView.swift"] {
+        for file in ["Sources/FocusUI/Screens/HomeView.swift", "Sources/FocusUI/Screens/TabScreens.swift",
+                     "Sources/FocusUI/Navigation/AppRouter.swift", "Sources/FocusUI/Navigation/RootView.swift"] {
             var debugDepth: [Bool] = []
             for line in try text(file).components(separatedBy: "\n") {
                 let t = line.trimmingCharacters(in: .whitespaces)

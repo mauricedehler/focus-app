@@ -440,8 +440,9 @@ import Testing
         for file in files {
             let text = try String(contentsOf: file, encoding: .utf8)
             // Only string literals matter (comments may explain what is NOT claimed).
+            // "Gehirnerschütterung" (concussion) is the medical term of the safety notices, not a statement about the brain.
             let literals = text.split(separator: "\"", omittingEmptySubsequences: false).enumerated()
-                .filter { $0.offset % 2 == 1 }.map(\.element)
+                .filter { $0.offset % 2 == 1 }.map { $0.element.replacingOccurrences(of: "Gehirnerschütterung", with: "") }
             for literal in literals {
                 for word in forbidden where literal.localizedCaseInsensitiveContains(word) && !isNegatedDisclaimer(String(literal), word)
                     && !Self.allowedSymptomLabels.contains(where: { literal.contains($0) }) {

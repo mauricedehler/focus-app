@@ -1,0 +1,651 @@
+{
+  "appVersion": "synthetic",
+  "device": {
+    "displayRefreshRateHz": 120,
+    "inputMethod": "touch",
+    "isSimulator": true,
+    "model": "synthetic",
+    "osVersion": "0"
+  },
+  "drill": {
+    "drillId": "neuro-precise-saccades",
+    "drillVersion": 1
+  },
+  "id": "5E5E0001-0000-4000-8000-000000000002",
+  "kind": "training",
+  "lifecycle": {
+    "events": [
+      {
+        "at": "2026-01-05T10:00:00.000Z",
+        "phase": "created"
+      },
+      {
+        "at": "2026-01-05T10:00:00.000Z",
+        "phase": "running"
+      },
+      {
+        "at": "2026-01-05T10:00:00.000Z",
+        "interruptionReason": "appBackgrounded",
+        "phase": "interrupted",
+        "sessionTimeMs": 4000
+      }
+    ]
+  },
+  "preciseSaccades": {
+    "activeTrainingMs": 0,
+    "audioCues": [
+      "completionGong"
+    ],
+    "beats": [
+      {
+        "beat": 0,
+        "plannedActiveMs": 0,
+        "plannedSessionMs": 3000,
+        "presentation": {
+          "callbackAfterTarget": true,
+          "callbackMs": 2986.920375005866,
+          "estimateMethod": "nextFrameAfterLateCallback",
+          "estimatedDisplayMs": 3003.137208332191,
+          "frameDurationMs": 16.666666662786156,
+          "targetTimestampMs": 2986.470541669405
+        },
+        "side": "left",
+        "skipped": false
+      },
+      {
+        "beat": 1,
+        "plannedActiveMs": 800,
+        "plannedSessionMs": 3800,
+        "presentation": {
+          "callbackAfterTarget": true,
+          "callbackMs": 3786.932708339009,
+          "estimateMethod": "nextFrameAfterLateCallback",
+          "estimatedDisplayMs": 3803.1372083423776,
+          "frameDurationMs": 16.666666670062114,
+          "targetTimestampMs": 3786.4705416723154
+        },
+        "side": "right",
+        "skipped": false
+      },
+      {
+        "beat": 2,
+        "plannedActiveMs": 1600,
+        "plannedSessionMs": 4600,
+        "presentation": {
+          "callbackAfterTarget": true,
+          "callbackMs": 4586.98866666964,
+          "estimateMethod": "nextFrameAfterLateCallback",
+          "estimatedDisplayMs": 4603.137208330736,
+          "frameDurationMs": 16.666666662786156,
+          "targetTimestampMs": 4586.47054166795
+        },
+        "side": "left",
+        "skipped": false
+      },
+      {
+        "beat": 3,
+        "plannedActiveMs": 2400,
+        "plannedSessionMs": 5400,
+        "presentation": {
+          "callbackAfterTarget": true,
+          "callbackMs": 5386.977125002886,
+          "estimateMethod": "nextFrameAfterLateCallback",
+          "estimatedDisplayMs": 5403.137208340922,
+          "frameDurationMs": 16.666666670062114,
+          "targetTimestampMs": 5386.47054167086
+        },
+        "side": "right",
+        "skipped": false
+      },
+      {
+        "beat": 4,
+        "plannedActiveMs": 3200,
+        "plannedSessionMs": 6200,
+        "presentation": {
+          "callbackAfterTarget": true,
+          "callbackMs": 6186.944458335347,
+          "estimateMethod": "nextFrameAfterLateCallback",
+          "estimatedDisplayMs": 6203.137208329281,
+          "frameDurationMs": 16.666666662786156,
+          "targetTimestampMs": 6186.470541666495
+        },
+        "side": "left",
+        "skipped": false
+      },
+      {
+        "beat": 5,
+        "plannedActiveMs": 4000,
+        "plannedSessionMs": 7000,
+        "presentation": {
+          "callbackAfterTarget": true,
+          "callbackMs": 6986.918416667322,
+          "estimateMethod": "nextFrameAfterLateCallback",
+          "estimatedDisplayMs": 7003.137208332191,
+          "frameDurationMs": 16.666666662786156,
+          "targetTimestampMs": 6986.470541669405
+        },
+        "side": "right",
+        "skipped": false
+      },
+      {
+        "beat": 6,
+        "plannedActiveMs": 4800,
+        "plannedSessionMs": 7800,
+        "presentation": {
+          "callbackAfterTarget": true,
+          "callbackMs": 7786.942500002624,
+          "estimateMethod": "nextFrameAfterLateCallback",
+          "estimatedDisplayMs": 7803.137208342378,
+          "frameDurationMs": 16.666666670062114,
+          "targetTimestampMs": 7786.470541672315
+        },
+        "side": "left",
+        "skipped": false
+      },
+      {
+        "beat": 7,
+        "plannedActiveMs": 5600,
+        "plannedSessionMs": 8600,
+        "presentation": {
+          "callbackAfterTarget": true,
+          "callbackMs": 8586.957500003336,
+          "estimateMethod": "nextFrameAfterLateCallback",
+          "estimatedDisplayMs": 8603.137208330736,
+          "frameDurationMs": 16.666666662786156,
+          "targetTimestampMs": 8586.47054166795
+        },
+        "side": "right",
+        "skipped": false
+      },
+      {
+        "beat": 8,
+        "plannedActiveMs": 6400,
+        "plannedSessionMs": 9400,
+        "presentation": {
+          "callbackAfterTarget": true,
+          "callbackMs": 9386.928250001802,
+          "estimateMethod": "nextFrameAfterLateCallback",
+          "estimatedDisplayMs": 9403.137208340922,
+          "frameDurationMs": 16.666666670062114,
+          "targetTimestampMs": 9386.47054167086
+        },
+        "side": "left",
+        "skipped": false
+      },
+      {
+        "beat": 9,
+        "plannedActiveMs": 7200,
+        "plannedSessionMs": 10200,
+        "presentation": {
+          "callbackAfterTarget": true,
+          "callbackMs": 10187.008166671149,
+          "estimateMethod": "nextFrameAfterLateCallback",
+          "estimatedDisplayMs": 10203.13720832928,
+          "frameDurationMs": 16.666666662786156,
+          "targetTimestampMs": 10186.470541666495
+        },
+        "side": "right",
+        "skipped": false
+      },
+      {
+        "beat": 10,
+        "plannedActiveMs": 8000,
+        "plannedSessionMs": 11000,
+        "presentation": {
+          "callbackAfterTarget": true,
+          "callbackMs": 10986.958625006082,
+          "estimateMethod": "nextFrameAfterLateCallback",
+          "estimatedDisplayMs": 11003.137208332191,
+          "frameDurationMs": 16.666666662786156,
+          "targetTimestampMs": 10986.470541669405
+        },
+        "side": "left",
+        "skipped": false
+      },
+      {
+        "beat": 11,
+        "plannedActiveMs": 8800,
+        "plannedSessionMs": 11800,
+        "presentation": {
+          "callbackAfterTarget": true,
+          "callbackMs": 11786.98979166802,
+          "estimateMethod": "nextFrameAfterLateCallback",
+          "estimatedDisplayMs": 11803.137208342378,
+          "frameDurationMs": 16.666666670062114,
+          "targetTimestampMs": 11786.470541672315
+        },
+        "side": "right",
+        "skipped": false
+      },
+      {
+        "beat": 12,
+        "plannedActiveMs": 9600,
+        "plannedSessionMs": 12600,
+        "presentation": {
+          "callbackAfterTarget": true,
+          "callbackMs": 12586.978625004122,
+          "estimateMethod": "nextFrameAfterLateCallback",
+          "estimatedDisplayMs": 12603.137208330736,
+          "frameDurationMs": 16.666666662786156,
+          "targetTimestampMs": 12586.47054166795
+        },
+        "side": "left",
+        "skipped": false
+      },
+      {
+        "beat": 13,
+        "plannedActiveMs": 10400,
+        "plannedSessionMs": 13400,
+        "presentation": {
+          "callbackAfterTarget": true,
+          "callbackMs": 13386.936916671402,
+          "estimateMethod": "nextFrameAfterLateCallback",
+          "estimatedDisplayMs": 13403.137208340922,
+          "frameDurationMs": 16.666666670062114,
+          "targetTimestampMs": 13386.47054167086
+        },
+        "side": "right",
+        "skipped": false
+      },
+      {
+        "beat": 14,
+        "plannedActiveMs": 11200,
+        "plannedSessionMs": 14200,
+        "presentation": {
+          "callbackAfterTarget": true,
+          "callbackMs": 14186.967916670255,
+          "estimateMethod": "nextFrameAfterLateCallback",
+          "estimatedDisplayMs": 14203.13720832928,
+          "frameDurationMs": 16.666666662786156,
+          "targetTimestampMs": 14186.470541666495
+        },
+        "side": "left",
+        "skipped": false
+      },
+      {
+        "beat": 15,
+        "plannedActiveMs": 12000,
+        "plannedSessionMs": 15000,
+        "presentation": {
+          "callbackAfterTarget": true,
+          "callbackMs": 14986.970375000965,
+          "estimateMethod": "nextFrameAfterLateCallback",
+          "estimatedDisplayMs": 15003.137208332191,
+          "frameDurationMs": 16.666666662786156,
+          "targetTimestampMs": 14986.470541669405
+        },
+        "side": "right",
+        "skipped": false
+      },
+      {
+        "beat": 16,
+        "plannedActiveMs": 12800,
+        "plannedSessionMs": 15800,
+        "presentation": {
+          "callbackAfterTarget": true,
+          "callbackMs": 15786.978458338126,
+          "estimateMethod": "nextFrameAfterLateCallback",
+          "estimatedDisplayMs": 15803.137208342378,
+          "frameDurationMs": 16.666666670062114,
+          "targetTimestampMs": 15786.470541672315
+        },
+        "side": "left",
+        "skipped": false
+      },
+      {
+        "beat": 17,
+        "plannedActiveMs": 13600,
+        "plannedSessionMs": 16600,
+        "presentation": {
+          "callbackAfterTarget": true,
+          "callbackMs": 16586.99991666799,
+          "estimateMethod": "nextFrameAfterLateCallback",
+          "estimatedDisplayMs": 16603.137208330736,
+          "frameDurationMs": 16.666666662786156,
+          "targetTimestampMs": 16586.47054166795
+        },
+        "side": "right",
+        "skipped": false
+      },
+      {
+        "beat": 18,
+        "plannedActiveMs": 14400,
+        "plannedSessionMs": 17400,
+        "presentation": {
+          "callbackAfterTarget": true,
+          "callbackMs": 17387.022708338918,
+          "estimateMethod": "nextFrameAfterLateCallback",
+          "estimatedDisplayMs": 17403.137208340922,
+          "frameDurationMs": 16.666666670062114,
+          "targetTimestampMs": 17386.47054167086
+        },
+        "side": "left",
+        "skipped": false
+      },
+      {
+        "beat": 19,
+        "plannedActiveMs": 15200,
+        "plannedSessionMs": 18200,
+        "presentation": {
+          "callbackAfterTarget": true,
+          "callbackMs": 18187.03391667077,
+          "estimateMethod": "nextFrameAfterLateCallback",
+          "estimatedDisplayMs": 18203.13720832928,
+          "frameDurationMs": 16.666666662786156,
+          "targetTimestampMs": 18186.470541666495
+        },
+        "side": "right",
+        "skipped": false
+      },
+      {
+        "beat": 20,
+        "plannedActiveMs": 16000,
+        "plannedSessionMs": 19000,
+        "presentation": {
+          "callbackAfterTarget": true,
+          "callbackMs": 18986.977083339298,
+          "estimateMethod": "nextFrameAfterLateCallback",
+          "estimatedDisplayMs": 19003.13720833219,
+          "frameDurationMs": 16.666666662786156,
+          "targetTimestampMs": 18986.470541669405
+        },
+        "side": "left",
+        "skipped": false
+      },
+      {
+        "beat": 21,
+        "plannedActiveMs": 16800,
+        "plannedSessionMs": 19800,
+        "presentation": {
+          "callbackAfterTarget": true,
+          "callbackMs": 19786.98712500045,
+          "estimateMethod": "nextFrameAfterLateCallback",
+          "estimatedDisplayMs": 19803.137208342378,
+          "frameDurationMs": 16.666666670062114,
+          "targetTimestampMs": 19786.470541672315
+        },
+        "side": "right",
+        "skipped": false
+      },
+      {
+        "beat": 22,
+        "plannedActiveMs": 17600,
+        "plannedSessionMs": 20600,
+        "presentation": {
+          "callbackAfterTarget": true,
+          "callbackMs": 20586.97154167021,
+          "estimateMethod": "nextFrameAfterLateCallback",
+          "estimatedDisplayMs": 20603.137208330736,
+          "frameDurationMs": 16.666666662786156,
+          "targetTimestampMs": 20586.47054166795
+        },
+        "side": "left",
+        "skipped": false
+      },
+      {
+        "beat": 23,
+        "plannedActiveMs": 18400,
+        "plannedSessionMs": 21400,
+        "presentation": {
+          "callbackAfterTarget": true,
+          "callbackMs": 21386.976125002548,
+          "estimateMethod": "nextFrameAfterLateCallback",
+          "estimatedDisplayMs": 21403.137208340922,
+          "frameDurationMs": 16.666666670062114,
+          "targetTimestampMs": 21386.47054167086
+        },
+        "side": "right",
+        "skipped": false
+      },
+      {
+        "beat": 24,
+        "plannedActiveMs": 19200,
+        "plannedSessionMs": 22200,
+        "presentation": {
+          "callbackAfterTarget": true,
+          "callbackMs": 22186.978000005183,
+          "estimateMethod": "nextFrameAfterLateCallback",
+          "estimatedDisplayMs": 22203.13720832928,
+          "frameDurationMs": 16.666666662786156,
+          "targetTimestampMs": 22186.470541666495
+        },
+        "side": "left",
+        "skipped": false
+      },
+      {
+        "beat": 25,
+        "plannedActiveMs": 20000,
+        "plannedSessionMs": 23000,
+        "presentation": {
+          "callbackAfterTarget": true,
+          "callbackMs": 22986.97020833788,
+          "estimateMethod": "nextFrameAfterLateCallback",
+          "estimatedDisplayMs": 23003.13720833219,
+          "frameDurationMs": 16.666666662786156,
+          "targetTimestampMs": 22986.470541669405
+        },
+        "side": "right",
+        "skipped": false
+      },
+      {
+        "beat": 26,
+        "plannedActiveMs": 20800,
+        "plannedSessionMs": 23800,
+        "presentation": {
+          "callbackAfterTarget": true,
+          "callbackMs": 23787.019916671852,
+          "estimateMethod": "nextFrameAfterLateCallback",
+          "estimatedDisplayMs": 23803.137208342378,
+          "frameDurationMs": 16.666666670062114,
+          "targetTimestampMs": 23786.470541672315
+        },
+        "side": "left",
+        "skipped": false
+      },
+      {
+        "beat": 27,
+        "plannedActiveMs": 21600,
+        "plannedSessionMs": 24600,
+        "presentation": {
+          "callbackAfterTarget": true,
+          "callbackMs": 24587.00250000402,
+          "estimateMethod": "nextFrameAfterLateCallback",
+          "estimatedDisplayMs": 24603.137208330736,
+          "frameDurationMs": 16.666666662786156,
+          "targetTimestampMs": 24586.47054166795
+        },
+        "side": "right",
+        "skipped": false
+      },
+      {
+        "beat": 28,
+        "plannedActiveMs": 22400,
+        "plannedSessionMs": 25400,
+        "presentation": {
+          "callbackAfterTarget": true,
+          "callbackMs": 25386.981875002675,
+          "estimateMethod": "nextFrameAfterLateCallback",
+          "estimatedDisplayMs": 25403.137208340922,
+          "frameDurationMs": 16.666666670062114,
+          "targetTimestampMs": 25386.47054167086
+        },
+        "side": "left",
+        "skipped": false
+      },
+      {
+        "beat": 29,
+        "plannedActiveMs": 23200,
+        "plannedSessionMs": 26200,
+        "presentation": {
+          "callbackAfterTarget": true,
+          "callbackMs": 26187.003833336348,
+          "estimateMethod": "nextFrameAfterLateCallback",
+          "estimatedDisplayMs": 26203.13720832928,
+          "frameDurationMs": 16.666666662786156,
+          "targetTimestampMs": 26186.470541666495
+        },
+        "side": "right",
+        "skipped": false
+      },
+      {
+        "beat": 30,
+        "plannedActiveMs": 24000,
+        "plannedSessionMs": 27000,
+        "presentation": {
+          "callbackAfterTarget": true,
+          "callbackMs": 26986.946375000116,
+          "estimateMethod": "nextFrameAfterLateCallback",
+          "estimatedDisplayMs": 27003.13720833219,
+          "frameDurationMs": 16.666666662786156,
+          "targetTimestampMs": 26986.470541669405
+        },
+        "side": "left",
+        "skipped": false
+      },
+      {
+        "beat": 31,
+        "plannedActiveMs": 24800,
+        "plannedSessionMs": 27800,
+        "presentation": {
+          "callbackAfterTarget": true,
+          "callbackMs": 27786.995291666244,
+          "estimateMethod": "nextFrameAfterLateCallback",
+          "estimatedDisplayMs": 27803.137208342378,
+          "frameDurationMs": 16.666666670062114,
+          "targetTimestampMs": 27786.470541672315
+        },
+        "side": "right",
+        "skipped": false
+      },
+      {
+        "beat": 32,
+        "plannedActiveMs": 25600,
+        "plannedSessionMs": 28600,
+        "presentation": {
+          "callbackAfterTarget": true,
+          "callbackMs": 28586.948250005662,
+          "estimateMethod": "nextFrameAfterLateCallback",
+          "estimatedDisplayMs": 28603.137208330736,
+          "frameDurationMs": 16.666666662786156,
+          "targetTimestampMs": 28586.47054166795
+        },
+        "side": "left",
+        "skipped": false
+      },
+      {
+        "beat": 33,
+        "plannedActiveMs": 26400,
+        "plannedSessionMs": 29400,
+        "presentation": {
+          "callbackAfterTarget": true,
+          "callbackMs": 29386.996666667983,
+          "estimateMethod": "nextFrameAfterLateCallback",
+          "estimatedDisplayMs": 29403.137208340922,
+          "frameDurationMs": 16.666666670062114,
+          "targetTimestampMs": 29386.47054167086
+        },
+        "side": "right",
+        "skipped": false
+      },
+      {
+        "beat": 34,
+        "plannedActiveMs": 27200,
+        "plannedSessionMs": 30200,
+        "presentation": {
+          "callbackAfterTarget": true,
+          "callbackMs": 30186.999500001548,
+          "estimateMethod": "nextFrameAfterLateCallback",
+          "estimatedDisplayMs": 30203.13720832928,
+          "frameDurationMs": 16.666666662786156,
+          "targetTimestampMs": 30186.470541666495
+        },
+        "side": "left",
+        "skipped": false
+      },
+      {
+        "beat": 35,
+        "plannedActiveMs": 28000,
+        "plannedSessionMs": 31000,
+        "presentation": {
+          "callbackAfterTarget": true,
+          "callbackMs": 30986.95941666665,
+          "estimateMethod": "nextFrameAfterLateCallback",
+          "estimatedDisplayMs": 31003.13720833219,
+          "frameDurationMs": 16.666666662786156,
+          "targetTimestampMs": 30986.470541669405
+        },
+        "side": "right",
+        "skipped": false
+      },
+      {
+        "beat": 36,
+        "plannedActiveMs": 28800,
+        "plannedSessionMs": 31800,
+        "presentation": {
+          "callbackAfterTarget": true,
+          "callbackMs": 31786.999166666646,
+          "estimateMethod": "nextFrameAfterLateCallback",
+          "estimatedDisplayMs": 31803.137208342378,
+          "frameDurationMs": 16.666666670062114,
+          "targetTimestampMs": 31786.470541672315
+        },
+        "side": "left",
+        "skipped": false
+      },
+      {
+        "beat": 37,
+        "plannedActiveMs": 29600,
+        "plannedSessionMs": 32600,
+        "presentation": {
+          "callbackAfterTarget": true,
+          "callbackMs": 32586.975666672515,
+          "estimateMethod": "nextFrameAfterLateCallback",
+          "estimatedDisplayMs": 32603.137208330736,
+          "frameDurationMs": 16.666666662786156,
+          "targetTimestampMs": 32586.47054166795
+        },
+        "side": "right",
+        "skipped": false
+      }
+    ],
+    "configuration": {
+      "display": {
+        "_0": {
+          "activeOpacity": 1,
+          "bpm": 75,
+          "color": "pastelGreen",
+          "inactiveOpacity": 0.5,
+          "leftXFraction": 0.15,
+          "orientation": "landscape",
+          "preparationSeconds": 3,
+          "rightXFraction": 0.85,
+          "startSide": "left",
+          "targetOpacity": 1,
+          "targetSizePoints": 20,
+          "trainingDurationSeconds": 30,
+          "yFraction": 0.5
+        }
+      }
+    },
+    "layoutHeightPoints": 382,
+    "layoutWidthPoints": 750,
+    "modeId": "display",
+    "pauses": [],
+    "plannedDurationSeconds": 30,
+    "targetDiameterPoints": 20,
+    "timing": {
+      "beyondOneFrame": 0,
+      "callbacksAfterTarget": 38,
+      "lateMsMax": 3.137208342377562,
+      "lateMsMedian": 3.1372083321912214,
+      "plannedBeats": 38,
+      "presentedBeats": 38,
+      "skippedBeats": 0
+    },
+    "trainingStartedAtSessionMs": 2986.920375005866
+  },
+  "schemaVersion": 3,
+  "timingClock": "machAbsoluteTime",
+  "trials": [],
+  "userId": "5E5E0000-0000-4000-8000-0000000000AA"
+}

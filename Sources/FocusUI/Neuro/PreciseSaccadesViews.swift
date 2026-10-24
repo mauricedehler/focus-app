@@ -36,6 +36,14 @@ extension SaccadeSymptom {
 
 enum SaccadeTexts {
     static let safety = "Beende die Übung bei Schwindel, Doppelbildern, Kopfschmerzen oder deutlichen Augenbeschwerden."
+    /// S4 (V4): task demand of this drill is fast gaze shifts.
+    static let riskGroups = "Wenn du nach einer Gehirnerschütterung noch Beschwerden hast, eine Schwindelerkrankung bekannt ist "
+        + "oder schnelle Blickwechsel bei dir Schwindel oder Kopfschmerzen auslösen, kläre die Übung vorher fachlich ab."
+
+    /// Complete safety notice per mode: existing texts unchanged, then the V4 additions (instructions and ready screen).
+    static func safetyItems(_ mode: SaccadeMode) -> [String] {
+        (mode == .display ? [DisplaySaccadePreparationView.steps[4]] : []) + [safety, riskGroups, NeuroSafety.recurringDoubleVision, NeuroSafety.urgent]
+    }
     static let noMeasurement = "Ohne Eye-Tracking misst die App keine Augenbewegungen. Gespeichert werden nur Trainingsparameter und deine Rückmeldung."
 
     static func durationText(_ seconds: Double) -> String { "\(Int(seconds.rounded())) Sekunden" }
@@ -52,44 +60,66 @@ enum SaccadeTexts {
 
 // MARK: Mode selection
 
-/// Two equal options; nothing is preselected.
+/// Two equal options; nothing is preselected. Comes after the introduction, before the mode's instructions.
 struct PreciseSaccadesModeSelectionView: View {
+    @Environment(AppRouter.self) private var router
+
     var body: some View {
-        List {
-            Section {
-                Text("Gezielte horizontale Blickwechsel zwischen zwei Zielen mit anschließender ruhiger Fixation.")
-                Text(SaccadeTexts.noMeasurement)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+        ScrollView {
+            VStack(alignment: .leading, spacing: FocusSpacing.screen) {
+                SectionLabel(text: "Modus wählen").padding(.horizontal, 4).padding(.top, FocusSpacing.s)
+                modeCard(title: "Display-Modus",
+                         text: "Trainiere kontrollierte Blickwechsel zwischen zwei Punkten auf deinem Bildschirm.",
+                         button: "Display-Modus starten", visual: .deviceLandscape, flow: .saccades(.display))
+                modeCard(title: "Realitätsmodus",
+                         text: "Trainiere mit deinen Daumen als Blickziele. Du bestimmst selbst den Rhythmus.",
+                         button: "Realitätsmodus starten", visual: .thumbs, flow: .saccades(.realWorld))
+                Text(SaccadeTexts.noMeasurement).focusFont(.statLabel).foregroundStyle(FocusColor.textMuted).padding(.horizontal, 4)
             }
-            modeSection(title: "Display-Modus",
-                        text: "Trainiere kontrollierte Blickwechsel zwischen zwei Punkten auf deinem Bildschirm.",
-                        button: "Display-Modus starten", route: .saccadePreparation(.display))
-            modeSection(title: "Realitätsmodus",
-                        text: "Trainiere mit deinen Daumen als Blickziele. Du bestimmst selbst den Rhythmus.",
-                        button: "Realitätsmodus starten", route: .saccadePreparation(.realWorld))
-            Section {
-                NavigationLink(value: AppRoute.neuroDrillHistory(PreciseSaccades.drillId)) {
-                    Label("Verlauf", systemImage: "list.bullet")
-                }
-            }
+            .padding(.horizontal, FocusSpacing.screen)
+            .padding(.bottom, FocusSpacing.l)
         }
+        .background(FocusColor.backgroundPrimary.ignoresSafeArea())
         .navigationTitle("Präzise Sakkaden")
+        .navigationBarTitleDisplayMode(.inline)
     }
 
-    private func modeSection(title: String, text: String, button: String, route: AppRoute) -> some View {
-        Section {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(title).font(.headline)
-                Text(text).foregroundStyle(.secondary)
+    private func modeCard(title: String, text: String, button: String, visual: NeuroVisual, flow: InstructionGate.Flow) -> some View {
+        Button { router.show(InstructionGate.entryRoute(flow)) } label: {
+            FocusCard {
+                NeuroIllustration(visual: visual).frame(maxWidth: .infinity).frame(height: 84)
+                Text(title).focusFont(.cardTitle).foregroundStyle(FocusColor.textPrimary).padding(.top, FocusSpacing.m)
+                Text(text).focusFont(.secondary).foregroundStyle(FocusColor.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true).padding(.top, 4)
+                HStack {
+                    Text(button).focusFont(.secondary).foregroundStyle(FocusColor.accentText)
+                    Spacer()
+                    Image(systemName: "chevron.right").foregroundStyle(FocusColor.textMuted)
+                }
+                .padding(.top, FocusSpacing.m)
             }
-            .padding(.vertical, 4)
-            NavigationLink(value: route) { Text(button) }
         }
+        .buttonStyle(PressableCardStyle())
     }
 }
 
-// MARK: Preparation
+// MARK: Preparation (ready screens: summary, safety, options, start)
+
+/// Short ready-screen points. Condensed wording of the protocol texts below; meaning unchanged.
+enum SaccadeReadyPoints {
+    static let display = [
+        "Querformat, ungefähr 50–60 cm Abstand",
+        "Bildschirm frontal, Kopf entspannt und ruhig",
+        "Erst scharf und sauber sehen, dann direkt wechseln",
+        "Eigener Rhythmus – Präzision vor Geschwindigkeit",
+    ]
+    static let realWorld = [
+        "Aufrecht und entspannt, Arme nach vorne, Fäuste mit Daumen nach oben",
+        "Daumennägel auf Augenhöhe, ungefähr 20–25 cm auseinander",
+        "Kopf ruhig, ohne den Nacken anzuspannen",
+        "Erst klar und scharf, dann wechseln – im eigenen Tempo",
+    ]
+}
 
 struct DisplaySaccadePreparationView: View {
     @Environment(AppRouter.self) private var router
@@ -98,39 +128,28 @@ struct DisplaySaccadePreparationView: View {
     @State private var dimmed = false
 
     var body: some View {
-        List {
-            Section {
-                Text("Display-Training").font(.headline)
-                ForEach(Array(Self.steps.enumerated()), id: \.offset) { i, step in
-                    Text("\(i + 1). \(step)")
-                }
-            }
-            Section {
-                Text(SaccadeTexts.safety).foregroundStyle(.secondary)
-            } header: {
-                Text("Sicherheit")
-            }
-            Section {
-                LabeledContent("Rhythmus", value: "Selbstgesteuert")
-                LabeledContent("Dauer", value: "30 Sekunden")
-            } header: {
-                Text("Ablauf")
-            } footer: {
-                Text("Beide Punkte bleiben die ganze Zeit gleich hell – es gibt kein Tempo und kein Wechselsignal. Das Training läuft im Querformat, damit die Punkte weit auseinanderliegen. Drehe dein Gerät nach dem Start waagerecht – die 3 Sekunden Vorbereitung beginnen erst im Querformat. Kein Ton während des Trainings, am Ende ein sanfter Gong.")
-            }
-            Section("Darstellung") {
-                Picker("Zielfarbe", selection: $color) {
-                    Text("Grün").tag(SaccadeTargetColor.brightGreen)
-                    Text("Orange").tag(SaccadeTargetColor.brightOrange)
-                }
-                Toggle("Größere Zielpunkte", isOn: $largeTargets)
+        DrillReadyLayout(
+            navigationTitle: "Präzise Sakkaden",
+            subtitle: "Display-Training",
+            instructionsRoute: InstructionGate.instructionsRoute(.saccades(.display)),
+            facts: [("Rhythmus", "Selbstgesteuert"), ("Dauer", "30 Sekunden")],
+            points: SaccadeReadyPoints.display,
+            safety: SaccadeTexts.safetyItems(.display),
+            flowNote: "Beide Punkte bleiben die ganze Zeit gleich hell – es gibt kein Tempo und kein Wechselsignal. Das Training läuft im Querformat, damit die Punkte weit auseinanderliegen. Drehe dein Gerät nach dem Start waagerecht – die 3 Sekunden Vorbereitung beginnen erst im Querformat. Kein Ton während des Trainings, am Ende ein sanfter Gong."
+        ) {
+            FocusCard {
+                SectionLabel(text: "Darstellung")
+                FocusSegmentedChoice(options: [(SaccadeTargetColor.brightGreen, "Grün"), (.brightOrange, "Orange")], selection: $color)
+                    .accessibilityLabel("Zielfarbe")
+                    .padding(.top, FocusSpacing.s)
+                Toggle("Größere Zielpunkte", isOn: $largeTargets).padding(.top, FocusSpacing.s)
                 Toggle("Gedämpfte Helligkeit", isOn: $dimmed)
             }
-            Section {
-                Button("Training starten") { router.show(.saccadeSession(.display(configuration))) }
-            }
+            .focusFont(.body)
+            .tint(FocusColor.accentPrimary)
+        } onStart: {
+            router.show(.saccadeSession(.display(configuration)))
         }
-        .navigationTitle("Präzise Sakkaden")
     }
 
     private var configuration: DisplaySaccadeConfiguration {
@@ -138,7 +157,8 @@ struct DisplaySaccadePreparationView: View {
                                     targetOpacity: dimmed ? 0.7 : 1)
     }
 
-    static let steps = [
+    /// Protocol text (single source for instructions and ready screen).
+    nonisolated static let steps = [
         "Halte dein Gerät waagerecht (Querformat) in einem angenehmen Abstand vor dein Gesicht, ungefähr 50–60 cm, sofern du beide Ziele klar erkennen kannst.",
         "Richte den Bildschirm möglichst frontal zu deinen Augen aus.",
         "Halte deinen Kopf entspannt und möglichst ruhig.",
@@ -151,37 +171,26 @@ struct RealWorldSaccadePreparationView: View {
     @Environment(AppRouter.self) private var router
 
     var body: some View {
-        List {
-            Section {
-                Text("Realitäts-Training").font(.headline)
-                Text("Trainiere kontrollierte Blicksprünge zwischen deinen beiden Daumennägeln.")
+        DrillReadyLayout(
+            navigationTitle: "Präzise Sakkaden",
+            subtitle: "Realitäts-Training",
+            instructionsRoute: InstructionGate.instructionsRoute(.saccades(.realWorld)),
+            facts: [("Rhythmus", "Selbstgesteuert"), ("Dauer", "30 Sekunden")],
+            points: SaccadeReadyPoints.realWorld,
+            safety: SaccadeTexts.safetyItems(.realWorld),
+            flowNote: "Dauer 30 Sekunden nach 3 Sekunden Vorbereitung. Kein Metronom, keine Signale – nur ein sanfter Gong am Ende. Lass die App während des Trainings geöffnet; beim Sperren des iPhones pausiert die Übung."
+        ) {
+            FocusCard {
+                SectionLabel(text: "Demonstration")
+                InstructionVideoView(resourceName: "precise-saccades-real-world-demo", fileExtension: "mp4").padding(.top, FocusSpacing.s)
             }
-            Section {
-                InstructionVideoView(resourceName: "precise-saccades-real-world-demo", fileExtension: "mp4")
-            } header: {
-                Text("Demonstration")
-            }
-            Section("Positionierung") {
-                ForEach(Array(Self.positioning.enumerated()), id: \.offset) { i, step in Text("\(i + 1). \(step)") }
-            }
-            Section("Training") {
-                Text(Self.training)
-            }
-            Section {
-                Text(SaccadeTexts.safety).foregroundStyle(.secondary)
-            } header: {
-                Text("Sicherheit")
-            } footer: {
-                Text("Dauer 30 Sekunden nach 3 Sekunden Vorbereitung. Kein Metronom, keine Signale – nur ein sanfter Gong am Ende. Lass die App während des Trainings geöffnet; beim Sperren des iPhones pausiert die Übung.")
-            }
-            Section {
-                Button("Training starten") { router.show(.saccadeSession(.realWorld(RealWorldSaccadeConfiguration()))) }
-            }
+        } onStart: {
+            router.show(.saccadeSession(.realWorld(RealWorldSaccadeConfiguration())))
         }
-        .navigationTitle("Präzise Sakkaden")
     }
 
-    static let positioning = [
+    /// Protocol texts (single source for instructions and ready screen).
+    nonisolated static let positioning = [
         "Setze oder stelle dich aufrecht und entspannt hin.",
         "Strecke beide Arme bequem nach vorne.",
         "Bilde mit beiden Händen eine Faust.",
@@ -191,7 +200,7 @@ struct RealWorldSaccadePreparationView: View {
         "Halte den Kopf möglichst ruhig, ohne den Nacken anzuspannen.",
     ]
 
-    static let training = """
+    nonisolated static let training = """
         Fixiere zunächst deinen linken Daumennagel.
 
         Sobald du ihn klar und scharf erkennst, springe mit deinem Blick direkt zum rechten Daumennagel.
@@ -220,7 +229,7 @@ struct InstructionVideoView: View {
             VStack(spacing: 8) {
                 Image(systemName: "video.slash").font(.title2).foregroundStyle(.secondary)
                 Text("Demonstrationsvideo noch nicht verfügbar").font(.subheadline.weight(.semibold))
-                Text("Das Video ist in dieser Version noch nicht enthalten. Folge der schriftlichen Anleitung unten.")
+                Text("Das Video ist in dieser Version noch nicht enthalten. Folge der schriftlichen Anleitung.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -320,20 +329,27 @@ struct SaccadeSessionView: View {
         ZStack {
             Color.black.ignoresSafeArea()
             if let targets = c.targetsView {
+                // Display mode: layout, dots and timing unchanged; only timer and pause text restyled.
                 SaccadeTargetsRepresentable(view: targets)
-            }
-            VStack {
-                Text(timerText(c))
-                    .font(.footnote.monospacedDigit())
-                    .foregroundStyle(.white.opacity(0.45))
-                    .padding(.top, 8)
-                Spacer()
-                if !c.isPaused {
-                    Button("Pause") { c.pause() }
-                        .font(.footnote)
-                        .foregroundStyle(.white.opacity(0.4))
-                        .padding(.bottom, 12)
+                VStack {
+                    Text(timerText(c))
+                        .focusFont(.statLabel)
+                        .foregroundStyle(FocusColor.textSecondary.opacity(0.6))
+                        .padding(.top, 8)
+                    Spacer()
+                    if !c.isPaused {
+                        Button("Pause") { c.pause() }
+                            .buttonStyle(TrainingControlLabelStyle())
+                            .padding(.bottom, 12)
+                    }
                 }
+            } else {
+                CountdownTrainingLayout(
+                    title: "Präzise Sakkaden", instruction: "Präzision vor Geschwindigkeit.",
+                    timerText: timerText(c), isPreparation: c.countdown != nil,
+                    progress: c.countdown == nil ? 1 - Double(c.remainingSeconds ?? Int(configuration.trainingDurationMs / 1000))
+                        / (configuration.trainingDurationMs / 1000) : nil,
+                    showsControls: !c.isPaused, onClose: { c.pause() }, onPause: { c.pause() })
             }
             if c.isPaused { pausedOverlay(c) }
         }
@@ -344,17 +360,7 @@ struct SaccadeSessionView: View {
     }
 
     private func pausedOverlay(_ c: SaccadeSessionController) -> some View {
-        VStack(spacing: 20) {
-            Text("Pausiert").font(.title3.weight(.semibold)).foregroundStyle(.white)
-            if case .paused(.appBackgrounded) = c.stage {
-                Text("Die App war im Hintergrund. Die Übungszeit ist angehalten.")
-                    .font(.footnote).foregroundStyle(.white.opacity(0.7)).multilineTextAlignment(.center)
-            }
-            Button("Fortsetzen") { c.resume() }.buttonStyle(.borderedProminent)
-            Button("Training beenden", role: .cancel) { c.abort() }.foregroundStyle(.white.opacity(0.7))
-        }
-        .padding(32)
-        .background(.black.opacity(0.85))
+        TrainingPausedOverlay(backgrounded: c.stage == .paused(.appBackgrounded), onResume: { c.resume() }, onEnd: { c.abort() })
     }
 
     private func timerText(_ c: SaccadeSessionController) -> String {
@@ -377,70 +383,63 @@ struct SaccadeCompletionView: View {
 
     var body: some View {
         let record = session.preciseSaccades
-        List {
-            Section {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(session.phase == .completed ? "Training abgeschlossen" : "Training beendet")
-                        .font(.title2.weight(.semibold))
-                    Text("Präzise Sakkaden").foregroundStyle(.secondary)
+        ScrollView {
+            VStack(alignment: .leading, spacing: FocusSpacing.screen) {
+                ResultHeader(completed: session.phase == .completed,
+                             title: session.phase == .completed ? "Training abgeschlossen" : "Training beendet",
+                             subtitle: "Präzise Sakkaden")
+                    .padding(.top, FocusSpacing.s)
+                FactsCard(facts: [("Trainingsmodus", record?.modeId.displayName ?? "–"),
+                                  ("Trainingsdauer", SaccadeTexts.durationText((record?.activeTrainingMs ?? 0) / 1000)),
+                                  ("Rhythmus", "Selbstgesteuert")])
+                if let error = controller.saveError {
+                    FocusCard { Text(error).focusFont(.secondary).foregroundStyle(FocusColor.error) }
                 }
-                LabeledContent("Trainingsmodus", value: record?.modeId.displayName ?? "–")
-                LabeledContent("Trainingsdauer", value: SaccadeTexts.durationText((record?.activeTrainingMs ?? 0) / 1000))
-                LabeledContent("Rhythmus", value: "Selbstgesteuert")
-            }
-            if let error = controller.saveError {
-                Section("Speichern") { Text(error).foregroundStyle(.red) }
-            }
-            Section("Konntest du dein Blickziel nach jedem Wechsel klar und ruhig fixieren?") {
-                ForEach(FixationClarityAnswer.allCases, id: \.self) { answer in
-                    choice(answer.displayName, selected: clarity == answer) { clarity = answer }
-                }
-            }
-            Section("Sind Beschwerden aufgetreten?") {
-                choice("Nein", selected: noSymptoms) { noSymptoms = true; symptoms = [] }
-                ForEach(SaccadeSymptom.allCases, id: \.self) { s in
-                    choice(s.displayName, selected: symptoms.contains(s)) {
-                        noSymptoms = false
-                        if symptoms.contains(s) { symptoms.remove(s) } else { symptoms.insert(s) }
+                ChoiceSection(question: "Konntest du dein Blickziel nach jedem Wechsel klar und ruhig fixieren?") {
+                    ForEach(FixationClarityAnswer.allCases, id: \.self) { answer in
+                        ChoiceChip(title: answer.displayName, selected: clarity == answer) { clarity = answer }
                     }
                 }
-            }
-            if !symptoms.isEmpty {
-                Section {
-                    Text("Mach eine Pause und steigere das Training nicht. Bei anhaltenden oder ausgeprägten Beschwerden lass sie bitte medizinisch abklären.")
-                } header: {
-                    Text("Sicherheitshinweis")
-                }
-            }
-            Section {
-                if saved {
-                    Label("Rückmeldung gespeichert", systemImage: "checkmark")
-                } else {
-                    Button("Rückmeldung speichern") {
-                        controller.saveFeedback(SaccadeFeedback(
-                            fixationClarity: clarity, symptoms: SaccadeSymptom.allCases.filter(symptoms.contains),
-                            symptomsAnswered: noSymptoms || !symptoms.isEmpty, recordedAt: .now))
-                        saved = controller.saveError == nil
+                ChoiceSection(question: "Sind Beschwerden aufgetreten?") {
+                    ChoiceChip(title: "Nein", selected: noSymptoms) { noSymptoms = true; symptoms = [] }
+                    ForEach(SaccadeSymptom.allCases, id: \.self) { s in
+                        ChoiceChip(title: s.displayName, selected: symptoms.contains(s)) {
+                            noSymptoms = false
+                            if symptoms.contains(s) { symptoms.remove(s) } else { symptoms.insert(s) }
+                        }
                     }
-                    .disabled(clarity == nil && !noSymptoms && symptoms.isEmpty)
                 }
-                Button("Fertig", action: onDone)
-            } footer: {
+                if !symptoms.isEmpty {
+                    SafetyNoticeCard(text: "Mach eine Pause und steigere das Training nicht. Bei anhaltenden oder ausgeprägten Beschwerden lass sie bitte medizinisch abklären.")
+                }
                 Text("Deine Antworten sind eine Selbstauskunft. " + SaccadeTexts.noMeasurement)
+                    .focusFont(.statLabel).foregroundStyle(FocusColor.textMuted).fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.horizontal, FocusSpacing.screen)
+            .padding(.bottom, FocusSpacing.l)
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            StickyActionBar {
+                    if saved {
+                        Label("Rückmeldung gespeichert", systemImage: "checkmark")
+                            .focusFont(.secondary).foregroundStyle(FocusColor.accentText).frame(maxWidth: .infinity, minHeight: 44)
+                    } else {
+                        Button("Rückmeldung speichern") {
+                            controller.saveFeedback(SaccadeFeedback(
+                                fixationClarity: clarity, symptoms: SaccadeSymptom.allCases.filter(symptoms.contains),
+                                symptomsAnswered: noSymptoms || !symptoms.isEmpty, recordedAt: .now))
+                            saved = controller.saveError == nil
+                        }
+                        .buttonStyle(SecondaryButtonStyle())
+                        .disabled(clarity == nil && !noSymptoms && symptoms.isEmpty)
+                    }
+                    Button("Fertig", action: onDone).buttonStyle(PrimaryButtonStyle(showsArrow: false))
             }
         }
+        .background(FocusColor.backgroundPrimary.ignoresSafeArea())
         .navigationTitle("Präzise Sakkaden")
+        .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden()
-    }
-
-    private func choice(_ title: String, selected: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack {
-                Text(title).foregroundStyle(.primary)
-                Spacer()
-                if selected { Image(systemName: "checkmark").foregroundStyle(.tint) }
-            }
-        }
     }
 }
 
@@ -450,31 +449,24 @@ struct PreciseSaccadesHistoryView: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        List {
-            ForEach(SaccadeMode.allCases, id: \.self) { mode in
-                let entries = PreciseSaccadesHistory.entries(model.sessions, mode: mode)
-                Section(mode.displayName) {
-                    if entries.isEmpty {
-                        Text("Noch keine Sessions.").foregroundStyle(.secondary)
-                    }
-                    ForEach(entries) { e in
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(SaccadeTexts.summary(mode: e.mode, activeSeconds: e.activeSeconds, legacyBPM: e.legacyBPM))
-                            Text(e.date.formatted(.dateTime.day().month().year().hour().minute())
-                                 + (e.completed ? "" : " · beendet vor Ablauf"))
-                                .font(.footnote).foregroundStyle(.secondary)
-                            if let clarity = e.feedback?.fixationClarity {
-                                Text("Fixation laut Selbstauskunft: \(clarity.displayName)").font(.footnote).foregroundStyle(.secondary)
-                            }
-                            if e.feedback?.reportedSymptoms == true {
-                                Text("Beschwerden angegeben").font(.footnote).foregroundStyle(.orange)
-                            }
-                        }
-                    }
+        ScrollView {
+            VStack(alignment: .leading, spacing: FocusSpacing.l) {
+                ForEach(SaccadeMode.allCases, id: \.self) { mode in
+                    SessionTimeline(title: mode.displayName, items: PreciseSaccadesHistory.entries(model.sessions, mode: mode).map { e in
+                        TimelineItem(id: e.id, date: e.date,
+                                     title: SaccadeTexts.summary(mode: e.mode, activeSeconds: e.activeSeconds, legacyBPM: e.legacyBPM),
+                                     detail: nil, completed: e.completed,
+                                     note: e.feedback?.fixationClarity.map { "Fixation laut Selbstauskunft: \($0.displayName)" },
+                                     flagged: e.feedback?.reportedSymptoms == true)
+                    })
                 }
             }
+            .padding(.horizontal, FocusSpacing.screen)
+            .padding(.vertical, FocusSpacing.m)
         }
+        .background(FocusColor.backgroundPrimary.ignoresSafeArea())
         .navigationTitle("Präzise Sakkaden – Verlauf")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 #endif

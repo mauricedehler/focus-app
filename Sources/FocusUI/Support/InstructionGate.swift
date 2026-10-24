@@ -1,0 +1,60 @@
+#if canImport(UIKit)
+import Foundation
+import FocusCore
+
+/// Decides per drill and mode whether "Training vorbereiten" / a mode card leads to the instructions (first time, or
+/// after a protocol change) or straight to the ready screen (instructions completed before). Local UI preference only.
+enum InstructionGate {
+    enum Flow: Hashable {
+        case saccades(SaccadeMode), convergence, peripheral(PeripheralMode)
+    }
+
+    static let store = InstructionCompletionStore()
+
+    static func steps(_ flow: Flow) -> [InstructionStep] {
+        switch flow {
+        case .saccades(let mode): SaccadeInstructions.steps(for: mode)
+        case .convergence: ConvergenceIntro.steps
+        case .peripheral(let mode): PeripheralIntro.steps[mode] ?? []
+        }
+    }
+
+    /// Protocol identity: drill id, mode, drill version and a fingerprint of all instruction texts.
+    static func instructionProtocol(_ flow: Flow) -> InstructionProtocol {
+        let texts = steps(flow).flatMap { [$0.title] + $0.paragraphs }
+        switch flow {
+        case .saccades(let mode):
+            return InstructionProtocol(drillId: PreciseSaccades.drillId, mode: mode.rawValue, drillVersion: PreciseSaccades.version, texts: texts)
+        case .convergence:
+            return InstructionProtocol(drillId: Convergence.drillId, mode: "single", drillVersion: Convergence.version, texts: texts)
+        case .peripheral(let mode):
+            return InstructionProtocol(drillId: PeripheralAttention.drillId, mode: mode.rawValue, drillVersion: PeripheralAttention.version,
+                                       texts: texts)
+        }
+    }
+
+    static func instructionsRoute(_ flow: Flow) -> AppRoute {
+        switch flow {
+        case .saccades(let mode): .saccadePreparation(mode)
+        case .convergence: .convergenceInstructions
+        case .peripheral(let mode): .peripheralPreparation(mode)
+        }
+    }
+
+    static func readyRoute(_ flow: Flow) -> AppRoute {
+        switch flow {
+        case .saccades(let mode): .saccadeReady(mode)
+        case .convergence: .convergenceReady
+        case .peripheral(let mode): .peripheralReady(mode)
+        }
+    }
+
+    /// Where "prepare" leads now.
+    static func entryRoute(_ flow: Flow) -> AppRoute {
+        store.isCompleted(instructionProtocol(flow)) ? readyRoute(flow) : instructionsRoute(flow)
+    }
+
+    /// Only when the last step was finished – never on "Überspringen".
+    static func markCompleted(_ flow: Flow) { store.markCompleted(instructionProtocol(flow)) }
+}
+#endif

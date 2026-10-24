@@ -128,10 +128,14 @@ import Testing
         // Every section of the preparation screen is shown.
         let ui = try uiCode()
         for ref in ["ConvergenceInstructions.subtitle", "ConvergenceInstructions.positioning", "ConvergenceInstructions.execution",
-                    "ConvergenceInstructions.trainingHint", "ConvergenceInstructions.safety", "ConvergenceInstructions.penSafety",
-                    "ConvergenceInstructions.recurringComplaints", "\"Training starten\"", "\"Selbstgesteuert\""] {
+                    "ConvergenceInstructions.trainingHint", "ConvergenceInstructions.safetyItems", "\"Selbstgesteuert\"", "DrillReadyLayout("] {
             #expect(ui.contains(ref), "\(ref)")
         }
+        // Pen safety and recurring complaints are part of the complete safety notice (instructions and ready screen).
+        #expect(ConvergenceInstructions.safetyItems.contains(ConvergenceInstructions.penSafety)
+            && ConvergenceInstructions.safetyItems.contains(ConvergenceInstructions.recurringComplaints))
+        // The shared ready layout (Neuro Design V3) carries the start button.
+        #expect(try text("Sources/FocusUI/Design/DrillIntroComponents.swift").contains("Button(\"Training starten\", action: onStart)"))
     }
 
     // 12, 13, 14, 15

@@ -192,6 +192,30 @@ public enum PeripheralInstructions {
         "Beende das Training bei deutlichen Beschwerden.",
     ]
 
+    /// P3 (approved V4): keep the gaze on the wall point while the finger is near the nose.
+    public static let realWorldNoseGaze = "Halte deinen Blick auch dann auf dem Wandpunkt, wenn der Finger in Nasennähe unscharf wird."
+    /// P3 safety (approved V4, precised wording as given): the fixated wall point is the reference, so a finger that looks
+    /// double near the nose is not a stop signal by itself – without calling new double vision harmless.
+    public static let realWorldSymptomStop = "Wenn der fixierte Wandpunkt doppelt erscheint oder während der Übung Schwindel "
+        + "beziehungsweise deutliche Sehbeschwerden auftreten, beende die Übung. Halten die Beschwerden an oder treten sie "
+        + "wiederholt auf, lass sie fachlich abklären."
+    /// S4 (V4): task demand of the display mode is steady fixation with stimuli at the screen edge.
+    public static let displayRiskGroups = "Wenn du nach einer Gehirnerschütterung noch Beschwerden hast oder Reize am Bildschirmrand "
+        + "bei dir Schwindel auslösen, kläre die Übung vorher fachlich ab."
+    /// S4 (V4): task demand of the real-world mode is steady fixation with hand and arm movements.
+    public static let realWorldRiskGroups = "Wenn du nach einer Gehirnerschütterung noch Beschwerden hast oder eine Schwindelerkrankung "
+        + "bekannt ist, kläre die Übung vorher fachlich ab."
+
+    /// Complete safety notices: existing texts unchanged, then the V4 additions (instructions and ready screen).
+    public static var displaySafetyItems: [String] {
+        displaySafety + [displayRiskGroups, NeuroSafety.recurringDoubleVision, NeuroSafety.urgent]
+    }
+    /// `realWorldSymptomStop` already asks for clarification of recurring complaints, so no separate
+    /// `NeuroSafety.recurringDoubleVision` here (no duplicate).
+    public static var realWorldSafetyItems: [String] {
+        realWorldSafety + [realWorldSymptomStop, realWorldRiskGroups, NeuroSafety.urgent]
+    }
+
     public static let noMeasurement = "Ohne Eye-Tracking kann die App nicht prüfen, ob du zentral fixierst. "
         + "Treffer und Timeouts beschreiben nur die Aufgabe, nicht deine Aufmerksamkeitsfähigkeit."
     public static let realWorldNoMeasurement = "Die App misst weder Blick noch Fingerbewegungen. "

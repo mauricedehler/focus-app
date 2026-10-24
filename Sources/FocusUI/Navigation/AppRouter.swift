@@ -8,30 +8,55 @@ public enum AppRoute: Hashable, Sendable {
     case history
     case sessionDetail(UUID)
     case about
+    /// Profil › Daten & Verlauf › Papierkorb (Session Data Safety V1).
+    case trash
     /// Entry of a neuro drill (by DrillDefinition id), e.g. the mode selection of Präzise Sakkaden.
     case neuroDrill(String)
     /// Session history of one neuro drill, separated by mode.
     case neuroDrillHistory(String)
+    /// Präzise Sakkaden: mode selection (after the introduction), instructions for a mode, ready screen.
+    case saccadeModeSelection
     case saccadePreparation(SaccadeMode)
+    case saccadeReady(SaccadeMode)
     case saccadeSession(SaccadeModeConfiguration)
     /// Konvergenz & Divergenz: training (preparation → training → optional relaxation → result).
     case convergenceSession(ConvergenceConfiguration)
+    /// Konvergenz & Divergenz: instructions (UNDERSTAND) and ready screen.
+    case convergenceInstructions
+    case convergenceReady
     /// Peripheres Sehen & Peripheres Tippen: preparation of one mode, then the training.
+    /// Peripheres Sehen & Tippen: mode selection (after the introduction), instructions of a mode, ready screen.
+    case peripheralModeSelection
     case peripheralPreparation(PeripheralMode)
+    case peripheralReady(PeripheralMode)
     case peripheralSession(PeripheralModeConfiguration)
     #if DEBUG && canImport(UIKit)
     /// Developer-only timing check. Not compiled into release builds.
     case timingDiagnostics
+    /// Science Layer prototype (Home V4 / Science Layer review only).
+    case scienceLayerPreview(String)
     #endif
 }
 
-/// Single navigation stack, so flows can be pushed/reset programmatically.
+/// Areas of the bottom navigation.
+public enum AppTab: Hashable, Sendable, CaseIterable {
+    case home, training, progress, profile
+}
+
+/// One navigation stack per tab, so flows can be pushed/reset programmatically. `path` always refers to the selected
+/// tab, so existing flows (drill → preparation → session → back to the drill) work unchanged in every tab.
 @MainActor
 @Observable
 public final class AppRouter {
-    public var path: [AppRoute] = []
+    public var selectedTab: AppTab = .home
+    public var paths: [AppTab: [AppRoute]] = [:]
 
     public init() {}
+
+    public var path: [AppRoute] {
+        get { paths[selectedTab] ?? [] }
+        set { paths[selectedTab] = newValue }
+    }
 
     public func show(_ route: AppRoute) { path.append(route) }
     public func popToRoot() { path.removeAll() }

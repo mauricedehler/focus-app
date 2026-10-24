@@ -390,7 +390,7 @@ import Testing
         #expect(!bundled)                                                  // so the "not available" notice is shown
         let core = try String(contentsOf: root.appendingPathComponent("Sources/FocusCore/Neuro/PeripheralAttention.swift"), encoding: .utf8)
         let literals = (views + core).split(separator: "\"", omittingEmptySubsequences: false).enumerated()
-            .filter { $0.offset % 2 == 1 }.map { String($0.element) }
+            .filter { $0.offset % 2 == 1 }.map { String($0.element).replacingOccurrences(of: "Gehirnerschütterung", with: "") }  // medical term of the safety notice
         for literal in literals {
             for claim in ["Millimeter", "Amygdala", "immun", "verbessert", "Score", "Diagnose", "Prozent", "Konzentrationsfähigkeit",
                           "aktiviert", "Gehirn", "optimal"] {

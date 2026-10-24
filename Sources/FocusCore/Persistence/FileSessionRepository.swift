@@ -24,16 +24,13 @@ public struct FileSessionRepository: SessionRepository {
         sessionsDirectory.appendingPathComponent("\(id.uuidString).json")
     }
 
+    /// Writes are atomic (temporary file, then rename): a crash mid-write leaves the previous valid file.
     public func save(_ session: SessionRecord) throws {
         try FileManager.default.createDirectory(at: sessionsDirectory, withIntermediateDirectories: true)
         try FocusJSON.encoder().encode(session).write(to: url(for: session.id), options: Self.writeOptions)
     }
 
-    /// Writes are atomic (temporary file, then rename): a crash mid-write leaves the previous valid file.
-    public func delete(id: UUID) throws {
-        let url = url(for: id)
-        if FileManager.default.fileExists(atPath: url.path) { try FileManager.default.removeItem(at: url) }
-    }
+    public var eventLog: SessionEventLog { SessionEventLog.inFocusData(directory) }
 
     public func session(id: UUID) throws -> SessionRecord? {
         let url = url(for: id)

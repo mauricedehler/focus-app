@@ -9,8 +9,16 @@ public protocol SessionRepository: Sendable {
     func allSessions() throws -> SessionLoadResult
     /// Stable anonymous local user id, created on first use. No account.
     func localUserId() throws -> UUID
-    /// Permanently removes one session file (user-confirmed "Verwerfen" of an unfinished session).
-    func delete(id: UUID) throws
+    // Session Data Safety V1: "Verwerfen" moves a file unchanged into the trash; only trash entries can be deleted
+    // permanently. There is no other way to remove a session file.
+    @discardableResult func moveToTrash(id: UUID) throws -> String
+    func trashedSessions() throws -> TrashLoadResult
+    @discardableResult func restoreFromTrash(fileName: String) throws -> UUID
+    func deleteFromTrash(fileName: String) throws
+    func fileCounts() -> (active: Int, trash: Int)
+    func location(of id: UUID) -> (active: Bool, inTrash: Bool)
+    /// Local event log next to the sessions (`events.jsonl`).
+    var eventLog: SessionEventLog { get }
 }
 
 public struct SessionLoadResult: Sendable {

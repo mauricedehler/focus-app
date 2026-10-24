@@ -1,0 +1,94 @@
+import Foundation
+
+// Product overview data for Home and Progress, derived only from stored sessions. Descriptive, not evaluative:
+// no readiness, no score, no performance trend. Training time is not presented as cognitive improvement.
+
+/// Provisional "Today's Focus" suggestion (to be replaced by the personalised training system).
+/// Rule: drills never completed come first; otherwise the drill whose last completed session is the oldest.
+/// Ties keep the catalog order, so the suggestion is stable and traceable.
+public enum TodaysFocus {
+    public static func suggestion(drills: [DrillDefinition], sessions: [SessionRecord]) -> DrillDefinition? {
+        var lastCompleted: [String: Date] = [:]
+        for s in sessions where s.phase == .completed {
+            guard let id = s.drill?.drillId else { continue }
+            lastCompleted[id] = max(lastCompleted[id] ?? .distantPast, s.createdAt)
+        }
+        return drills.enumerated().min { a, b in
+            let da = lastCompleted[a.element.id] ?? .distantPast, db = lastCompleted[b.element.id] ?? .distantPast
+            return da != db ? da < db : a.offset < b.offset
+        }?.element
+    }
+}
+
+/// Time range of the activity charts.
+public enum ActivityRange: String, CaseIterable, Sendable {
+    case week, month, threeMonths, year
+
+    /// Bucket unit and count: 7 days, 30 days, 13 weeks, 12 months (the current one last).
+    var unit: Calendar.Component {
+        switch self {
+        case .week, .month: .day
+        case .threeMonths: .weekOfYear
+        case .year: .month
+        }
+    }
+
+    var count: Int {
+        switch self {
+        case .week: 7
+        case .month: 30
+        case .threeMonths: 13
+        case .year: 12
+        }
+    }
+}
+
+public struct ActivityBucket: Sendable, Hashable, Identifiable {
+    public let start: Date
+    /// Active training time (preparation, pauses and relaxation excluded) of sessions started in this bucket.
+    public let activeSeconds: Double
+    public var id: Date { start }
+}
+
+public enum TrainingActivity {
+    /// Active training time of one session as stored by its drill (0 for sessions without such data).
+    public static func activeSeconds(_ s: SessionRecord) -> Double {
+        let ms = s.preciseSaccades?.activeTrainingMs ?? s.convergence?.activeTrainingMs ?? s.peripheralAttention?.activeTrainingMs ?? 0
+        return ms / 1000
+    }
+
+    /// Chronological buckets ending with the one containing `now`. Completed and ended-early sessions both count:
+    /// the time was actually trained.
+    public static func buckets(_ sessions: [SessionRecord], range: ActivityRange, now: Date,
+                               calendar: Calendar = .current) -> [ActivityBucket] {
+        guard let current = calendar.dateInterval(of: range.unit, for: now)?.start else { return [] }
+        let starts = (0..<range.count).reversed().compactMap { calendar.date(byAdding: range.unit, value: -$0, to: current) }
+        var totals = [Date: Double]()
+        for s in sessions {
+            guard let start = calendar.dateInterval(of: range.unit, for: s.createdAt)?.start else { continue }
+            totals[start, default: 0] += activeSeconds(s)
+        }
+        return starts.map { ActivityBucket(start: $0, activeSeconds: totals[$0] ?? 0) }
+    }
+
+    public static func total(_ buckets: [ActivityBucket]) -> Double { buckets.reduce(0) { $0 + $1.activeSeconds } }
+
+    /// Most recent session that ended regularly (completed), any active drill. Read-only.
+    public static func lastCompleted(_ sessions: [SessionRecord]) -> SessionRecord? {
+        sessions.filter { $0.phase == .completed }.max { $0.createdAt < $1.createdAt }
+    }
+
+    /// Sessions (completed or ended early, with trained time) and distinct training days inside the buckets' range.
+    public static func summary(_ sessions: [SessionRecord], range: ActivityRange, now: Date,
+                               calendar: Calendar = .current) -> (sessions: Int, activeDays: Int) {
+        guard let first = buckets([], range: range, now: now, calendar: calendar).first?.start else { return (0, 0) }
+        let inRange = sessions.filter { $0.createdAt >= first && $0.createdAt <= now && activeSeconds($0) > 0 }
+        return (inRange.count, Set(inRange.map { calendar.startOfDay(for: $0.createdAt) }).count)
+    }
+
+    /// "4:30 min" / "45 s".
+    public static func durationText(_ seconds: Double) -> String {
+        let s = Int(seconds.rounded())
+        return s < 60 ? "\(s) s" : String(format: "%d:%02d min", s / 60, s % 60)
+    }
+}

@@ -26,58 +26,19 @@ extension ConvergenceSymptom {
 
 // MARK: Preparation (the drill's entry screen — one mode only, no mode selection)
 
+/// DISCOVER: introduction of Neuro 02 (entry of the drill). Instructions and ready screen in ConvergenceIntroViews.swift.
 struct ConvergencePreparationView: View {
     @Environment(AppRouter.self) private var router
-    private let configuration = ConvergenceConfiguration()
 
     var body: some View {
-        List {
-            Section {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(Convergence.name).font(.title2.weight(.semibold))
-                    Text(Convergence.alternativeTitle).font(.subheadline).foregroundStyle(.secondary)
-                    Text(ConvergenceInstructions.subtitle).padding(.top, 4)
-                }
-                .padding(.vertical, 4)
-            }
-            Section {
-                InstructionVideoView(resourceName: "convergence-real-world-demo", fileExtension: "mp4")
-            } header: {
-                Text("Demonstration")
-            }
-            Section("Positionierung") {
-                Text(ConvergenceInstructions.positioning)
-            }
-            Section("Ausführung") {
-                Text(ConvergenceInstructions.execution)
-            }
-            Section("Trainingshinweis") {
-                Text(ConvergenceInstructions.trainingHint).font(.headline)
-            }
-            Section {
-                Text(ConvergenceInstructions.safety)
-                Text(ConvergenceInstructions.penSafety).foregroundStyle(.secondary)
-                Text(ConvergenceInstructions.recurringComplaints).foregroundStyle(.secondary)
-            } header: {
-                Text("Sicherheit")
-            }
-            Section {
-                LabeledContent("Dauer", value: "\(Int(configuration.trainingDurationSeconds)) Sekunden")
-                LabeledContent("Rhythmus", value: "Selbstgesteuert")
-                Button("Training starten") { router.show(.convergenceSession(configuration)) }
-                    .font(.headline)
-            } footer: {
-                Text("Nach 3 Sekunden Vorbereitung läuft die Trainingszeit. Während des Trainings ist es still – nur am Ende ein sanfter Gong. Lass die App geöffnet; beim Sperren des iPhones pausiert die Übung. "
-                     + ConvergenceInstructions.noMeasurement)
-            }
-            Section {
-                NavigationLink(value: AppRoute.neuroDrillHistory(Convergence.drillId)) {
-                    Label("Verlauf", systemImage: "list.bullet")
-                }
-            }
-        }
-        .navigationTitle(Convergence.name)
-        .navigationBarTitleDisplayMode(.inline)
+        DrillDiscoverView(
+            number: "02", title: Convergence.name,
+            category: "\(Convergence.drill.category.shortDisplayName) · \(Convergence.alternativeTitle)", visual: .convergence,
+            tiles: ConvergenceIntro.tiles,
+            description: ConvergenceInstructions.subtitle,
+            note: ConvergenceInstructions.noMeasurement,
+            onPrepare: { router.show(InstructionGate.entryRoute(.convergence)) },
+            onHistory: { router.show(.neuroDrillHistory(Convergence.drillId)) }, drillId: Convergence.drillId)
     }
 }
 
@@ -126,30 +87,15 @@ struct ConvergenceSessionView: View {
         }
     }
 
-    /// Black screen, countdown in the centre, title below, discreet pause at the bottom. Nothing moves.
+    /// Black screen, countdown in the centre, title above, round pause button at the bottom. Nothing moves.
     private func training(_ c: ConvergenceSessionController) -> some View {
         ZStack {
-            Color.black.ignoresSafeArea()
-            VStack(spacing: 10) {
-                Spacer()
-                if c.countdown != nil {
-                    Text("Vorbereitung").font(.footnote).foregroundStyle(.white.opacity(0.45))
-                }
-                Text(timerText(c))
-                    .font(.system(size: 64, weight: .light).monospacedDigit())
-                    .foregroundStyle(.white.opacity(0.85))
-                Text(Convergence.name)
-                    .font(.footnote)
-                    .foregroundStyle(.white.opacity(0.5))
-                Spacer()
-                if !c.isPaused {
-                    Button("Pause") { c.pause() }
-                        .font(.footnote)
-                        .foregroundStyle(.white.opacity(0.4))
-                        .padding(.bottom, 12)
-                }
-            }
-            .transaction { $0.animation = nil }
+            CountdownTrainingLayout(
+                title: Convergence.name, instruction: ConvergenceInstructions.trainingHint,
+                timerText: timerText(c), isPreparation: c.countdown != nil,
+                progress: c.countdown == nil ? 1 - Double(c.remainingSeconds ?? Int(configuration.trainingDurationSeconds))
+                    / configuration.trainingDurationSeconds : nil,
+                showsControls: !c.isPaused, onClose: { c.pause() }, onPause: { c.pause() })
             if c.isPaused { pausedOverlay(c) }
         }
         .navigationBarBackButtonHidden()
@@ -159,17 +105,7 @@ struct ConvergenceSessionView: View {
     }
 
     private func pausedOverlay(_ c: ConvergenceSessionController) -> some View {
-        VStack(spacing: 20) {
-            Text("Pausiert").font(.title3.weight(.semibold)).foregroundStyle(.white)
-            if case .paused(.appBackgrounded) = c.stage {
-                Text("Die App war im Hintergrund. Die Übungszeit ist angehalten.")
-                    .font(.footnote).foregroundStyle(.white.opacity(0.7)).multilineTextAlignment(.center)
-            }
-            Button("Fortsetzen") { c.resume() }.buttonStyle(.borderedProminent)
-            Button("Training beenden", role: .cancel) { c.abort() }.foregroundStyle(.white.opacity(0.7))
-        }
-        .padding(32)
-        .background(.black.opacity(0.85))
+        TrainingPausedOverlay(backgrounded: c.stage == .paused(.appBackgrounded), onResume: { c.resume() }, onEnd: { c.abort() })
     }
 
     private func timerText(_ c: ConvergenceSessionController) -> String {
@@ -228,73 +164,63 @@ struct ConvergenceCompletionView: View {
 
     var body: some View {
         let record = session.convergence
-        List {
-            Section {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(session.phase == .completed ? "Training abgeschlossen" : "Training beendet")
-                        .font(.title2.weight(.semibold))
-                    Text(Convergence.name).foregroundStyle(.secondary)
+        ScrollView {
+            VStack(alignment: .leading, spacing: FocusSpacing.screen) {
+                ResultHeader(completed: session.phase == .completed,
+                             title: session.phase == .completed ? "Training abgeschlossen" : "Training beendet",
+                             subtitle: Convergence.name)
+                    .padding(.top, FocusSpacing.s)
+                FactsCard(facts: [("Trainingsdauer", "\(Int(((record?.activeTrainingMs ?? 0) / 1000).rounded())) Sekunden"),
+                                  ("Trainingsmodus", "Realitätsmodus"), ("Rhythmus", "Selbstgesteuert")])
+                if let error = controller.saveError {
+                    FocusCard { Text(error).focusFont(.secondary).foregroundStyle(FocusColor.error) }
                 }
-                LabeledContent("Trainingsdauer", value: "\(Int(((record?.activeTrainingMs ?? 0) / 1000).rounded())) Sekunden")
-                LabeledContent("Trainingsmodus", value: "Realitätsmodus")
-                LabeledContent("Rhythmus", value: "Selbstgesteuert")
-            }
-            if let error = controller.saveError {
-                Section("Speichern") { Text(error).foregroundStyle(.red) }
-            }
-            Section("Wie gut konntest du die Fingerkuppe während der Bewegung fixieren?") {
-                ForEach(ConvergenceFixationAnswer.allCases, id: \.self) { answer in
-                    choice(answer.displayName, selected: fixation == answer) { fixation = answer }
-                }
-            }
-            Section("Sind Beschwerden aufgetreten?") {
-                choice("Keine", selected: noSymptoms) { noSymptoms = true; symptoms = [] }
-                ForEach(ConvergenceSymptom.allCases, id: \.self) { s in
-                    choice(s.displayName, selected: symptoms.contains(s)) {
-                        noSymptoms = false
-                        if symptoms.contains(s) { symptoms.remove(s) } else { symptoms.insert(s) }
+                ChoiceSection(question: "Wie gut konntest du die Fingerkuppe während der Bewegung fixieren?") {
+                    ForEach(ConvergenceFixationAnswer.allCases, id: \.self) { answer in
+                        ChoiceChip(title: answer.displayName, selected: fixation == answer) { fixation = answer }
                     }
                 }
-            }
-            if !symptoms.isEmpty {
-                Section {
-                    Text("Mach eine Pause und steigere das Training nicht. Lass wiederholt auftretende oder anhaltende Beschwerden bitte fachlich abklären.")
-                } header: {
-                    Text("Sicherheitshinweis")
-                }
-            }
-            Section {
-                Button("Training beenden") {
-                    if hasAnswers {
-                        controller.saveFeedback(ConvergenceFeedback(
-                            fixation: fixation, symptoms: ConvergenceSymptom.allCases.filter(symptoms.contains),
-                            symptomsAnswered: noSymptoms || !symptoms.isEmpty, recordedAt: .now))
-                        // Stay on the screen if the answers could not be saved (the error is shown above).
-                        if controller.saveError != nil { return }
+                ChoiceSection(question: "Sind Beschwerden aufgetreten?") {
+                    ChoiceChip(title: "Keine", selected: noSymptoms) { noSymptoms = true; symptoms = [] }
+                    ForEach(ConvergenceSymptom.allCases, id: \.self) { s in
+                        ChoiceChip(title: s.displayName, selected: symptoms.contains(s)) {
+                            noSymptoms = false
+                            if symptoms.contains(s) { symptoms.remove(s) } else { symptoms.insert(s) }
+                        }
                     }
-                    onDone()
                 }
-                .font(.headline)
-            } footer: {
+                if !symptoms.isEmpty {
+                    SafetyNoticeCard(title: "Sicherheitshinweis",
+                                     text: "Mach eine Pause und steigere das Training nicht. Lass wiederholt auftretende oder anhaltende Beschwerden bitte fachlich abklären.")
+                }
                 Text("Deine Antworten sind eine Selbstauskunft. " + ConvergenceInstructions.noMeasurement)
+                    .focusFont(.statLabel).foregroundStyle(FocusColor.textMuted).fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.horizontal, FocusSpacing.screen)
+            .padding(.bottom, FocusSpacing.l)
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            StickyActionBar {
+                    Button("Training beenden") {
+                        if hasAnswers {
+                            controller.saveFeedback(ConvergenceFeedback(
+                                fixation: fixation, symptoms: ConvergenceSymptom.allCases.filter(symptoms.contains),
+                                symptomsAnswered: noSymptoms || !symptoms.isEmpty, recordedAt: .now))
+                            // Stay on the screen if the answers could not be saved (the error is shown above).
+                            if controller.saveError != nil { return }
+                        }
+                        onDone()
+                    }
+                    .buttonStyle(PrimaryButtonStyle(showsArrow: false))
             }
         }
+        .background(FocusColor.backgroundPrimary.ignoresSafeArea())
         .navigationTitle(Convergence.name)
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden()
     }
 
     private var hasAnswers: Bool { fixation != nil || noSymptoms || !symptoms.isEmpty }
-
-    private func choice(_ title: String, selected: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack {
-                Text(title).foregroundStyle(.primary)
-                Spacer()
-                if selected { Image(systemName: "checkmark").foregroundStyle(.tint) }
-            }
-        }
-    }
 }
 
 // MARK: History (separate from all other drills)
@@ -303,29 +229,19 @@ struct ConvergenceHistoryView: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        let entries = ConvergenceHistory.entries(model.sessions)
-        List {
-            Section(Convergence.name) {
-                if entries.isEmpty {
-                    Text("Noch keine Sessions.").foregroundStyle(.secondary)
-                }
-                ForEach(entries) { e in
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(ConvergenceHistory.summary(activeSeconds: e.activeSeconds))
-                        Text(e.date.formatted(.dateTime.day().month().year().hour().minute())
-                             + (e.completed ? "" : " · beendet vor Ablauf"))
-                            .font(.footnote).foregroundStyle(.secondary)
-                        if let fixation = e.feedback?.fixation {
-                            Text("Fixation laut Selbstauskunft: \(fixation.displayName)").font(.footnote).foregroundStyle(.secondary)
-                        }
-                        if e.feedback?.reportedSymptoms == true {
-                            Text("Beschwerden angegeben").font(.footnote).foregroundStyle(.orange)
-                        }
-                    }
-                }
-            }
+        ScrollView {
+            SessionTimeline(title: Convergence.name, items: ConvergenceHistory.entries(model.sessions).map { e in
+                TimelineItem(id: e.id, date: e.date, title: ConvergenceHistory.summary(activeSeconds: e.activeSeconds), detail: nil,
+                             completed: e.completed,
+                             note: e.feedback?.fixation.map { "Fixation laut Selbstauskunft: \($0.displayName)" },
+                             flagged: e.feedback?.reportedSymptoms == true)
+            })
+            .padding(.horizontal, FocusSpacing.screen)
+            .padding(.vertical, FocusSpacing.m)
         }
+        .background(FocusColor.backgroundPrimary.ignoresSafeArea())
         .navigationTitle("Verlauf")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 #endif

@@ -1,0 +1,559 @@
+#if canImport(UIKit)
+import SwiftUI
+import UIKit
+import AVFoundation
+
+// Scientific line art for the neuro drills (Neuro Design V3, interim solution for larger illustrations).
+// Drawn in a fixed design space and scaled to fit; every line has the same 1 pt width regardless of size. Depth comes
+// from three line intensities, very faint shaded surfaces and one soft light from the top left – no glow effects.
+// No region of the brain is ever highlighted as "active": the drawings show anatomy and gaze geometry only.
+//
+// Replacing with renderings later (see docs/neuro-hero-assets.md), no code change needed:
+// - `neuro-<visual>.png`        replaces the line art wherever `NeuroIllustration` is used (cards, steps)
+// - `neuro-<visual>-hero.png`   replaces the hero composition (`NeuroHero`: introduction, Today's Focus)
+// - `neuro-<visual>-motion.mov` (HEVC with alpha) replaces a step demonstration (`NeuroMotionClip`)
+// Put the files into `Sources/FocusUI/Resources/`.
+
+enum NeuroVisual: String, CaseIterable {
+    case saccades, convergence, peripheral, brain
+    /// Instruction visuals: device in landscape at reading distance; thumbs as targets (optionally with distance).
+    case deviceLandscape, thumbs, thumbsDistance
+    /// Peripheral vision: phone with central cross and an edge target; fixation cross with the visual field only;
+    /// a target with its three-second time window (`PeripheralDisplayConfiguration.targetTimeoutSeconds`).
+    case peripheralDevice, fixationField, peripheralTimeout
+    /// Peripheral tapping: side view (upright posture, gaze to the wall point); top views of head, visual field and
+    /// hands (finger movement at the field edge; index finger to the nose and back, left then right).
+    case wallFixation, handsField, handsToNose
+}
+
+enum NeuroAsset {
+    static func image(_ visual: NeuroVisual, _ suffix: String = "") -> UIImage? {
+        UIImage(named: "neuro-\(visual.rawValue)\(suffix)", in: .module, with: nil)
+    }
+
+    static func motionURL(_ visual: NeuroVisual) -> URL? {
+        for ext in ["mov", "mp4"] {
+            if let url = Bundle.module.url(forResource: "neuro-\(visual.rawValue)-motion", withExtension: ext) { return url }
+        }
+        return nil
+    }
+}
+
+struct NeuroIllustration: View {
+    let visual: NeuroVisual
+    var tint: Color = FocusColor.accentPrimary
+    /// Saccades only: which of the two stationary targets is currently fixated (0 = left, 1 = right).
+    var fixatedTarget: Int = 0
+    /// Demonstration state of the other visuals (convergence: near-point stage 0…2; peripheral: target position 0…3).
+    var demoStep: Int = 0
+
+    var body: some View {
+        Group {
+            if let asset = NeuroAsset.image(visual) {
+                Image(uiImage: asset).resizable().interpolation(.high).scaledToFit()
+            } else {
+                NeuroLineArtCanvas(visual: visual, tint: tint, fixatedTarget: fixatedTarget, demoStep: demoStep)
+                    .aspectRatio(NeuroLineArtCanvas.designSize(visual).width / NeuroLineArtCanvas.designSize(visual).height,
+                                 contentMode: .fit)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// Tab-bar icon of the Training area: the anatomical lateral view reduced to its essentials (outline, lateral
+/// fissure, central sulcus, cerebellum, brainstem). Same visual weight as the light SF Symbols next to it; the colour
+/// comes from `foregroundStyle` (grey inactive, green active).
+struct NeuroTabGlyph: View {
+    /// Marker used by the tab bar instead of an SF Symbol name.
+    static let name = "neuro.lateral"
+    var lineWidth: CGFloat = 1.3
+
+    var body: some View {
+        Canvas { context, size in
+            let d = CGSize(width: 200, height: 150)
+            let s = min(size.width / d.width, size.height / d.height)
+            let t = CGAffineTransform(translationX: (size.width - d.width * s) / 2, y: (size.height - d.height * s) / 2).scaledBy(x: s, y: s)
+            let style = StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round)
+            context.stroke(Self.outline.applying(t), with: .foreground, style: style)
+            context.stroke(Self.details.applying(t), with: .foreground, style: StrokeStyle(lineWidth: lineWidth * 0.85, lineCap: .round))
+        }
+        .accessibilityHidden(true)
+    }
+
+    static let outline = Path { p in
+        p.move(to: CGPoint(x: 22, y: 78))
+        p.addCurve(to: CGPoint(x: 62, y: 22), control1: CGPoint(x: 18, y: 50), control2: CGPoint(x: 36, y: 28))
+        p.addCurve(to: CGPoint(x: 132, y: 17), control1: CGPoint(x: 86, y: 14), control2: CGPoint(x: 110, y: 11))
+        p.addCurve(to: CGPoint(x: 178, y: 60), control1: CGPoint(x: 157, y: 23), control2: CGPoint(x: 176, y: 40))
+        p.addCurve(to: CGPoint(x: 176, y: 90), control1: CGPoint(x: 181, y: 72), control2: CGPoint(x: 180, y: 84))
+        p.addCurve(to: CGPoint(x: 128, y: 104), control1: CGPoint(x: 168, y: 100), control2: CGPoint(x: 146, y: 104))
+        p.addCurve(to: CGPoint(x: 64, y: 112), control1: CGPoint(x: 104, y: 106), control2: CGPoint(x: 82, y: 118))
+        p.addCurve(to: CGPoint(x: 50, y: 92), control1: CGPoint(x: 52, y: 108), control2: CGPoint(x: 46, y: 100))
+        p.addCurve(to: CGPoint(x: 28, y: 94), control1: CGPoint(x: 42, y: 90), control2: CGPoint(x: 34, y: 96))
+        p.addCurve(to: CGPoint(x: 22, y: 78), control1: CGPoint(x: 23, y: 91), control2: CGPoint(x: 20, y: 84))
+        // Cerebellum
+        p.move(to: CGPoint(x: 130, y: 104))
+        p.addCurve(to: CGPoint(x: 174, y: 96), control1: CGPoint(x: 136, y: 128), control2: CGPoint(x: 172, y: 126))
+        // Brainstem
+        p.move(to: CGPoint(x: 122, y: 106))
+        p.addCurve(to: CGPoint(x: 118, y: 140), control1: CGPoint(x: 124, y: 118), control2: CGPoint(x: 118, y: 128))
+    }
+
+    static let details = Path { p in
+        // Lateral fissure and central sulcus only – more lines would blur at icon size.
+        p.move(to: CGPoint(x: 54, y: 90))
+        p.addCurve(to: CGPoint(x: 120, y: 70), control1: CGPoint(x: 76, y: 84), control2: CGPoint(x: 96, y: 74))
+        p.move(to: CGPoint(x: 106, y: 17))
+        p.addCurve(to: CGPoint(x: 98, y: 72), control1: CGPoint(x: 112, y: 36), control2: CGPoint(x: 94, y: 50))
+    }
+}
+
+/// Hero composition (introduction, Today's Focus): a rendered hero asset if present, otherwise the line art on a softly
+/// lit backdrop (light from the top left, faint vignette). Static.
+struct NeuroHero: View {
+    let visual: NeuroVisual
+    var height: CGFloat = 180
+
+    var body: some View {
+        ZStack {
+            if let asset = NeuroAsset.image(visual, "-hero") {
+                Image(uiImage: asset).resizable().interpolation(.high).scaledToFill()
+            } else {
+                NeuroHeroBackdrop()
+                NeuroIllustration(visual: visual).padding(.horizontal, 28).padding(.vertical, 22)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: height)
+        .clipped()
+        .accessibilityHidden(true)
+    }
+}
+
+/// Soft studio light for hero areas: radial light from the top left in the brand green, faint bottom vignette.
+struct NeuroHeroBackdrop: View {
+    var body: some View {
+        ZStack {
+            LinearGradient(colors: [Color(hex: 0x0F1A16), Color(hex: 0x0A110E)], startPoint: .topLeading, endPoint: .bottomTrailing)
+            RadialGradient(colors: [FocusColor.accentPrimary.opacity(0.13), .clear], center: UnitPoint(x: 0.2, y: 0.1),
+                           startRadius: 0, endRadius: 260)
+            LinearGradient(colors: [.clear, Color.black.opacity(0.35)], startPoint: .center, endPoint: .bottom)
+        }
+    }
+}
+
+/// Plays a rendered motion clip once (muted, no controls); the caller swaps in the line-art demo if none exists.
+struct NeuroMotionClip: UIViewRepresentable {
+    let url: URL
+    let replay: Int
+
+    func makeUIView(context: Context) -> PlayerView { PlayerView(url: url) }
+    func updateUIView(_ view: PlayerView, context: Context) { view.play(token: replay) }
+
+    final class PlayerView: UIView {
+        private let player: AVPlayer
+        private var token = -1
+        override static var layerClass: AnyClass { AVPlayerLayer.self }
+
+        init(url: URL) {
+            player = AVPlayer(url: url)
+            player.isMuted = true
+            super.init(frame: .zero)
+            (layer as? AVPlayerLayer)?.player = player
+            (layer as? AVPlayerLayer)?.videoGravity = .resizeAspect
+            backgroundColor = .clear
+        }
+
+        required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+        func play(token: Int) {
+            guard token != self.token else { return }
+            self.token = token
+            player.seek(to: .zero)
+            player.play()
+        }
+    }
+}
+
+/// The line drawings. Pure drawing, no state, no animation of its own.
+struct NeuroLineArtCanvas: View {
+    let visual: NeuroVisual
+    let tint: Color
+    var fixatedTarget: Int = 0
+    var demoStep: Int = 0
+
+    nonisolated static let lineWidth: CGFloat = 1
+
+    static func designSize(_ v: NeuroVisual) -> CGSize {
+        switch v {
+        case .brain: CGSize(width: 200, height: 150)
+        default: CGSize(width: 280, height: 140)
+        }
+    }
+
+    var body: some View {
+        Canvas { context, size in
+            let d = Self.designSize(visual)
+            let s = min(size.width / d.width, size.height / d.height)
+            let origin = CGPoint(x: (size.width - d.width * s) / 2, y: (size.height - d.height * s) / 2)
+            let t = CGAffineTransform(translationX: origin.x, y: origin.y).scaledBy(x: s, y: s)
+            let pen = Pen(context: context, transform: t, scale: s, tint: tint)
+            switch visual {
+            case .saccades: drawSaccades(pen)
+            case .convergence: drawConvergence(pen)
+            case .peripheral: drawPeripheral(pen, showsTarget: true)
+            case .brain: drawBrain(pen)
+            case .deviceLandscape: drawDevice(pen)
+            case .thumbs: drawThumbs(pen, distance: false)
+            case .thumbsDistance: drawThumbs(pen, distance: true)
+            case .peripheralDevice: drawPeripheralDevice(pen)
+            case .fixationField: drawPeripheral(pen, showsTarget: false)
+            case .peripheralTimeout: drawTimeout(pen)
+            case .wallFixation: drawWallFixation(pen)
+            case .handsField: drawHands(pen, stage: -1)
+            case .handsToNose: drawHands(pen, stage: demoStep)
+            }
+        }
+    }
+
+    /// Draws design-space paths with a constant on-screen line width and a faint glow for key points.
+    struct Pen {
+        let context: GraphicsContext
+        let transform: CGAffineTransform
+        let scale: CGFloat
+        let tint: Color
+
+        func stroke(_ path: Path, opacity: Double = 1, dash: [CGFloat] = []) {
+            context.stroke(path.applying(transform), with: .color(tint.opacity(opacity)),
+                           style: StrokeStyle(lineWidth: NeuroLineArtCanvas.lineWidth, lineCap: .round, lineJoin: .round, dash: dash))
+        }
+
+        func fill(_ path: Path, opacity: Double = 1) {
+            context.fill(path.applying(transform), with: .color(tint.opacity(opacity)))
+        }
+
+        /// Very soft light behind a point (subtle, static).
+        func glow(at p: CGPoint, radius: CGFloat, opacity: Double = 0.18) {
+            let c = p.applying(transform), r = radius * scale
+            context.fill(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r)),
+                         with: .radialGradient(Gradient(colors: [tint.opacity(opacity), tint.opacity(0)]),
+                                               center: c, startRadius: 0, endRadius: r))
+        }
+
+        /// Very faint surface shading (light from the top left) to give the drawing depth.
+        func shade(_ path: Path, opacity: Double = 0.08) {
+            let p = path.applying(transform), b = p.boundingRect
+            context.fill(p, with: .linearGradient(Gradient(colors: [tint.opacity(opacity), tint.opacity(0)]),
+                                                  startPoint: CGPoint(x: b.minX, y: b.minY), endPoint: CGPoint(x: b.maxX, y: b.maxY)))
+        }
+
+        func dot(_ p: CGPoint, r: CGFloat) { fill(Path(ellipseIn: CGRect(x: p.x - r, y: p.y - r, width: 2 * r, height: 2 * r))) }
+        func circle(_ p: CGPoint, r: CGFloat, opacity: Double = 1, dash: [CGFloat] = []) {
+            stroke(Path(ellipseIn: CGRect(x: p.x - r, y: p.y - r, width: 2 * r, height: 2 * r)), opacity: opacity, dash: dash)
+        }
+        func line(_ a: CGPoint, _ b: CGPoint, opacity: Double = 1, dash: [CGFloat] = []) {
+            stroke(Path { $0.move(to: a); $0.addLine(to: b) }, opacity: opacity, dash: dash)
+        }
+    }
+
+    // MARK: Präzise Sakkaden – frontal eyes, two stationary targets, gaze lines to the fixated target
+
+    private func drawSaccades(_ pen: Pen) {
+        let targets = [CGPoint(x: 22, y: 70), CGPoint(x: 258, y: 70)]
+        let focus = targets[min(max(fixatedTarget, 0), 1)]
+        // Measurement baseline with ticks (technical reference, faint).
+        pen.line(CGPoint(x: 22, y: 122), CGPoint(x: 258, y: 122), opacity: 0.25)
+        for i in 0...11 {
+            let x = 22 + CGFloat(i) * (236 / 11)
+            pen.line(CGPoint(x: x, y: 119), CGPoint(x: x, y: 125), opacity: i == 0 || i == 11 ? 0.5 : 0.2)
+        }
+        for (i, eye) in [CGPoint(x: 100, y: 70), CGPoint(x: 180, y: 70)].enumerated() {
+            let shift: CGFloat = focus.x < eye.x ? -9 : 9
+            let iris = CGPoint(x: eye.x + shift, y: eye.y)
+            // Almond-shaped palpebral fissure and a faint upper-lid crease (natural proportions).
+            let fissure = Path { p in
+                p.move(to: CGPoint(x: eye.x - 30, y: eye.y + 2))
+                p.addCurve(to: CGPoint(x: eye.x + 30, y: eye.y - 1), control1: CGPoint(x: eye.x - 16, y: eye.y - 21),
+                           control2: CGPoint(x: eye.x + 14, y: eye.y - 22))
+                p.addCurve(to: CGPoint(x: eye.x - 30, y: eye.y + 2), control1: CGPoint(x: eye.x + 14, y: eye.y + 17),
+                           control2: CGPoint(x: eye.x - 16, y: eye.y + 18))
+            }
+            pen.shade(fissure, opacity: 0.07)
+            pen.shade(Path(ellipseIn: CGRect(x: iris.x - 11, y: iris.y - 11, width: 22, height: 22)), opacity: 0.22)
+            pen.stroke(Path { p in
+                p.move(to: CGPoint(x: eye.x - 30, y: eye.y + 2))
+                p.addCurve(to: CGPoint(x: eye.x + 30, y: eye.y - 1), control1: CGPoint(x: eye.x - 16, y: eye.y - 21),
+                           control2: CGPoint(x: eye.x + 14, y: eye.y - 22))
+                p.addCurve(to: CGPoint(x: eye.x - 30, y: eye.y + 2), control1: CGPoint(x: eye.x + 14, y: eye.y + 17),
+                           control2: CGPoint(x: eye.x - 16, y: eye.y + 18))
+            })
+            pen.stroke(Path { p in
+                p.move(to: CGPoint(x: eye.x - 27, y: eye.y - 8))
+                p.addCurve(to: CGPoint(x: eye.x + 27, y: eye.y - 11), control1: CGPoint(x: eye.x - 12, y: eye.y - 28),
+                           control2: CGPoint(x: eye.x + 12, y: eye.y - 29))
+            }, opacity: 0.35)
+            pen.circle(iris, r: 11)
+            pen.circle(iris, r: 7.5, opacity: 0.35)
+            pen.dot(iris, r: 4)
+            // Visual axis from the pupil to the fixated target.
+            pen.line(iris, focus, opacity: 0.45, dash: [2, 3])
+            if i == 0 { pen.glow(at: focus, radius: 16) }
+        }
+        for (i, t) in targets.enumerated() {
+            pen.dot(t, r: 3.2)
+            pen.circle(t, r: 8, opacity: i == fixatedTarget ? 0.9 : 0.2)
+        }
+    }
+
+    // MARK: Konvergenz & Divergenz – top view, visual axes converging on a near point
+
+    private func drawConvergence(_ pen: Pen) {
+        let nearY: [CGFloat] = [30, 52, 74]
+        let left = CGPoint(x: 100, y: 110), right = CGPoint(x: 180, y: 110)
+        let near = CGPoint(x: 140, y: nearY[min(max(demoStep, 0), 2)])
+        for eye in [left, right] {
+            pen.shade(Path(ellipseIn: CGRect(x: eye.x - 18, y: eye.y - 18, width: 36, height: 36)), opacity: 0.12)
+            pen.circle(eye, r: 18)
+            pen.circle(CGPoint(x: eye.x, y: eye.y - 10), r: 5, opacity: 0.45)                // lens
+            pen.line(CGPoint(x: eye.x, y: eye.y + 18), CGPoint(x: eye.x + (eye.x < 140 ? -6 : 6), y: eye.y + 30), opacity: 0.4) // optic nerve
+            // Cornea bulge towards the target.
+            pen.stroke(Path { p in
+                p.addArc(center: CGPoint(x: eye.x, y: eye.y - 8), radius: 13, startAngle: .degrees(205), endAngle: .degrees(335), clockwise: false)
+            }, opacity: 0.6)
+            pen.line(eye, near, opacity: 0.7)
+            // Distance fixation (parallel axes) for comparison.
+            pen.line(CGPoint(x: eye.x, y: eye.y - 18), CGPoint(x: eye.x, y: 6), opacity: 0.22, dash: [2, 4])
+        }
+        // Vergence angle at the near point.
+        // Vergence angle at the near point (opens up as the point comes closer).
+        let half = atan2(right.x - near.x, right.y - near.y)
+        pen.stroke(Path { p in
+            p.addArc(center: near, radius: 20, startAngle: .radians(.pi / 2 + half), endAngle: .radians(.pi / 2 - half), clockwise: true)
+        }, opacity: 0.5)
+        pen.glow(at: near, radius: 18)
+        pen.dot(near, r: 3.2)
+        pen.circle(near, r: 8, opacity: 0.5)
+        // Inter-pupillary baseline.
+        pen.line(CGPoint(x: left.x, y: 136), CGPoint(x: right.x, y: 136), opacity: 0.3)
+        pen.line(CGPoint(x: left.x, y: 133), CGPoint(x: left.x, y: 139), opacity: 0.3)
+        pen.line(CGPoint(x: right.x, y: 133), CGPoint(x: right.x, y: 139), opacity: 0.3)
+    }
+
+    // MARK: Peripheres Sehen – central fixation, visual-field isopters and meridians, one peripheral target
+
+    private func drawPeripheral(_ pen: Pen, showsTarget: Bool) {
+        let c = CGPoint(x: 140, y: 72)
+        for (i, r) in [(38.0, 22.0), (76.0, 42.0), (118.0, 64.0)].enumerated() {
+            pen.stroke(Path(ellipseIn: CGRect(x: c.x - r.0, y: c.y - r.1, width: 2 * r.0, height: 2 * r.1)),
+                       opacity: [0.45, 0.3, 0.2][i], dash: i == 2 ? [2, 4] : [])
+        }
+        for k in 0..<6 {
+            let a = Double(k) * .pi / 6
+            pen.line(CGPoint(x: c.x - 118 * cos(a), y: c.y - 64 * sin(a)), CGPoint(x: c.x + 118 * cos(a), y: c.y + 64 * sin(a)),
+                     opacity: 0.12)
+        }
+        pen.line(CGPoint(x: c.x - 7, y: c.y), CGPoint(x: c.x + 7, y: c.y))
+        pen.line(CGPoint(x: c.x, y: c.y - 7), CGPoint(x: c.x, y: c.y + 7))
+        let spots = [CGPoint(x: 236, y: 38), CGPoint(x: 42, y: 106), CGPoint(x: 244, y: 104), CGPoint(x: 38, y: 40)]
+        let target = spots[min(max(demoStep, 0), spots.count - 1)]
+        pen.shade(Path(ellipseIn: CGRect(x: c.x - 38, y: c.y - 22, width: 76, height: 44)), opacity: 0.08)
+        guard showsTarget else {
+            pen.line(CGPoint(x: c.x - 7, y: c.y), CGPoint(x: c.x + 7, y: c.y))
+            pen.line(CGPoint(x: c.x, y: c.y - 7), CGPoint(x: c.x, y: c.y + 7))
+            pen.glow(at: c, radius: 14)
+            return
+        }
+        pen.glow(at: target, radius: 16)
+        pen.dot(target, r: 3.2)
+        pen.circle(target, r: 8, opacity: 0.6)
+    }
+
+    // MARK: Instruction visuals
+
+    /// Phone in landscape, two targets near the short edges, viewing distance below.
+    private func drawDevice(_ pen: Pen) {
+        pen.stroke(Path(roundedRect: CGRect(x: 52, y: 22, width: 176, height: 84), cornerRadius: 12))
+        pen.stroke(Path(roundedRect: CGRect(x: 58, y: 28, width: 164, height: 72), cornerRadius: 8), opacity: 0.3)
+        pen.dot(CGPoint(x: 68, y: 64), r: 3)
+        pen.dot(CGPoint(x: 212, y: 64), r: 3)
+        pen.line(CGPoint(x: 52, y: 122), CGPoint(x: 228, y: 122), opacity: 0.35)
+        for x in [52.0, 228.0] { pen.line(CGPoint(x: x, y: 118), CGPoint(x: x, y: 126), opacity: 0.35) }
+    }
+
+    /// Two upright thumbs at eye level; thumbnails as targets; optional horizontal distance line.
+    private func drawThumbs(_ pen: Pen, distance: Bool) {
+        for x in [78.0, 202.0] {
+            // Thumb (distal + proximal phalanx) and the fist below it.
+            pen.stroke(Path(roundedRect: CGRect(x: x - 11, y: 30, width: 22, height: 50), cornerRadius: 11))
+            pen.stroke(Path(roundedRect: CGRect(x: x - 7, y: 34, width: 14, height: 15), cornerRadius: 5), opacity: 0.55)
+            pen.stroke(Path(roundedRect: CGRect(x: x - 22, y: 74, width: 44, height: 42), cornerRadius: 12), opacity: 0.6)
+            pen.line(CGPoint(x: x - 11, y: 62), CGPoint(x: x + 11, y: 62), opacity: 0.3)
+        }
+        if distance {
+            pen.line(CGPoint(x: 78, y: 16), CGPoint(x: 202, y: 16), opacity: 0.45, dash: [2, 3])
+            for x in [78.0, 202.0] { pen.line(CGPoint(x: x, y: 12), CGPoint(x: x, y: 20), opacity: 0.45) }
+        }
+    }
+
+    // MARK: Peripheral instruction scenes
+
+    private func drawPeripheralDevice(_ pen: Pen) {
+        let screen = CGRect(x: 52, y: 22, width: 176, height: 84)
+        pen.shade(Path(roundedRect: screen, cornerRadius: 12), opacity: 0.06)
+        pen.stroke(Path(roundedRect: screen, cornerRadius: 12))
+        pen.stroke(Path(roundedRect: screen.insetBy(dx: 6, dy: 6), cornerRadius: 8), opacity: 0.3)
+        // Outer band (targets only there) and the central cross.
+        pen.stroke(Path(roundedRect: screen.insetBy(dx: 30, dy: 18), cornerRadius: 4), opacity: 0.18, dash: [2, 3])
+        pen.line(CGPoint(x: 134, y: 64), CGPoint(x: 146, y: 64))
+        pen.line(CGPoint(x: 140, y: 58), CGPoint(x: 140, y: 70))
+        pen.glow(at: CGPoint(x: 206, y: 38), radius: 12)
+        pen.dot(CGPoint(x: 206, y: 38), r: 3)
+        pen.line(CGPoint(x: 52, y: 122), CGPoint(x: 228, y: 122), opacity: 0.35)
+        for x in [52.0, 228.0] { pen.line(CGPoint(x: x, y: 118), CGPoint(x: x, y: 126), opacity: 0.35) }
+    }
+
+    /// Target with a three-segment time ring: one segment per second of the time window.
+    private func drawTimeout(_ pen: Pen) {
+        let cross = CGPoint(x: 86, y: 70), target = CGPoint(x: 200, y: 70)
+        pen.line(CGPoint(x: cross.x - 7, y: cross.y), CGPoint(x: cross.x + 7, y: cross.y))
+        pen.line(CGPoint(x: cross.x, y: cross.y - 7), CGPoint(x: cross.x, y: cross.y + 7))
+        pen.line(CGPoint(x: cross.x + 16, y: cross.y), CGPoint(x: target.x - 30, y: target.y), opacity: 0.15, dash: [2, 4])
+        pen.glow(at: target, radius: 18)
+        pen.dot(target, r: 3.2)
+        for k in 0..<3 {
+            let start = -90.0 + Double(k) * 120 + 6, end = start + 108
+            pen.stroke(Path { p in p.addArc(center: target, radius: 20, startAngle: .degrees(start), endAngle: .degrees(end), clockwise: false) },
+                       opacity: k == 0 ? 0.9 : 0.35)
+        }
+    }
+
+    /// Side view: upright posture, head steady, gaze line to a small point on the wall at a comfortable distance.
+    private func drawWallFixation(_ pen: Pen) {
+        let eye = CGPoint(x: 60, y: 39), wallPoint = CGPoint(x: 248, y: 39)
+        let profile = Path { p in          // head in profile facing the wall: skull, forehead, nose, chin
+            p.move(to: CGPoint(x: 54, y: 62))
+            p.addCurve(to: CGPoint(x: 40, y: 30), control1: CGPoint(x: 40, y: 60), control2: CGPoint(x: 34, y: 44))
+            p.addCurve(to: CGPoint(x: 64, y: 30), control1: CGPoint(x: 46, y: 20), control2: CGPoint(x: 60, y: 20))
+            p.addLine(to: CGPoint(x: 66, y: 40))
+            p.addLine(to: CGPoint(x: 70, y: 46))
+            p.addLine(to: CGPoint(x: 65, y: 48))
+            p.addCurve(to: CGPoint(x: 60, y: 60), control1: CGPoint(x: 66, y: 54), control2: CGPoint(x: 64, y: 58))
+            p.addLine(to: CGPoint(x: 54, y: 62))
+        }
+        pen.shade(profile, opacity: 0.12)
+        pen.stroke(profile)
+        pen.stroke(Path { p in            // neck, upright spine and shoulders
+            p.move(to: CGPoint(x: 52, y: 62)); p.addLine(to: CGPoint(x: 52, y: 72))
+            p.move(to: CGPoint(x: 36, y: 78)); p.addQuadCurve(to: CGPoint(x: 66, y: 78), control: CGPoint(x: 52, y: 70))
+            p.move(to: CGPoint(x: 40, y: 78)); p.addCurve(to: CGPoint(x: 44, y: 126), control1: CGPoint(x: 38, y: 98), control2: CGPoint(x: 42, y: 112))
+            p.move(to: CGPoint(x: 62, y: 78)); p.addCurve(to: CGPoint(x: 60, y: 126), control1: CGPoint(x: 66, y: 98), control2: CGPoint(x: 62, y: 112))
+        }, opacity: 0.7)
+        pen.dot(eye, r: 1.8)
+        pen.line(eye, wallPoint, opacity: 0.5, dash: [2, 3])
+        pen.line(CGPoint(x: 254, y: 10), CGPoint(x: 254, y: 130), opacity: 0.6)       // wall
+        pen.glow(at: wallPoint, radius: 14)
+        pen.dot(wallPoint, r: 2.8)
+        pen.circle(wallPoint, r: 7, opacity: 0.5)
+        pen.line(CGPoint(x: 62, y: 134), CGPoint(x: 254, y: 134), opacity: 0.3)       // viewing distance
+        for x in [62.0, 254.0] { pen.line(CGPoint(x: x, y: 130), CGPoint(x: x, y: 138), opacity: 0.3) }
+    }
+
+    /// Top view: head with nose towards the wall point, central gaze axis, visual-field edges, arms to the sides with the
+    /// hands in the periphery. `stage` -1: slight finger movement at both hands; 0: both out; 1: left index finger at the
+    /// nose; 2: right index finger at the nose (paths dashed).
+    private func drawHands(_ pen: Pen, stage: Int) {
+        let head = CGPoint(x: 140, y: 112), nose = CGPoint(x: 140, y: 94), point = CGPoint(x: 140, y: 10)
+        let outLeft = CGPoint(x: 44, y: 66), outRight = CGPoint(x: 236, y: 66)
+        let nearLeft = CGPoint(x: 130, y: 90), nearRight = CGPoint(x: 150, y: 90)
+        // Visual field: central axis to the wall point and the field edges (faint).
+        pen.line(nose, point, opacity: 0.45, dash: [2, 3])
+        pen.dot(point, r: 2.6)
+        pen.glow(at: point, radius: 12)
+        pen.line(head, CGPoint(x: 10, y: 34), opacity: 0.16)
+        pen.line(head, CGPoint(x: 270, y: 34), opacity: 0.16)
+        pen.stroke(Path { p in p.addArc(center: head, radius: 92, startAngle: .degrees(198), endAngle: .degrees(342), clockwise: false) },
+                   opacity: 0.14, dash: [2, 4])
+        // Head from above with nose and ears.
+        pen.shade(Path(ellipseIn: CGRect(x: head.x - 15, y: head.y - 17, width: 30, height: 34)), opacity: 0.12)
+        pen.stroke(Path(ellipseIn: CGRect(x: head.x - 15, y: head.y - 17, width: 30, height: 34)))
+        pen.stroke(Path { p in p.move(to: CGPoint(x: 136, y: 96)); p.addLine(to: nose); p.addLine(to: CGPoint(x: 144, y: 96)) })
+        for x in [124.0, 156.0] { pen.stroke(Path(ellipseIn: CGRect(x: x - 2, y: 108, width: 4, height: 9)), opacity: 0.6) }
+        let left = stage == 1 ? nearLeft : outLeft, right = stage == 2 ? nearRight : outRight
+        for (shoulder, hand) in [(CGPoint(x: 124, y: 118), left), (CGPoint(x: 156, y: 118), right)] {
+            pen.stroke(Path { p in
+                p.move(to: shoulder)
+                p.addQuadCurve(to: hand, control: CGPoint(x: (shoulder.x + hand.x) / 2, y: max(shoulder.y, hand.y) + 8))
+            }, opacity: 0.6)
+            pen.circle(hand, r: 6)
+            pen.line(hand, CGPoint(x: hand.x, y: hand.y - 11))                               // index finger up
+        }
+        if stage == -1 {
+            for hand in [outLeft, outRight] {
+                pen.stroke(Path { p in p.addArc(center: CGPoint(x: hand.x, y: hand.y - 11), radius: 6, startAngle: .degrees(200),
+                                                  endAngle: .degrees(340), clockwise: false) }, opacity: 0.45)
+            }
+        }
+        if stage == 1 { pen.line(outLeft, nearLeft, opacity: 0.4, dash: [2, 3]) }
+        if stage == 2 { pen.line(outRight, nearRight, opacity: 0.4, dash: [2, 3]) }
+    }
+
+    // MARK: Lateral view of the brain (anatomical outline, main sulci, cerebellum, brainstem)
+
+    private func drawBrain(_ pen: Pen) {
+        pen.glow(at: CGPoint(x: 100, y: 64), radius: 80, opacity: 0.07)
+        pen.shade(NeuroTabGlyph.outline, opacity: 0.07)
+        // Cerebrum outline (frontal pole left).
+        pen.stroke(Path { p in
+            p.move(to: CGPoint(x: 22, y: 78))
+            p.addCurve(to: CGPoint(x: 62, y: 22), control1: CGPoint(x: 18, y: 50), control2: CGPoint(x: 36, y: 28))
+            p.addCurve(to: CGPoint(x: 132, y: 17), control1: CGPoint(x: 86, y: 14), control2: CGPoint(x: 110, y: 11))
+            p.addCurve(to: CGPoint(x: 178, y: 60), control1: CGPoint(x: 157, y: 23), control2: CGPoint(x: 176, y: 40))
+            p.addCurve(to: CGPoint(x: 176, y: 90), control1: CGPoint(x: 181, y: 72), control2: CGPoint(x: 180, y: 84))
+            p.addCurve(to: CGPoint(x: 128, y: 104), control1: CGPoint(x: 168, y: 100), control2: CGPoint(x: 146, y: 104))
+            p.addCurve(to: CGPoint(x: 64, y: 112), control1: CGPoint(x: 104, y: 106), control2: CGPoint(x: 82, y: 118))
+            p.addCurve(to: CGPoint(x: 50, y: 92), control1: CGPoint(x: 52, y: 108), control2: CGPoint(x: 46, y: 100))
+            p.addCurve(to: CGPoint(x: 28, y: 94), control1: CGPoint(x: 42, y: 90), control2: CGPoint(x: 34, y: 96))
+            p.addCurve(to: CGPoint(x: 22, y: 78), control1: CGPoint(x: 23, y: 91), control2: CGPoint(x: 20, y: 84))
+        })
+        let sulci: [(CGPoint, CGPoint, CGPoint, CGPoint)] = [
+            // Lateral (Sylvian) fissure
+            (CGPoint(x: 54, y: 90), CGPoint(x: 76, y: 84), CGPoint(x: 96, y: 74), CGPoint(x: 120, y: 70)),
+            // Central sulcus
+            (CGPoint(x: 106, y: 17), CGPoint(x: 112, y: 36), CGPoint(x: 94, y: 50), CGPoint(x: 98, y: 72)),
+            // Precentral and postcentral sulci
+            (CGPoint(x: 88, y: 16), CGPoint(x: 92, y: 32), CGPoint(x: 78, y: 48), CGPoint(x: 82, y: 70)),
+            (CGPoint(x: 122, y: 19), CGPoint(x: 126, y: 38), CGPoint(x: 112, y: 52), CGPoint(x: 116, y: 70)),
+            // Superior and inferior frontal sulci
+            (CGPoint(x: 40, y: 42), CGPoint(x: 52, y: 36), CGPoint(x: 66, y: 40), CGPoint(x: 80, y: 36)),
+            (CGPoint(x: 32, y: 62), CGPoint(x: 46, y: 56), CGPoint(x: 62, y: 62), CGPoint(x: 78, y: 56)),
+            // Intraparietal sulcus
+            (CGPoint(x: 120, y: 48), CGPoint(x: 136, y: 42), CGPoint(x: 150, y: 52), CGPoint(x: 166, y: 50)),
+            // Superior temporal sulcus
+            (CGPoint(x: 66, y: 101), CGPoint(x: 90, y: 96), CGPoint(x: 112, y: 88), CGPoint(x: 140, y: 86)),
+            // Parieto-occipital region
+            (CGPoint(x: 160, y: 30), CGPoint(x: 156, y: 46), CGPoint(x: 166, y: 62), CGPoint(x: 162, y: 80)),
+        ]
+        for (a, c1, c2, b) in sulci {
+            pen.stroke(Path { $0.move(to: a); $0.addCurve(to: b, control1: c1, control2: c2) }, opacity: 0.5)
+        }
+        // Cerebellum with folia.
+        pen.stroke(Path { p in
+            p.move(to: CGPoint(x: 130, y: 104))
+            p.addCurve(to: CGPoint(x: 174, y: 96), control1: CGPoint(x: 136, y: 126), control2: CGPoint(x: 172, y: 124))
+        }, opacity: 0.85)
+        for k in 1...3 {
+            let y = 104 + CGFloat(k) * 4.5
+            pen.stroke(Path { p in
+                p.move(to: CGPoint(x: 136 + CGFloat(k) * 2, y: y))
+                p.addQuadCurve(to: CGPoint(x: 170 - CGFloat(k) * 2, y: y - 4), control: CGPoint(x: 154, y: y + 5))
+            }, opacity: 0.35)
+        }
+        // Brainstem.
+        pen.stroke(Path { p in
+            p.move(to: CGPoint(x: 116, y: 104)); p.addCurve(to: CGPoint(x: 112, y: 140), control1: CGPoint(x: 118, y: 116), control2: CGPoint(x: 112, y: 128))
+            p.move(to: CGPoint(x: 130, y: 106)); p.addCurve(to: CGPoint(x: 126, y: 140), control1: CGPoint(x: 130, y: 118), control2: CGPoint(x: 126, y: 128))
+        }, opacity: 0.7)
+    }
+}
+#endif

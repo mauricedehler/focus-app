@@ -148,14 +148,15 @@ import Testing
         #expect(open.entries.first?.exclusionReasons.contains(.notCompleted) == true)
     }
 
-    // 11
+    // 11 (Session Data Safety V1): discarding moves the file into the trash – no longer a permanent deletion.
     @Test func recoveredSessionCanBeDiscarded() throws {
         let s = try prepared()
         try repo.save(s)
-        try relaunch().delete(id: s.id)
+        try relaunch().moveToTrash(id: s.id)
         #expect(try relaunch().session(id: s.id) == nil)
         #expect(try relaunch().allSessions().sessions.isEmpty)
-        try relaunch().delete(id: s.id) // deleting a missing file is a no-op
+        #expect(try relaunch().trashedSessions().entries.map(\.session.id) == [s.id])
+        #expect(throws: SessionTrashError.notFound(s.id)) { try relaunch().moveToTrash(id: s.id) }   // nothing left to move
     }
 
     // 13

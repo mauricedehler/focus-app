@@ -22,78 +22,97 @@ extension PeripheralFixationAnswer {
     }
 }
 
-// MARK: Mode selection (two equal options, nothing preselected)
+/// Result and detail texts. The footnote under the self-report must not repeat the task-only sentence, which is shown
+/// once under the task metrics. Both parts are taken from the protocol texts unchanged.
+enum PeripheralTexts {
+    /// First sentence of `PeripheralInstructions.noMeasurement` (display mode).
+    static let noGazeCheck = "Ohne Eye-Tracking kann die App nicht prüfen, ob du zentral fixierst."
+    static let taskOnly = "Berührungen und Timeouts beschreiben nur die Aufgabe – keine Aussage über deine Aufmerksamkeitsfähigkeit."
+
+    static func resultFootnote(_ mode: PeripheralMode) -> String {
+        mode == .display ? noGazeCheck : PeripheralInstructions.realWorldNoMeasurement
+    }
+}
+
+/// The one, clearly visible note under the display-mode task metrics.
+struct TaskOnlyNote: View {
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: FocusSpacing.xs) {
+            Image(systemName: "info.circle").font(.system(size: 13, weight: .regular))
+                .foregroundStyle(FocusAccentRole.measurement.color).accessibilityHidden(true)
+            Text(PeripheralTexts.taskOnly).focusFont(.secondary).foregroundStyle(FocusColor.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.horizontal, 4)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+// MARK: Mode selection (two equal options, nothing preselected; after the introduction)
 
 struct PeripheralModeSelectionView: View {
+    @Environment(AppRouter.self) private var router
+
     var body: some View {
-        List {
-            Section {
-                Text(PeripheralInstructions.noMeasurement)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+        ScrollView {
+            VStack(alignment: .leading, spacing: FocusSpacing.screen) {
+                SectionLabel(text: "Modus wählen").padding(.horizontal, 4).padding(.top, FocusSpacing.s)
+                modeCard(title: "Display-Modus", text: PeripheralInstructions.displayOptionText,
+                         button: "Display-Modus wählen", visual: .peripheralDevice, flow: .peripheral(.display))
+                modeCard(title: "Realitätsmodus", text: PeripheralInstructions.realWorldOptionText,
+                         button: "Realitätsmodus wählen", visual: .handsField, flow: .peripheral(.realWorld))
+                Text(PeripheralInstructions.noMeasurement).focusFont(.statLabel).foregroundStyle(FocusColor.textMuted)
+                    .fixedSize(horizontal: false, vertical: true).padding(.horizontal, 4)
             }
-            modeSection(title: "Display-Modus", text: PeripheralInstructions.displayOptionText,
-                        button: "Display-Modus wählen", route: .peripheralPreparation(.display))
-            modeSection(title: "Realitätsmodus", text: PeripheralInstructions.realWorldOptionText,
-                        button: "Realitätsmodus wählen", route: .peripheralPreparation(.realWorld))
-            Section {
-                NavigationLink(value: AppRoute.neuroDrillHistory(PeripheralAttention.drillId)) {
-                    Label("Verlauf", systemImage: "list.bullet")
-                }
-            }
+            .padding(.horizontal, FocusSpacing.screen)
+            .padding(.bottom, FocusSpacing.l)
         }
+        .background(FocusColor.backgroundPrimary.ignoresSafeArea())
         .navigationTitle("Peripheres Sehen & Tippen")
         .navigationBarTitleDisplayMode(.inline)
     }
 
-    private func modeSection(title: String, text: String, button: String, route: AppRoute) -> some View {
-        Section {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(title).font(.headline)
-                Text(text).foregroundStyle(.secondary)
+    private func modeCard(title: String, text: String, button: String, visual: NeuroVisual, flow: InstructionGate.Flow) -> some View {
+        Button { router.show(InstructionGate.entryRoute(flow)) } label: {
+            FocusCard {
+                NeuroIllustration(visual: visual).frame(maxWidth: .infinity).frame(height: 96)
+                Text(title).focusFont(.cardTitle).foregroundStyle(FocusColor.textPrimary).padding(.top, FocusSpacing.m)
+                Text(text).focusFont(.secondary).foregroundStyle(FocusColor.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true).padding(.top, 4)
+                HStack {
+                    Text(button).focusFont(.secondary).foregroundStyle(FocusColor.accentText)
+                    Spacer()
+                    Image(systemName: "chevron.right").foregroundStyle(FocusColor.textMuted)
+                }
+                .padding(.top, FocusSpacing.m)
             }
-            .padding(.vertical, 4)
-            NavigationLink(value: route) { Text(button) }
         }
+        .buttonStyle(PressableCardStyle())
     }
 }
 
-// MARK: Preparation
+// MARK: Preparation (ready screens before EXECUTE)
 
 struct PeripheralDisplayPreparationView: View {
     @Environment(AppRouter.self) private var router
     private let configuration = PeripheralDisplayConfiguration()
 
     var body: some View {
-        List {
-            Section {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Peripheres Sehen").font(.title2.weight(.semibold))
-                    Text("Display-Training").foregroundStyle(.secondary)
-                }
-                .padding(.vertical, 4)
-            }
-            Section("Anleitung") {
-                ForEach(Array(PeripheralInstructions.displaySteps.enumerated()), id: \.offset) { i, step in
-                    Text("\(i + 1). \(step)")
-                }
-                Text(PeripheralInstructions.displayGaze).font(.headline)
-            }
-            Section("Sicherheit") {
-                ForEach(PeripheralInstructions.displaySafety, id: \.self) { Text($0).foregroundStyle(.secondary) }
-            }
-            Section {
-                LabeledContent("Dauer", value: "\(Int(configuration.trainingDurationSeconds)) Sekunden")
-                LabeledContent("Zeit pro Ziel", value: "\(Int(configuration.targetTimeoutSeconds)) Sekunden")
-                Button("Training starten") { router.show(.peripheralSession(.display(configuration))) }
-                    .font(.headline)
-            } footer: {
-                Text("Das Training läuft im Querformat. Drehe dein Gerät nach dem Start waagerecht – die 3 Sekunden Vorbereitung beginnen erst im Querformat. Kein Ton während des Trainings, am Ende ein sanfter Gong. "
-                     + PeripheralInstructions.noMeasurement)
-            }
+        DrillReadyLayout(
+            navigationTitle: "Peripheres Sehen",
+            subtitle: "Display-Training",
+            instructionsRoute: InstructionGate.instructionsRoute(.peripheral(.display)),
+            facts: [("Dauer", "\(Int(configuration.trainingDurationSeconds)) Sekunden"),
+                    ("Zeit pro Ziel", "\(Int(configuration.targetTimeoutSeconds)) Sekunden")],
+            points: PeripheralIntro.displayPoints,
+            safety: PeripheralInstructions.displaySafetyItems,
+            flowNote: "Das Training läuft im Querformat. Drehe dein Gerät nach dem Start waagerecht – die 3 Sekunden Vorbereitung beginnen erst im Querformat. Kein Ton während des Trainings, am Ende ein sanfter Gong. "
+                + PeripheralInstructions.noMeasurement
+        ) {
+            EmptyView()
+        } onStart: {
+            router.show(.peripheralSession(.display(configuration)))
         }
-        .navigationTitle("Peripheres Sehen")
-        .navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -102,42 +121,23 @@ struct PeripheralRealWorldPreparationView: View {
     private let configuration = PeripheralRealWorldConfiguration()
 
     var body: some View {
-        List {
-            Section {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Peripheres Tippen").font(.title2.weight(.semibold))
-                    Text("Realitäts-Training").foregroundStyle(.secondary)
-                }
-                .padding(.vertical, 4)
+        DrillReadyLayout(
+            navigationTitle: "Peripheres Tippen",
+            subtitle: "Realitäts-Training",
+            instructionsRoute: InstructionGate.instructionsRoute(.peripheral(.realWorld)),
+            facts: [("Rhythmus", "Selbstgesteuert"), ("Dauer", "\(Int(configuration.trainingDurationSeconds)) Sekunden")],
+            points: PeripheralIntro.realWorldPoints,
+            safety: PeripheralInstructions.realWorldSafetyItems,
+            flowNote: "Nach 3 Sekunden Vorbereitung läuft die Trainingszeit. Kein Metronom, keine Signale – nur ein sanfter Gong am Ende. Lass die App geöffnet; beim Sperren des iPhones pausiert die Übung. "
+                + PeripheralInstructions.realWorldNoMeasurement
+        ) {
+            FocusCard {
+                SectionLabel(text: "Demonstration")
+                InstructionVideoView(resourceName: "peripheral-real-world-demo", fileExtension: "mp4").padding(.top, FocusSpacing.s)
             }
-            Section {
-                InstructionVideoView(resourceName: "peripheral-real-world-demo", fileExtension: "mp4")
-            } header: {
-                Text("Demonstration")
-            }
-            Section("Positionierung") {
-                ForEach(Array(PeripheralInstructions.realWorldPositioning.enumerated()), id: \.offset) { i, step in
-                    Text("\(i + 1). \(step)")
-                }
-            }
-            Section("Training") {
-                Text(PeripheralInstructions.realWorldTraining)
-            }
-            Section("Sicherheit") {
-                ForEach(PeripheralInstructions.realWorldSafety, id: \.self) { Text($0).foregroundStyle(.secondary) }
-            }
-            Section {
-                LabeledContent("Dauer", value: "\(Int(configuration.trainingDurationSeconds)) Sekunden")
-                LabeledContent("Rhythmus", value: "Selbstgesteuert")
-                Button("Training starten") { router.show(.peripheralSession(.realWorld(configuration))) }
-                    .font(.headline)
-            } footer: {
-                Text("Nach 3 Sekunden Vorbereitung läuft die Trainingszeit. Kein Metronom, keine Signale – nur ein sanfter Gong am Ende. Lass die App geöffnet; beim Sperren des iPhones pausiert die Übung. "
-                     + PeripheralInstructions.realWorldNoMeasurement)
-            }
+        } onStart: {
+            router.show(.peripheralSession(.realWorld(configuration)))
         }
-        .navigationTitle("Peripheres Tippen")
-        .navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -259,12 +259,12 @@ struct PeripheralSessionView: View {
         .defersSystemGestures(on: .all)
     }
 
-    /// Timer and controls sit exactly in the areas `PeripheralLayout` keeps free of targets.
+    /// Timer and controls sit exactly in the areas `PeripheralLayout` keeps free of targets (sizes unchanged).
     private func displayOverlay(_ c: PeripheralSessionController) -> some View {
         VStack(spacing: 0) {
             Text(timerText(c))
-                .font(.footnote.monospacedDigit())
-                .foregroundStyle(.white.opacity(0.45))
+                .focusFont(.statLabel)
+                .foregroundStyle(FocusColor.textSecondary.opacity(0.6))
                 .frame(width: PeripheralLayout.timerArea.width, height: PeripheralLayout.timerArea.height)
             Spacer()
             if !c.isPaused {
@@ -272,47 +272,23 @@ struct PeripheralSessionView: View {
                     Button("Pause") { c.pause() }
                     Button("Beenden") { c.abort() }
                 }
-                .font(.footnote)
-                .foregroundStyle(.white.opacity(0.4))
+                .buttonStyle(TrainingControlLabelStyle())
                 .frame(width: PeripheralLayout.controlArea.width, height: PeripheralLayout.controlArea.height)
             }
         }
     }
 
     private func realWorldOverlay(_ c: PeripheralSessionController) -> some View {
-        VStack(spacing: 10) {
-            Spacer()
-            if c.countdown != nil {
-                Text("Vorbereitung").font(.footnote).foregroundStyle(.white.opacity(0.45))
-            }
-            Text(timerText(c))
-                .font(.system(size: 64, weight: .light).monospacedDigit())
-                .foregroundStyle(.white.opacity(0.85))
-            Text("Peripheres Tippen").font(.footnote).foregroundStyle(.white.opacity(0.5))
-            Spacer()
-            if !c.isPaused {
-                Button("Pause") { c.pause() }
-                    .font(.footnote)
-                    .foregroundStyle(.white.opacity(0.4))
-                    .padding(.bottom, 12)
-            }
-        }
-        .transaction { $0.animation = nil }
+        CountdownTrainingLayout(
+            title: "Peripheres Tippen", instruction: "Fixiere deinen Punkt an der Wand.",
+            timerText: timerText(c), isPreparation: c.countdown != nil,
+            progress: c.countdown == nil ? 1 - Double(c.remainingSeconds ?? Int(configuration.trainingDurationMs / 1000))
+                / (configuration.trainingDurationMs / 1000) : nil,
+            showsControls: !c.isPaused, onClose: { c.pause() }, onPause: { c.pause() })
     }
 
     private func pausedOverlay(_ c: PeripheralSessionController) -> some View {
-        VStack(spacing: 20) {
-            Text("Pausiert").font(.title3.weight(.semibold)).foregroundStyle(.white)
-            if case .paused(.appBackgrounded) = c.stage {
-                Text("Die App war im Hintergrund. Die Übungszeit ist angehalten.")
-                    .font(.footnote).foregroundStyle(.white.opacity(0.7)).multilineTextAlignment(.center)
-            }
-            Button("Fortsetzen") { c.resume() }.buttonStyle(.borderedProminent)
-            Button("Training beenden", role: .cancel) { c.abort() }.foregroundStyle(.white.opacity(0.7))
-        }
-        .padding(32)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(.black.opacity(0.9))
+        TrainingPausedOverlay(backgrounded: c.stage == .paused(.appBackgrounded), onResume: { c.resume() }, onEnd: { c.abort() })
     }
 
     private func timerText(_ c: PeripheralSessionController) -> String {
@@ -370,81 +346,70 @@ struct PeripheralCompletionView: View {
 
     var body: some View {
         let record = session.peripheralAttention
-        List {
-            Section {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(session.phase == .completed ? "Training abgeschlossen" : "Training beendet")
-                        .font(.title2.weight(.semibold))
-                    Text(PeripheralAttention.name).foregroundStyle(.secondary)
-                }
-                LabeledContent("Trainingsmodus", value: record?.modeId.displayName ?? "–")
-                LabeledContent("Aktive Trainingszeit", value: "\(Int(((record?.activeTrainingMs ?? 0) / 1000).rounded())) Sekunden")
-                LabeledContent("Ausführung", value: "Selbstgesteuert")
+        ScrollView {
+            VStack(alignment: .leading, spacing: FocusSpacing.screen) {
+                ResultHeader(completed: session.phase == .completed,
+                             title: session.phase == .completed ? "Training abgeschlossen" : "Training beendet",
+                             subtitle: PeripheralAttention.name)
+                    .padding(.top, FocusSpacing.s)
+                FactsCard(facts: [("Trainingsmodus", record?.modeId.displayName ?? "–"),
+                                  ("Aktive Trainingszeit", "\(Int(((record?.activeTrainingMs ?? 0) / 1000).rounded())) Sekunden"),
+                                  ("Ausführung", "Selbstgesteuert")])
                 if let display = record?.display {
-                    LabeledContent("Gültige Berührungen", value: "\(display.hitCount)")
-                    LabeledContent("Timeouts", value: "\(display.timeoutCount)")
+                    // Task metrics (measurement role: Neural Blue) – describe the task only.
+                    FactsCard(facts: [("Gültige Berührungen", "\(display.hitCount)"), ("Timeouts", "\(display.timeoutCount)")],
+                              valueColor: FocusAccentRole.measurement.color)
+                    TaskOnlyNote()
                 }
-            } footer: {
-                if record?.display != nil {
-                    Text("Berührungen und Timeouts beschreiben nur die Aufgabe – keine Aussage über deine Aufmerksamkeitsfähigkeit.")
+                if let error = controller.saveError {
+                    FocusCard { Text(error).focusFont(.secondary).foregroundStyle(FocusColor.error) }
                 }
-            }
-            if let error = controller.saveError {
-                Section("Speichern") { Text(error).foregroundStyle(.red) }
-            }
-            Section("Wie gut konntest du den zentralen Fixationspunkt im Blick behalten?") {
-                ForEach(PeripheralFixationAnswer.allCases, id: \.self) { answer in
-                    choice(answer.displayName, selected: fixation == answer) { fixation = answer }
-                }
-            }
-            Section("Sind Beschwerden aufgetreten?") {
-                choice("Keine", selected: noSymptoms) { noSymptoms = true; symptoms = [] }
-                ForEach(ConvergenceSymptom.allCases, id: \.self) { s in
-                    choice(s.displayName, selected: symptoms.contains(s)) {
-                        noSymptoms = false
-                        if symptoms.contains(s) { symptoms.remove(s) } else { symptoms.insert(s) }
+                ChoiceSection(question: "Wie gut konntest du den zentralen Fixationspunkt im Blick behalten?") {
+                    ForEach(PeripheralFixationAnswer.allCases, id: \.self) { answer in
+                        ChoiceChip(title: answer.displayName, selected: fixation == answer) { fixation = answer }
                     }
                 }
-            }
-            if !symptoms.isEmpty {
-                Section {
-                    Text("Mach eine Pause und steigere das Training nicht. Lass wiederholt auftretende oder anhaltende Beschwerden bitte fachlich abklären.")
-                } header: {
-                    Text("Sicherheitshinweis")
-                }
-            }
-            Section {
-                Button("Training beenden") {
-                    if hasAnswers {
-                        controller.saveFeedback(PeripheralFeedback(
-                            fixation: fixation, symptoms: ConvergenceSymptom.allCases.filter(symptoms.contains),
-                            symptomsAnswered: noSymptoms || !symptoms.isEmpty, recordedAt: .now))
-                        // Stay on the screen if the answers could not be saved (the error is shown above).
-                        if controller.saveError != nil { return }
+                ChoiceSection(question: "Sind Beschwerden aufgetreten?") {
+                    ChoiceChip(title: "Keine", selected: noSymptoms) { noSymptoms = true; symptoms = [] }
+                    ForEach(ConvergenceSymptom.allCases, id: \.self) { s in
+                        ChoiceChip(title: s.displayName, selected: symptoms.contains(s)) {
+                            noSymptoms = false
+                            if symptoms.contains(s) { symptoms.remove(s) } else { symptoms.insert(s) }
+                        }
                     }
-                    onDone()
                 }
-                .font(.headline)
-            } footer: {
-                Text("Deine Antworten sind eine Selbstauskunft. " + PeripheralInstructions.noMeasurement)
+                if !symptoms.isEmpty {
+                    SafetyNoticeCard(text: "Mach eine Pause und steigere das Training nicht. Lass wiederholt auftretende oder anhaltende Beschwerden bitte fachlich abklären.")
+                }
+                // The task-only sentence is shown once, directly under the task metrics (TaskOnlyNote).
+                Text("Deine Antworten sind eine Selbstauskunft. " + PeripheralTexts.resultFootnote(record?.modeId ?? .display))
+                    .focusFont(.statLabel).foregroundStyle(FocusColor.textMuted).fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.horizontal, FocusSpacing.screen)
+            .padding(.bottom, FocusSpacing.l)
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            StickyActionBar {
+                    Button("Training beenden") {
+                        if hasAnswers {
+                            controller.saveFeedback(PeripheralFeedback(
+                                fixation: fixation, symptoms: ConvergenceSymptom.allCases.filter(symptoms.contains),
+                                symptomsAnswered: noSymptoms || !symptoms.isEmpty, recordedAt: .now))
+                            // Stay on the screen if the answers could not be saved (the error is shown above).
+                            if controller.saveError != nil { return }
+                        }
+                        onDone()
+                    }
+                    .buttonStyle(PrimaryButtonStyle(showsArrow: false))
             }
         }
+        .background(FocusColor.backgroundPrimary.ignoresSafeArea())
         .navigationTitle("Peripheres Sehen & Tippen")
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden()
     }
 
     private var hasAnswers: Bool { fixation != nil || noSymptoms || !symptoms.isEmpty }
-
-    private func choice(_ title: String, selected: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack {
-                Text(title).foregroundStyle(.primary)
-                Spacer()
-                if selected { Image(systemName: "checkmark").foregroundStyle(.tint) }
-            }
-        }
-    }
 }
 
 // MARK: History (separated by mode; no comparison between the modes)
@@ -453,31 +418,22 @@ struct PeripheralHistoryView: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        List {
-            ForEach(PeripheralMode.allCases, id: \.self) { mode in
-                let entries = PeripheralHistory.entries(model.sessions, mode: mode)
-                Section(PeripheralHistory.title(mode)) {
-                    if entries.isEmpty {
-                        Text("Noch keine Sessions.").foregroundStyle(.secondary)
-                    }
-                    ForEach(entries) { e in
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(PeripheralHistory.summary(e))
-                            Text(e.date.formatted(.dateTime.day().month().year().hour().minute())
-                                 + (e.completed ? "" : " · beendet vor Ablauf"))
-                                .font(.footnote).foregroundStyle(.secondary)
-                            if let fixation = e.feedback?.fixation {
-                                Text("Fixation laut Selbstauskunft: \(fixation.displayName)").font(.footnote).foregroundStyle(.secondary)
-                            }
-                            if e.feedback?.reportedSymptoms == true {
-                                Text("Beschwerden angegeben").font(.footnote).foregroundStyle(.orange)
-                            }
-                        }
-                    }
+        ScrollView {
+            VStack(alignment: .leading, spacing: FocusSpacing.l) {
+                ForEach(PeripheralMode.allCases, id: \.self) { mode in
+                    SessionTimeline(title: PeripheralHistory.title(mode), items: PeripheralHistory.entries(model.sessions, mode: mode).map { e in
+                        TimelineItem(id: e.id, date: e.date, title: PeripheralHistory.summary(e), detail: nil, completed: e.completed,
+                                     note: e.feedback?.fixation.map { "Fixation laut Selbstauskunft: \($0.displayName)" },
+                                     flagged: e.feedback?.reportedSymptoms == true)
+                    })
                 }
             }
+            .padding(.horizontal, FocusSpacing.screen)
+            .padding(.vertical, FocusSpacing.m)
         }
+        .background(FocusColor.backgroundPrimary.ignoresSafeArea())
         .navigationTitle("Verlauf")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 #endif

@@ -19,16 +19,18 @@ struct SessionHistoryView: View {
                             SessionRow(session: session)
                         }
                     }
+                    .listRowBackground(FocusColor.surfacePrimary)
                     if !model.unreadableFiles.isEmpty {
                         Section("Nicht lesbar") {
                             Text("\(model.unreadableFiles.count) Datei(en) konnten nicht gelesen werden und bleiben unverändert gespeichert.")
                                 .foregroundStyle(.secondary)
-                        }
+                        }.listRowBackground(FocusColor.surfacePrimary)
                     }
                 }
             }
         }
         .navigationTitle("Verlauf")
+        .focusListStyle()
     }
 }
 

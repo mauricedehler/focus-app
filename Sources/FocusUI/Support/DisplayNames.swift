@@ -75,3 +75,88 @@ extension DrillCategory {
         }
     }
 }
+
+extension DrillCategory {
+    /// Category without the "Neuroathletik · " prefix (card titles).
+    var shortDisplayName: String {
+        displayName.components(separatedBy: " · ").last ?? displayName
+    }
+}
+
+extension AttentionSkill {
+    /// Labels of the seven skills of the attention model (radar web; line breaks for compact layout).
+    var radarLabel: String {
+        switch self {
+        case .arousalControl: String(localized: "Aktivierung &\nErregung")
+        case .selectiveAttention: String(localized: "Selektive\nAufmerksamkeit")
+        case .sustainedAttention: String(localized: "Dauer-\naufmerksamkeit")
+        case .inhibitoryControl: String(localized: "Inhibitions-\nkontrolle")
+        case .workingMemory: String(localized: "Arbeits-\ngedächtnis")
+        case .cognitiveFlexibility: String(localized: "Kognitive\nFlexibilität")
+        case .focusRecovery: String(localized: "Fokus-\nRückgewinnung")
+        }
+    }
+}
+
+#if canImport(UIKit)
+extension DrillDefinition {
+    /// Scientific illustration of the drill (nil for drills without one).
+    var neuroVisual: NeuroVisual? {
+        switch id {
+        case PreciseSaccades.drillId: .saccades
+        case Convergence.drillId: .convergence
+        case PeripheralAttention.drillId: .peripheral
+        default: nil
+        }
+    }
+
+    /// Number of training modes (library metadata).
+    var modeCount: Int? {
+        switch id {
+        case PreciseSaccades.drillId: SaccadeMode.allCases.count
+        case Convergence.drillId: ConvergenceMode.allCases.count
+        case PeripheralAttention.drillId: PeripheralMode.allCases.count
+        default: nil
+        }
+    }
+
+    /// Equipment needed (same wording as the introduction tiles).
+    var equipment: String? {
+        switch id {
+        case PreciseSaccades.drillId: "iPhone oder Daumen"
+        case Convergence.drillId: "Finger oder Stift"
+        case PeripheralAttention.drillId: "iPhone oder Hände"
+        default: nil
+        }
+    }
+
+    /// "01", "02", … in catalog order.
+    var neuroNumber: String? {
+        DrillCatalog.all.firstIndex { $0.id == id }.map { String(format: "%02d", $0 + 1) }
+    }
+}
+#endif
+
+// Session Data Safety V1: precise status texts. Only a regularly completed session is a completed training;
+// sessions without training time say so.
+extension SessionOutcome {
+    var displayName: String {
+        switch self {
+        case .completed: String(localized: "Abgeschlossen")
+        case .unfinished: String(localized: "Unterbrochen – nicht abgeschlossen")
+        case .endedAfterAppExit: String(localized: "Nach App-Ende beendet – nicht regulär abgeschlossen")
+        case .cancelled: String(localized: "Abgebrochen")
+        case .safetyStop: String(localized: "Sicherheitsstopp – nicht abgeschlossen")
+        case .aborted: String(localized: "Beendet – nicht regulär abgeschlossen")
+        }
+    }
+}
+
+enum SessionStatusText {
+    /// e.g. "Nach App-Ende beendet – nicht regulär abgeschlossen · keine Trainingszeit".
+    static func line(_ session: SessionRecord) -> String {
+        let outcome = SessionOutcome(session)
+        let noTime = !outcome.isRegularlyCompleted && TrainingActivity.activeSeconds(session) == 0
+        return outcome.displayName + (noTime ? String(localized: " · keine Trainingszeit") : "")
+    }
+}

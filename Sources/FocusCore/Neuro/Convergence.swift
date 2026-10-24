@@ -122,6 +122,23 @@ public enum ConvergenceInstructions {
     public static let penSafety = "Wenn du einen Stift verwendest: Führe nie die spitze Seite in Richtung Auge."
     public static let recurringComplaints = "Lass wiederholt auftretende oder anhaltende Sehbeschwerden fachlich abklären."
 
+    /// K2 (approved V4): only the fixated fingertip is the stop signal, not the background.
+    public static let fixationTargetHint = "Achte dabei nur auf die Fingerkuppe. Gegenstände dahinter können doppelt erscheinen, "
+        + "während du die Fingerkuppe fixierst – sie sind nicht das Stoppsignal."
+    /// K2 safety (approved V4, wording as given).
+    public static let persistentDoubleVision = "Bleiben Doppelbilder bestehen, nachdem du wieder in die Ferne schaust, "
+        + "beende die Übung und lass die Beschwerden fachlich abklären."
+    /// S4 (V4): task demand of this drill is near vision and convergence.
+    public static let riskGroups = "Wenn Nahsehen bei dir regelmäßig Kopfschmerzen, Doppelbilder oder Augenbeschwerden auslöst "
+        + "oder du nach einer Gehirnerschütterung noch Beschwerden hast, kläre die Übung vorher augenärztlich oder orthoptisch ab."
+
+    /// Complete safety notice: existing texts unchanged, then the V4 additions. Same list in the instructions and on the
+    /// ready screen. No separate `NeuroSafety.recurringDoubleVision` here – `recurringComplaints` and `riskGroups`
+    /// already cover recurring double vision (no duplicate).
+    public static var safetyItems: [String] {
+        safety.components(separatedBy: "\n\n") + [penSafety, persistentDoubleVision, recurringComplaints, riskGroups, NeuroSafety.urgent]
+    }
+
     public static let noMeasurement = "Die App misst weder Augenbewegungen noch Nahdistanz oder Konvergenznahpunkt. "
         + "Gespeichert werden nur die Trainingszeit und deine Rückmeldung."
 

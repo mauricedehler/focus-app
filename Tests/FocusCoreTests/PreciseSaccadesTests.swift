@@ -65,7 +65,8 @@ import Testing
             #expect(selection.contains(text), "\(text)")
         }
         #expect(!selection.contains("@State"))                         // nothing preselected
-        #expect(selection.contains(".saccadePreparation(.display)") && selection.contains(".saccadePreparation(.realWorld)"))
+        // Since the UX optimisation each mode card goes through the instruction gate (instructions or ready screen).
+        #expect(selection.contains("flow: .saccades(.display)") && selection.contains("flow: .saccades(.realWorld)"))
     }
 
     // 3

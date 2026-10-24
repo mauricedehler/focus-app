@@ -1,8 +1,9 @@
 import SwiftUI
 import FocusCore
 
-/// Entry view: one NavigationStack, destinations resolved centrally.
-/// Expects `AppModel` and `AppRouter` in the environment (owned by the app entry point).
+/// Entry view: bottom navigation (Home, Training, Progress, Profil), one NavigationStack per tab, destinations resolved
+/// centrally. The tab bar is shown on the tab roots only; pushed flows (preparation, training, results) use the full
+/// screen. Expects `AppModel` and `AppRouter` in the environment (owned by the app entry point).
 public struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(AppRouter.self) private var router
@@ -10,45 +11,130 @@ public struct RootView: View {
     public init() {}
 
     public var body: some View {
-        @Bindable var router = router
-        NavigationStack(path: $router.path) {
-            HomeView()
-                .navigationDestination(for: AppRoute.self) { route in
-                    switch route {
-                    case .history: SessionHistoryView()
-                    case .sessionDetail(let id): SessionDetailView(sessionId: id)
-                    case .about: AboutView()
-                    #if canImport(UIKit)
-                    case .neuroDrill(Convergence.drillId): ConvergencePreparationView()
-                    case .neuroDrill(PeripheralAttention.drillId): PeripheralModeSelectionView()
-                    case .neuroDrill: PreciseSaccadesModeSelectionView()
-                    case .neuroDrillHistory(Convergence.drillId): ConvergenceHistoryView()
-                    case .neuroDrillHistory(PeripheralAttention.drillId): PeripheralHistoryView()
-                    case .neuroDrillHistory: PreciseSaccadesHistoryView()
-                    case .saccadePreparation(.display): DisplaySaccadePreparationView()
-                    case .saccadePreparation(.realWorld): RealWorldSaccadePreparationView()
-                    case .saccadeSession(let configuration): SaccadeSessionView(configuration: configuration)
-                    case .convergenceSession(let configuration): ConvergenceSessionView(configuration: configuration)
-                    case .peripheralPreparation(.display): PeripheralDisplayPreparationView()
-                    case .peripheralPreparation(.realWorld): PeripheralRealWorldPreparationView()
-                    case .peripheralSession(let configuration): PeripheralSessionView(configuration: configuration)
-                    #else
-                    case .neuroDrill, .neuroDrillHistory, .saccadePreparation, .saccadeSession, .convergenceSession,
-                         .peripheralPreparation, .peripheralSession: Text("Nur auf iOS verfügbar.")
-                    #endif
-                    #if DEBUG && canImport(UIKit)
-                    case .timingDiagnostics: TimingDiagnosticsView()
-                    #endif
-                    }
+        tabs
+            .task {
+                model.load()
+                #if DEBUG && canImport(UIKit)
+                if TimingDiagnosticsController.autorunConfiguration != nil, router.path.isEmpty {
+                    router.show(.timingDiagnostics)
                 }
-        }
-        .task {
-            model.load()
-            #if DEBUG && canImport(UIKit)
-            if TimingDiagnosticsController.autorunConfiguration != nil, router.path.isEmpty {
-                router.show(.timingDiagnostics)
+                QCLaunch.apply(to: router)
+                #endif
             }
-            #endif
+    }
+
+    #if canImport(UIKit)
+    private var tabs: some View {
+        @Bindable var router = router
+        return TabView(selection: $router.selectedTab) {
+            ForEach(AppTab.allCases, id: \.self) { tab in
+                NavigationStack(path: Binding(get: { router.paths[tab] ?? [] }, set: { router.paths[tab] = $0 })) {
+                    root(tab)
+                        .safeAreaInset(edge: .bottom, spacing: 0) { FocusTabBar(selection: $router.selectedTab) }
+                        .toolbar(.hidden, for: .navigationBar)
+                        .navigationDestination(for: AppRoute.self) { destination($0) }
+                }
+                .toolbar(.hidden, for: .tabBar)
+                .tag(tab)
+            }
+        }
+        .preferredColorScheme(.dark)
+        .tint(FocusColor.accentText)
+        .onAppear { FocusAppearance.apply() }
+    }
+
+    @ViewBuilder
+    private func root(_ tab: AppTab) -> some View {
+        switch tab {
+        case .home: HomeView()
+        case .training: TrainingOverviewView()
+        case .progress: ProgressOverviewView()
+        case .profile: ProfileView()
+        }
+    }
+    #else
+    private var tabs: some View {
+        @Bindable var router = router
+        return NavigationStack(path: $router.path) {
+            Text("Nur auf iOS verfügbar.")
+                .navigationDestination(for: AppRoute.self) { destination($0) }
+        }
+    }
+    #endif
+
+    @ViewBuilder
+    private func destination(_ route: AppRoute) -> some View {
+        switch route {
+        case .history: SessionHistoryView()
+        case .sessionDetail(let id): SessionDetailView(sessionId: id)
+        case .about: AboutView()
+        #if canImport(UIKit)
+        case .trash: TrashView()
+        case .neuroDrill(Convergence.drillId): ConvergencePreparationView()
+        case .neuroDrill(PeripheralAttention.drillId): PeripheralIntroductionView()
+        case .peripheralModeSelection: PeripheralModeSelectionView()
+        case .convergenceInstructions: ConvergenceInstructionsView()
+        case .convergenceReady: ConvergenceReadyView()
+        case .neuroDrill: PreciseSaccadesIntroductionView()
+        case .saccadeModeSelection: PreciseSaccadesModeSelectionView()
+        case .neuroDrillHistory(Convergence.drillId): ConvergenceHistoryView()
+        case .neuroDrillHistory(PeripheralAttention.drillId): PeripheralHistoryView()
+        case .neuroDrillHistory: PreciseSaccadesHistoryView()
+        case .saccadePreparation(let mode): SaccadeInstructionsView(mode: mode)
+        case .saccadeReady(.display): DisplaySaccadePreparationView()
+        case .saccadeReady(.realWorld): RealWorldSaccadePreparationView()
+        case .saccadeSession(let configuration): SaccadeSessionView(configuration: configuration)
+        case .convergenceSession(let configuration): ConvergenceSessionView(configuration: configuration)
+        case .peripheralPreparation(let mode): PeripheralInstructionsView(mode: mode)
+        case .peripheralReady(.display): PeripheralDisplayPreparationView()
+        case .peripheralReady(.realWorld): PeripheralRealWorldPreparationView()
+        case .peripheralSession(let configuration): PeripheralSessionView(configuration: configuration)
+        #else
+        case .neuroDrill, .neuroDrillHistory, .saccadeModeSelection, .saccadePreparation, .saccadeReady, .saccadeSession, .convergenceSession,
+             .peripheralPreparation, .peripheralSession, .convergenceInstructions, .convergenceReady, .peripheralModeSelection,
+             .peripheralReady, .trash: Text("Nur auf iOS verfügbar.")
+        #endif
+        #if DEBUG && canImport(UIKit)
+        case .timingDiagnostics: TimingDiagnosticsView()
+        case .scienceLayerPreview(let id): ScienceLayerPreview(drillId: id)
+        #endif
         }
     }
 }
+
+#if DEBUG && canImport(UIKit)
+/// Debug-only visual QC entry: `FOCUS_QC_TAB` (home/training/progress/profile) and `FOCUS_QC_PATH` (comma-separated:
+/// drill:<id>, modes, steps:<display|real-world>, ready:<display|real-world>, history:<id>) open a screen directly, so
+/// screenshots are reproducible on every device size. Not part of release builds; no data is touched.
+enum QCLaunch {
+    @MainActor static func apply(to router: AppRouter) {
+        let env = ProcessInfo.processInfo.environment
+        if let tab = env["FOCUS_QC_TAB"], let t = [("home", AppTab.home), ("training", .training), ("progress", .progress),
+                                                   ("profile", .profile)].first(where: { $0.0 == tab })?.1 {
+            router.selectedTab = t
+        }
+        guard let path = env["FOCUS_QC_PATH"], router.path.isEmpty else { return }
+        for item in path.split(separator: ",").map(String.init) {
+            let parts = item.split(separator: ":", maxSplits: 1).map(String.init)
+            let arg = parts.count > 1 ? parts[1] : ""
+            let mode = SaccadeMode(rawValue: arg) ?? .display
+            switch parts[0] {
+            case "drill": router.show(.neuroDrill(arg))
+            case "history": router.show(.neuroDrillHistory(arg))
+            case "modes": router.show(.saccadeModeSelection)
+            case "steps": router.show(.saccadePreparation(mode))
+            case "ready": router.show(.saccadeReady(mode))
+            case "csteps": router.show(.convergenceInstructions)
+            case "cready": router.show(.convergenceReady)
+            case "cstart": router.show(.convergenceSession(ConvergenceConfiguration()))   // QC only: result screen without taps
+            case "pmodes": router.show(.peripheralModeSelection)
+            case "psteps": router.show(.peripheralPreparation(PeripheralMode(rawValue: arg) ?? .display))
+            case "pready": router.show(.peripheralReady(PeripheralMode(rawValue: arg) ?? .display))
+            case "science": router.show(.scienceLayerPreview(arg))                       // Science Layer prototype
+            case "trash": router.show(.trash)
+            default: break
+            }
+        }
+    }
+}
+#endif
