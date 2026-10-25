@@ -6,7 +6,7 @@ import FocusCore
 /// after a protocol change) or straight to the ready screen (instructions completed before). Local UI preference only.
 enum InstructionGate {
     enum Flow: Hashable {
-        case saccades(SaccadeMode), convergence, peripheral(PeripheralMode), stroop(StroopMode)
+        case saccades(SaccadeMode), convergence, peripheral(PeripheralMode), stroop(StroopMode), vor(VORMode)
     }
 
     static let store = InstructionCompletionStore()
@@ -17,6 +17,7 @@ enum InstructionGate {
         case .convergence: ConvergenceIntro.steps
         case .peripheral(let mode): PeripheralIntro.steps[mode] ?? []
         case .stroop(let mode): StroopIntro.steps[mode] ?? []
+        case .vor(let mode): VORIntro.steps[mode] ?? []
         }
     }
 
@@ -33,6 +34,9 @@ enum InstructionGate {
                                        texts: texts)
         case .stroop(let mode):
             return InstructionProtocol(drillId: StroopClap.drillId, mode: mode.rawValue, drillVersion: StroopClap.version, texts: texts)
+        case .vor(let mode):
+            return InstructionProtocol(drillId: VORCancellation.drillId, mode: mode.rawValue, drillVersion: VORCancellation.version,
+                                       texts: texts)
         }
     }
 
@@ -42,6 +46,7 @@ enum InstructionGate {
         case .convergence: .convergenceInstructions
         case .peripheral(let mode): .peripheralPreparation(mode)
         case .stroop(let mode): .stroopInstructions(mode)
+        case .vor(let mode): .vorInstructions(mode)
         }
     }
 
@@ -51,6 +56,7 @@ enum InstructionGate {
         case .convergence: .convergenceReady
         case .peripheral(let mode): .peripheralReady(mode)
         case .stroop(let mode): .stroopReady(mode)
+        case .vor(let mode): .vorReady(mode)
         }
     }
 

@@ -33,6 +33,8 @@ public enum DrillCategory: String, Codable, Sendable, CaseIterable {
     case oculomotorControl
     /// Neuro-athletic visual control (e.g. binocular near fixation with changing vergence demand).
     case visualControl
+    /// Neuro-athletic vestibulo-ocular coordination (e.g. VOR cancellation: target and head move together).
+    case vestibuloOcularCoordination
 }
 
 /// Role of a session in ASSESS -> PRIME -> TRAIN -> TRANSFER -> MEASURE.

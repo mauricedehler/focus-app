@@ -66,7 +66,7 @@ import Testing
         #expect(d.name == "Stroop-Klatschen" && d.version == 1 && d.category == .focusedAttention)
         #expect(d.primarySkill == .selectiveAttention && d.secondarySkills == [.inhibitoryControl])
         #expect(d.paradigm == .stroopCongruency && !d.paradigm.isTrialBased && d.scoring == nil && d.validationIssues().isEmpty)
-        #expect(DrillCatalog.all.map(\.id) == [PreciseSaccades.drillId, Convergence.drillId, PeripheralAttention.drillId, StroopClap.drillId])
+        #expect(Array(DrillCatalog.all.map(\.id).prefix(4)) == [PreciseSaccades.drillId, Convergence.drillId, PeripheralAttention.drillId, StroopClap.drillId])
         #expect(StroopMode.allCases.map(\.rawValue) == ["display", "real-world"])
         // Drills 01–03: definitions and the defaults of their training parameters unchanged.
         #expect(registry.drill(id: PreciseSaccades.drillId) == PreciseSaccades.drill)

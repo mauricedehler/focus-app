@@ -20,6 +20,9 @@ public enum TaskParadigm: String, Codable, Sendable, CaseIterable {
     /// Stroop-based congruency decision on colour words (display: MATCH / KONFLIKT buttons; real world: one clap on
     /// conflict, hands still on match). Self-contained engine; no trial difficulty levels, no scoring.
     case stroopCongruency
+    /// VOR cancellation: fixating a target that moves together with the head (head, trunk and target turn slowly
+    /// together); self-paced. Display mode records the device motion only; no trial difficulty levels, no scoring.
+    case vorCancellation
 
     public var isTrialBased: Bool { self == .simpleReaction || self == .goNoGo }
 }

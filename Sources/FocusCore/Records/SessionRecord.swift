@@ -121,6 +121,8 @@ public struct SessionRecord: Codable, Sendable, Hashable, Identifiable {
     /// Stroop-Klatschen: mode, configuration, seed and sequence, trials (display) or paced presentations (real world),
     /// colour check, practice summary, relaxation and self-report. Optional.
     public var stroopClap: StroopClapRecord?
+    /// VOR-Unterdrückung: mode, time frame, display-mode device motion (samples, analysis), relaxation, self-report. Optional.
+    public var vorCancellation: VORCancellationRecord?
 
     public init(
         id: UUID = UUID(), userId: UUID, kind: SessionKind, drill: DrillReference? = nil,

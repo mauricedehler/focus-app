@@ -28,6 +28,9 @@ enum NeuroVisual: String, CaseIterable {
     /// Stroop-Klatschen: phone with a conflict word and the two answer buttons (hero); the two examples MATCH / KONFLIKT
     /// with the correct button highlighted; the device standing in front with two hands for the clap rule.
     case stroop, stroopExamples, stroopClap
+    /// VOR-Unterdrückung: top view of head, trunk and phone turning together (gaze line to the dot fixed); the same with
+    /// the hands and thumb in front of the face.
+    case vor, vorThumb
 }
 
 enum NeuroAsset {
@@ -222,6 +225,8 @@ struct NeuroLineArtCanvas: View {
                 drawStroopPhone(pen, center: CGPoint(x: 80, y: 70), word: .red, ink: .red, highlight: .match, decor: false)
                 drawStroopPhone(pen, center: CGPoint(x: 200, y: 70), word: .red, ink: .blue, highlight: .conflict, decor: false)
             case .stroopClap: drawStroopClap(pen)
+            case .vor: drawVOR(pen, thumb: false)
+            case .vorThumb: drawVOR(pen, thumb: true)
             }
         }
     }
@@ -574,6 +579,44 @@ struct NeuroLineArtCanvas: View {
                 }, opacity: 0.35 - Double(k) * 0.12)
             }
         }
+    }
+
+    // MARK: VOR-Unterdrückung – top view: head, shoulders and target turn together around the vertical axis
+
+    private func drawVOR(_ pen: Pen, thumb: Bool) {
+        let head = CGPoint(x: 140, y: 92)
+        // Shoulders (trunk) and the shared rotation arc with arrow heads on both sides.
+        pen.stroke(Path { p in
+            p.move(to: CGPoint(x: 96, y: 112)); p.addQuadCurve(to: CGPoint(x: 184, y: 112), control: CGPoint(x: 140, y: 100))
+        }, opacity: 0.45)
+        pen.stroke(Path { p in p.addArc(center: head, radius: 58, startAngle: .degrees(205), endAngle: .degrees(335), clockwise: false) },
+                   opacity: 0.3, dash: [2, 4])
+        for (a, s) in [(205.0, 1.0), (335.0, -1.0)] {
+            let r = 58.0, t = a * .pi / 180
+            let tip = CGPoint(x: head.x + r * cos(t), y: head.y + r * sin(t))
+            pen.line(tip, CGPoint(x: tip.x + 7 * s, y: tip.y - 1), opacity: 0.45)
+            pen.line(tip, CGPoint(x: tip.x + 2 * s, y: tip.y + 6), opacity: 0.45)
+        }
+        // Head with nose (looking up in the drawing = forward).
+        pen.shade(Path(ellipseIn: CGRect(x: head.x - 18, y: head.y - 20, width: 36, height: 40)), opacity: 0.1)
+        pen.circle(head, r: 19)
+        pen.line(CGPoint(x: head.x, y: head.y - 19), CGPoint(x: head.x, y: head.y - 25), opacity: 0.6)
+        let target = CGPoint(x: 140, y: 30)
+        if thumb {
+            // Hands together in front of the face, thumbnail as the target.
+            pen.stroke(Path(roundedRect: CGRect(x: 126, y: 26, width: 28, height: 14), cornerRadius: 7), opacity: 0.8)
+            pen.line(CGPoint(x: 128, y: 40), CGPoint(x: 112, y: 96), opacity: 0.35)
+            pen.line(CGPoint(x: 152, y: 40), CGPoint(x: 168, y: 96), opacity: 0.35)
+        } else {
+            // Phone held with both hands, green dot in the centre.
+            pen.stroke(Path(roundedRect: CGRect(x: 122, y: 22, width: 36, height: 16), cornerRadius: 4))
+            pen.line(CGPoint(x: 122, y: 34), CGPoint(x: 110, y: 96), opacity: 0.35)
+            pen.line(CGPoint(x: 158, y: 34), CGPoint(x: 170, y: 96), opacity: 0.35)
+        }
+        pen.glow(at: target, radius: 12)
+        pen.dot(target, r: 3)
+        // Gaze line stays on the target while everything turns.
+        pen.line(CGPoint(x: head.x, y: head.y - 26), CGPoint(x: target.x, y: target.y + 9), opacity: 0.5, dash: [2, 3])
     }
 
     // MARK: Lateral view of the brain (anatomical outline, main sulci, cerebellum, brainstem)

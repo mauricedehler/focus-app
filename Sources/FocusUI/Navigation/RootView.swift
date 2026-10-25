@@ -78,6 +78,12 @@ public struct RootView: View {
         case .stroopReady(.display): StroopDisplayReadyView()
         case .stroopReady(.realWorld): StroopRealWorldReadyView()
         case .stroopSession(let configuration): StroopSessionView(configuration: configuration)
+        case .neuroDrill(VORCancellation.drillId): VORIntroductionView()
+        case .vorModeSelection: VORModeSelectionView()
+        case .vorInstructions(let mode): VORInstructionsView(mode: mode)
+        case .vorReady(.display): VORDisplayReadyView()
+        case .vorReady(.realWorld): VORRealWorldReadyView()
+        case .vorSession(let configuration): VORSessionView(configuration: configuration)
         case .peripheralModeSelection: PeripheralModeSelectionView()
         case .convergenceInstructions: ConvergenceInstructionsView()
         case .convergenceReady: ConvergenceReadyView()
@@ -86,6 +92,7 @@ public struct RootView: View {
         case .neuroDrillHistory(Convergence.drillId): ConvergenceHistoryView()
         case .neuroDrillHistory(PeripheralAttention.drillId): PeripheralHistoryView()
         case .neuroDrillHistory(StroopClap.drillId): StroopHistoryView()
+        case .neuroDrillHistory(VORCancellation.drillId): VORHistoryView()
         case .neuroDrillHistory: PreciseSaccadesHistoryView()
         case .saccadePreparation(let mode): SaccadeInstructionsView(mode: mode)
         case .saccadeReady(.display): DisplaySaccadePreparationView()
@@ -99,7 +106,8 @@ public struct RootView: View {
         #else
         case .neuroDrill, .neuroDrillHistory, .saccadeModeSelection, .saccadePreparation, .saccadeReady, .saccadeSession, .convergenceSession,
              .peripheralPreparation, .peripheralSession, .convergenceInstructions, .convergenceReady, .peripheralModeSelection,
-             .peripheralReady, .trash, .stroopModeSelection, .stroopInstructions, .stroopReady, .stroopSession:
+             .peripheralReady, .trash, .stroopModeSelection, .stroopInstructions, .stroopReady, .stroopSession,
+             .vorModeSelection, .vorInstructions, .vorReady, .vorSession:
             Text("Nur auf iOS verfügbar.")
         #endif
         #if DEBUG && canImport(UIKit)
@@ -113,7 +121,7 @@ public struct RootView: View {
 #if DEBUG && canImport(UIKit)
 /// Debug-only visual QC entry: `FOCUS_QC_TAB` (home/training/progress/profile) and `FOCUS_QC_PATH` (comma-separated:
 /// drill:<id>, modes, steps:<display|real-world>, ready:<display|real-world>, history:<id>, smodes, ssteps:<mode>,
-/// sready:<mode>, sstart:<mode>) open a screen directly, so
+/// sready:<mode>, sstart:<mode>, vmodes, vsteps:<mode>, vready:<mode>) open a screen directly, so
 /// screenshots are reproducible on every device size. Not part of release builds; no data is touched.
 enum QCLaunch {
     @MainActor static func apply(to router: AppRouter) {
@@ -144,6 +152,9 @@ enum QCLaunch {
             case "sready": router.show(.stroopReady(StroopMode(rawValue: arg) ?? .display))
             case "sstart": router.show(.stroopSession(StroopMode(rawValue: arg) == .realWorld
                 ? .realWorld(StroopRealWorldConfiguration()) : .display(StroopDisplayConfiguration())))
+            case "vmodes": router.show(.vorModeSelection)
+            case "vsteps": router.show(.vorInstructions(VORMode(rawValue: arg) ?? .display))
+            case "vready": router.show(.vorReady(VORMode(rawValue: arg) ?? .display))
             case "science": router.show(.scienceLayerPreview(arg))                       // Science Layer prototype
             case "trash": router.show(.trash)
             default: break

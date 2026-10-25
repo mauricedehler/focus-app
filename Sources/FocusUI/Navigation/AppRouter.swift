@@ -36,6 +36,11 @@ public enum AppRoute: Hashable, Sendable {
     case stroopInstructions(StroopMode)
     case stroopReady(StroopMode)
     case stroopSession(StroopModeConfiguration)
+    /// VOR-Unterdrückung: mode selection, instructions of a mode, ready screen, then the session.
+    case vorModeSelection
+    case vorInstructions(VORMode)
+    case vorReady(VORMode)
+    case vorSession(VORModeConfiguration)
     #if DEBUG && canImport(UIKit)
     /// Developer-only timing check. Not compiled into release builds.
     case timingDiagnostics

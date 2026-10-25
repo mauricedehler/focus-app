@@ -72,6 +72,7 @@ extension DrillCategory {
         case .visualControl: String(localized: "Neuroathletik · Visuelle Kontrolle")
         case .visualAttentionControl: String(localized: "Neuroathletik · Visuelle Aufmerksamkeitskontrolle")
         case .focusedAttention: String(localized: "Neuroathletik · Fokussierte / Selektive Aufmerksamkeit")
+        case .vestibuloOcularCoordination: String(localized: "Neuroathletik · Vestibulookuläre Koordination")
         default: rawValue
         }
     }
@@ -108,6 +109,7 @@ extension DrillDefinition {
         case Convergence.drillId: .convergence
         case PeripheralAttention.drillId: .peripheral
         case StroopClap.drillId: .stroop
+        case VORCancellation.drillId: .vor
         default: nil
         }
     }
@@ -119,6 +121,7 @@ extension DrillDefinition {
         case Convergence.drillId: ConvergenceMode.allCases.count
         case PeripheralAttention.drillId: PeripheralMode.allCases.count
         case StroopClap.drillId: StroopMode.allCases.count
+        case VORCancellation.drillId: VORMode.allCases.count
         default: nil
         }
     }
@@ -130,6 +133,7 @@ extension DrillDefinition {
         case Convergence.drillId: "Finger oder Stift"
         case PeripheralAttention.drillId: "iPhone oder Hände"
         case StroopClap.drillId: "iPhone, Hände"
+        case VORCancellation.drillId: "iPhone oder Daumen"
         default: nil
         }
     }

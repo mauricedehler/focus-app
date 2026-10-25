@@ -185,6 +185,34 @@ struct NeuroSessionDetail {
             reportedSymptoms = false
             safetyText = ""
             usesDisplay = true
+        } else if let r = s.vorCancellation {
+            drillName = VORHistory.title(r.modeId)
+            mode = r.modeId.displayName
+            training = [("Trainingsmodus", mode), ("Status", status),
+                        ("Aktive Trainingszeit", SessionDetailText.seconds(r.activeTrainingMs)),
+                        ("Geplante Dauer", SessionDetailText.seconds(r.plannedDurationSeconds * 1000)),
+                        ("Ausführung", "Selbstgesteuert, sitzend"), ("Pausen", Self.pauses(r.pauses.count))]
+                + Self.relaxation(r.relaxation)
+            if let m = r.motion {
+                if m.sensor != .available {
+                    task = [("Bewegungsdaten", "Nicht verfügbar")]
+                } else if let metrics = m.metrics ?? r.recomputedMetrics() {
+                    task = VORResultText.motionFacts(metrics)
+                } else {
+                    task = nil
+                }
+                taskNote = VORTexts.motionOnly
+            } else {
+                task = nil
+            }
+            selfReport = r.feedback.map { f in
+                [("Blick auf dem Ziel", f.gaze.map(VORTexts.name) ?? "Nicht beantwortet"),
+                 ("Verträglichkeit", Self.symptoms(f.toleranceAnswered, f.complaints.map(VORTexts.name)))]
+            }
+            reportedSymptoms = r.feedback?.reportedComplaints ?? false
+            safetyText = VORTexts.complaintNotice
+            noMeasurement = r.modeId == .display ? VORTexts.motionOnly : VORTexts.realWorldNoMeasurement
+            usesDisplay = r.modeId == .display
         } else {
             return nil
         }
