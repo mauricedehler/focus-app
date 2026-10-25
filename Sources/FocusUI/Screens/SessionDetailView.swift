@@ -95,6 +95,8 @@ struct NeuroSessionDetail {
     let noMeasurement: String
     /// Display modes: the refresh rate is relevant for the on-screen targets.
     let usesDisplay: Bool
+    /// Note shown once under the task metrics (drill-specific wording).
+    var taskNote: String = PeripheralTexts.taskOnly
 
     init?(_ s: SessionRecord) {
         let status = SessionStatusText.line(s)
@@ -150,6 +152,39 @@ struct NeuroSessionDetail {
             safetyText = "Mach eine Pause und steigere das Training nicht. Lass wiederholt auftretende oder anhaltende Beschwerden bitte fachlich abklären."
             noMeasurement = PeripheralTexts.resultFootnote(r.modeId)
             usesDisplay = r.modeId == .display
+        } else if let r = s.stroopClap {
+            drillName = "\(StroopClap.name) · \(StroopHistory.title(r.modeId))"
+            mode = r.modeId.displayName
+            let check: String = {
+                guard let c = r.colorCheck else { return "–" }
+                if c.skipped { return "Übersprungen" }
+                return c.allDistinguished ? "Alle vier Farben zugeordnet" : "\(c.mismatches) von \(c.order.count) nicht zugeordnet"
+            }()
+            training = [("Trainingsmodus", mode), ("Status", status),
+                        ("Aktive Trainingszeit", SessionDetailText.seconds(r.activeTrainingMs)),
+                        ("Geplante Dauer", SessionDetailText.seconds(r.plannedDurationSeconds * 1000)),
+                        ("Pausen", Self.pauses(r.pauses.count)), ("Farbprüfung", check),
+                        ("Übungsdurchgänge", "\(r.practice?.runs ?? 0)")]
+                + Self.relaxation(r.relaxation)
+            if let d = r.display {
+                let m = StroopDisplayMetrics(trials: d.trials, anticipationThresholdMs: r.configuration.display?.anticipationThresholdMs ?? 100)
+                task = StroopResultText.displayTask(m)
+                    + [("Streuung (SD) Match", StroopResultText.ms(m.match.sdRTMs)), ("Streuung (SD) Konflikt", StroopResultText.ms(m.conflict.sdRTMs)),
+                       ("Gezeigter Konflikt-Anteil", StroopResultText.percent(m.presentedConflictShare))]
+                taskNote = StroopTexts.taskOnly
+                noMeasurement = StroopTexts.rtNote
+            } else {
+                task = StroopResultText.realWorldTask(r)
+                taskNote = StroopTexts.realWorldNoMeasurement
+                noMeasurement = "Sie wird nicht mit dem Display-Modus verglichen."
+            }
+            selfReport = r.feedback.map { f in
+                [("Regel umgesetzt", f.rule.map(StroopTexts.name) ?? "Nicht beantwortet"),
+                 ("Anspruch der Übung", f.demand.map(StroopTexts.name) ?? "Nicht beantwortet")]
+            }
+            reportedSymptoms = false
+            safetyText = ""
+            usesDisplay = true
         } else {
             return nil
         }
@@ -187,7 +222,7 @@ private struct NeuroSessionDetailView: View {
                     section("Aufgabe") {
                         // Task metrics (measurement role: Neural Blue) – describe the task only.
                         FactsCard(facts: task, valueColor: FocusAccentRole.measurement.color)
-                        TaskOnlyNote()                          // shown once; the footnote below does not repeat it
+                        TaskOnlyNote(text: detail.taskNote)     // shown once; the footnote below does not repeat it
                     }
                 }
 

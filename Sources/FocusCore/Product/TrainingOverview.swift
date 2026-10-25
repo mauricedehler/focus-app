@@ -53,7 +53,8 @@ public struct ActivityBucket: Sendable, Hashable, Identifiable {
 public enum TrainingActivity {
     /// Active training time of one session as stored by its drill (0 for sessions without such data).
     public static func activeSeconds(_ s: SessionRecord) -> Double {
-        let ms = s.preciseSaccades?.activeTrainingMs ?? s.convergence?.activeTrainingMs ?? s.peripheralAttention?.activeTrainingMs ?? 0
+        let ms = s.preciseSaccades?.activeTrainingMs ?? s.convergence?.activeTrainingMs ?? s.peripheralAttention?.activeTrainingMs
+            ?? s.stroopClap?.activeTrainingMs ?? 0
         return ms / 1000
     }
 

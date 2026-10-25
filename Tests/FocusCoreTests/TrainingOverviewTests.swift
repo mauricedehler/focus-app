@@ -45,7 +45,8 @@ import Testing
 
     // Today's Focus: never completed first (catalog order), then the oldest last completion, ties by catalog order.
     @Test func todaysFocusSuggestsTheLongestUntrainedDrill() throws {
-        let drills = DrillCatalog.all
+        // Rule checked on Neurodrills 01–03; Neurodrill 04 (never trained here) is suggested once all three were trained.
+        let drills = Array(DrillCatalog.all.prefix(3))
         #expect(TodaysFocus.suggestion(drills: drills, sessions: [])?.id == PreciseSaccades.drillId)
         let s1 = try session(PreciseSaccades.drillId, at: day(20))
         #expect(TodaysFocus.suggestion(drills: drills, sessions: [s1])?.id == Convergence.drillId)
@@ -57,6 +58,7 @@ import Testing
         // All trained: the one trained longest ago; a newer session of the same drill moves it back.
         let s3 = try session(PeripheralAttention.drillId, at: day(22))
         #expect(TodaysFocus.suggestion(drills: drills, sessions: [s1, s2, s3])?.id == PreciseSaccades.drillId)
+        #expect(TodaysFocus.suggestion(drills: DrillCatalog.all, sessions: [s1, s2, s3])?.id == StroopClap.drillId)
         let s4 = try session(PreciseSaccades.drillId, at: day(23))
         #expect(TodaysFocus.suggestion(drills: drills, sessions: [s1, s2, s3, s4])?.id == Convergence.drillId)
         // Same date: stable catalog order.

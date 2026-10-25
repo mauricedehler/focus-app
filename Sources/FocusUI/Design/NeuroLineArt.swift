@@ -2,6 +2,7 @@
 import SwiftUI
 import UIKit
 import AVFoundation
+import FocusCore
 
 // Scientific line art for the neuro drills (Neuro Design V3, interim solution for larger illustrations).
 // Drawn in a fixed design space and scaled to fit; every line has the same 1 pt width regardless of size. Depth comes
@@ -24,6 +25,9 @@ enum NeuroVisual: String, CaseIterable {
     /// Peripheral tapping: side view (upright posture, gaze to the wall point); top views of head, visual field and
     /// hands (finger movement at the field edge; index finger to the nose and back, left then right).
     case wallFixation, handsField, handsToNose
+    /// Stroop-Klatschen: phone with a conflict word and the two answer buttons (hero); the two examples MATCH / KONFLIKT
+    /// with the correct button highlighted; the device standing in front with two hands for the clap rule.
+    case stroop, stroopExamples, stroopClap
 }
 
 enum NeuroAsset {
@@ -213,6 +217,11 @@ struct NeuroLineArtCanvas: View {
             case .wallFixation: drawWallFixation(pen)
             case .handsField: drawHands(pen, stage: -1)
             case .handsToNose: drawHands(pen, stage: demoStep)
+            case .stroop: drawStroopPhone(pen, center: CGPoint(x: 140, y: 70), word: .red, ink: .blue, highlight: nil, decor: true)
+            case .stroopExamples:
+                drawStroopPhone(pen, center: CGPoint(x: 80, y: 70), word: .red, ink: .red, highlight: .match, decor: false)
+                drawStroopPhone(pen, center: CGPoint(x: 200, y: 70), word: .red, ink: .blue, highlight: .conflict, decor: false)
+            case .stroopClap: drawStroopClap(pen)
             }
         }
     }
@@ -254,6 +263,11 @@ struct NeuroLineArtCanvas: View {
         }
         func line(_ a: CGPoint, _ b: CGPoint, opacity: Double = 1, dash: [CGFloat] = []) {
             stroke(Path { $0.move(to: a); $0.addLine(to: b) }, opacity: opacity, dash: dash)
+        }
+
+        /// Text in design space (Stroop words in their real ink colour; button labels).
+        func text(_ s: String, at p: CGPoint, size: CGFloat, color: Color, weight: Font.Weight = .bold) {
+            context.draw(Text(s).font(.system(size: size * scale, weight: weight)).foregroundColor(color), at: p.applying(transform))
         }
     }
 
@@ -496,6 +510,70 @@ struct NeuroLineArtCanvas: View {
         }
         if stage == 1 { pen.line(outLeft, nearLeft, opacity: 0.4, dash: [2, 3]) }
         if stage == 2 { pen.line(outRight, nearRight, opacity: 0.4, dash: [2, 3]) }
+    }
+
+    // MARK: Stroop-Klatschen – the real ink colours and button colours of the task configuration
+
+    /// Portrait phone: colour word in the centre, MATCH (left) and KONFLIKT (right) at the bottom; `highlight` fills the
+    /// correct button. Words are drawn in the task palette, so the examples show the real colours.
+    private func drawStroopPhone(_ pen: Pen, center c: CGPoint, word: StroopColor, ink: StroopColor, highlight: StroopResponse?,
+                                 decor: Bool) {
+        let config = StroopDisplayConfiguration()
+        let body = CGRect(x: c.x - 34, y: c.y - 62, width: 68, height: 124)
+        if decor {
+            pen.glow(at: c, radius: 70, opacity: 0.08)
+            // Faint colour words around the phone (static).
+            for (w, i, p) in [(StroopColor.yellow, StroopColor.green, CGPoint(x: 58, y: 40)), (.blue, .yellow, CGPoint(x: 222, y: 52)),
+                              (.green, .red, CGPoint(x: 66, y: 104)), (.red, .red, CGPoint(x: 216, y: 108))] {
+                pen.text(w.word, at: p, size: 11, color: Color(uiColor: UIColor(hex: config.palette.hex(i))).opacity(0.38))
+            }
+        }
+        pen.shade(Path(roundedRect: body, cornerRadius: 11), opacity: 0.06)
+        pen.stroke(Path(roundedRect: body, cornerRadius: 11))
+        pen.stroke(Path(roundedRect: body.insetBy(dx: 4, dy: 4), cornerRadius: 8), opacity: 0.25)
+        pen.text(word.word, at: CGPoint(x: c.x, y: c.y - 10), size: 15, color: Color(uiColor: UIColor(hex: config.palette.hex(ink))))
+        for (i, r) in StroopResponse.allCases.enumerated() {
+            let rect = CGRect(x: c.x - 28 + CGFloat(i) * 29, y: c.y + 34, width: 27, height: 16)
+            let hex = r == .match ? config.matchButtonHex : config.conflictButtonHex
+            let color = Color(uiColor: UIColor(hex: hex))
+            let on = highlight == nil || highlight == r
+            pen.context.fill(Path(roundedRect: rect, cornerRadius: 4).applying(pen.transform), with: .color(color.opacity(on ? 0.9 : 0.18)))
+            pen.text(r == .match ? "MATCH" : "KONFLIKT", at: CGPoint(x: rect.midX, y: rect.midY), size: 4.6,
+                     color: on ? .black : FocusColor.textMuted)
+            if highlight == r { pen.stroke(Path(roundedRect: rect.insetBy(dx: -2.5, dy: -2.5), cornerRadius: 6), opacity: 0.9) }
+        }
+    }
+
+    /// Device standing in front (conflict word on screen), two open hands meeting for one controlled clap.
+    private func drawStroopClap(_ pen: Pen) {
+        let config = StroopRealWorldConfiguration()
+        // Table and stand.
+        pen.line(CGPoint(x: 30, y: 124), CGPoint(x: 250, y: 124), opacity: 0.3)
+        pen.stroke(Path { p in p.move(to: CGPoint(x: 128, y: 124)); p.addLine(to: CGPoint(x: 140, y: 106)); p.addLine(to: CGPoint(x: 152, y: 124)) },
+                   opacity: 0.45)
+        let screen = CGRect(x: 114, y: 18, width: 52, height: 90)
+        pen.shade(Path(roundedRect: screen, cornerRadius: 9), opacity: 0.06)
+        pen.stroke(Path(roundedRect: screen, cornerRadius: 9))
+        pen.text(StroopColor.green.word, at: CGPoint(x: 140, y: 62), size: 13, color: Color(uiColor: UIColor(hex: config.palette.hex(.yellow))))
+        // Two hands (palms facing each other) with short motion arcs towards the middle.
+        for side in [-1.0, 1.0] {
+            let x = 140 + side * 72
+            let palm = Path { p in
+                p.move(to: CGPoint(x: x, y: 112))
+                p.addCurve(to: CGPoint(x: x - side * 4, y: 58), control1: CGPoint(x: x - side * 10, y: 96), control2: CGPoint(x: x - side * 10, y: 70))
+                p.addCurve(to: CGPoint(x: x + side * 10, y: 60), control1: CGPoint(x: x + side * 0, y: 48), control2: CGPoint(x: x + side * 8, y: 50))
+                p.addCurve(to: CGPoint(x: x + side * 14, y: 112), control1: CGPoint(x: x + side * 14, y: 76), control2: CGPoint(x: x + side * 16, y: 98))
+            }
+            pen.shade(palm, opacity: 0.08)
+            pen.stroke(palm)
+            for k in 0..<2 {
+                let r = 14 + CGFloat(k) * 8
+                pen.stroke(Path { p in
+                    p.addArc(center: CGPoint(x: x - side * 4, y: 80), radius: r,
+                             startAngle: .degrees(side < 0 ? -30 : 150), endAngle: .degrees(side < 0 ? 30 : 210), clockwise: false)
+                }, opacity: 0.35 - Double(k) * 0.12)
+            }
+        }
     }
 
     // MARK: Lateral view of the brain (anatomical outline, main sulci, cerebellum, brainstem)

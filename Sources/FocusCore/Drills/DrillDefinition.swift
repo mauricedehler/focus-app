@@ -17,6 +17,9 @@ public enum TaskParadigm: String, Codable, Sendable, CaseIterable {
     /// Central fixation with peripheral targets (display: tap the target; real world: self-paced hand movements);
     /// no trial difficulty levels, no scoring.
     case peripheralTargets
+    /// Stroop-based congruency decision on colour words (display: MATCH / KONFLIKT buttons; real world: one clap on
+    /// conflict, hands still on match). Self-contained engine; no trial difficulty levels, no scoring.
+    case stroopCongruency
 
     public var isTrialBased: Bool { self == .simpleReaction || self == .goNoGo }
 }

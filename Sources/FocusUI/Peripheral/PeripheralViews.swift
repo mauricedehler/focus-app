@@ -36,11 +36,13 @@ enum PeripheralTexts {
 
 /// The one, clearly visible note under the display-mode task metrics.
 struct TaskOnlyNote: View {
+    /// Drill-specific wording (Neurodrill 03 default unchanged).
+    var text: String = PeripheralTexts.taskOnly
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: FocusSpacing.xs) {
             Image(systemName: "info.circle").font(.system(size: 13, weight: .regular))
                 .foregroundStyle(FocusAccentRole.measurement.color).accessibilityHidden(true)
-            Text(PeripheralTexts.taskOnly).focusFont(.secondary).foregroundStyle(FocusColor.textSecondary)
+            Text(text).focusFont(.secondary).foregroundStyle(FocusColor.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.horizontal, 4)

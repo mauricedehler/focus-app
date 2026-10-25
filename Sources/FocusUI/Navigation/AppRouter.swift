@@ -30,6 +30,12 @@ public enum AppRoute: Hashable, Sendable {
     case peripheralPreparation(PeripheralMode)
     case peripheralReady(PeripheralMode)
     case peripheralSession(PeripheralModeConfiguration)
+    /// Stroop-Klatschen: mode selection (after the introduction), instructions of a mode, ready screen, then the flow
+    /// colour check → practice → training → cool-down → result.
+    case stroopModeSelection
+    case stroopInstructions(StroopMode)
+    case stroopReady(StroopMode)
+    case stroopSession(StroopModeConfiguration)
     #if DEBUG && canImport(UIKit)
     /// Developer-only timing check. Not compiled into release builds.
     case timingDiagnostics

@@ -64,7 +64,7 @@ import Testing
         #expect(PeripheralInstructions.noMeasurement.hasPrefix("Ohne Eye-Tracking kann die App nicht prüfen, ob du zentral fixierst."))
         #expect(v.contains("static let noGazeCheck = \"Ohne Eye-Tracking kann die App nicht prüfen, ob du zentral fixierst.\""))
         let detail = try text("Sources/FocusUI/Screens/SessionDetailView.swift")
-        #expect(detail.components(separatedBy: "TaskOnlyNote()").count - 1 == 1)
+        #expect(detail.components(separatedBy: "TaskOnlyNote(").count - 1 == 1)
     }
 
     /// Home V4 final card: variant B base, status only from stored data, height target, Dynamic Type safe.

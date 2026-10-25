@@ -118,6 +118,9 @@ public struct SessionRecord: Codable, Sendable, Hashable, Identifiable {
     public var convergence: ConvergenceRecord?
     /// Peripheres Sehen & Peripheres Tippen: mode, time frame, display targets and touches, relaxation, self-report. Optional.
     public var peripheralAttention: PeripheralAttentionRecord?
+    /// Stroop-Klatschen: mode, configuration, seed and sequence, trials (display) or paced presentations (real world),
+    /// colour check, practice summary, relaxation and self-report. Optional.
+    public var stroopClap: StroopClapRecord?
 
     public init(
         id: UUID = UUID(), userId: UUID, kind: SessionKind, drill: DrillReference? = nil,

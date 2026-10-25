@@ -14,7 +14,7 @@ public enum DrillCatalog {
     public static let assessmentDrillIds: Set<String> = []
 
     /// Drills offered by the app (neuro-athletic library).
-    public static let all: [DrillDefinition] = [PreciseSaccades.drill, Convergence.drill, PeripheralAttention.drill]
+    public static let all: [DrillDefinition] = [PreciseSaccades.drill, Convergence.drill, PeripheralAttention.drill, StroopClap.drill]
 
     /// Registry with all active drills (each validated on registration).
     public static func registry() throws -> DrillRegistry {

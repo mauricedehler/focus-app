@@ -71,6 +71,7 @@ extension DrillCategory {
         case .oculomotorControl: String(localized: "Neuroathletik · Okulomotorische Kontrolle")
         case .visualControl: String(localized: "Neuroathletik · Visuelle Kontrolle")
         case .visualAttentionControl: String(localized: "Neuroathletik · Visuelle Aufmerksamkeitskontrolle")
+        case .focusedAttention: String(localized: "Neuroathletik · Fokussierte / Selektive Aufmerksamkeit")
         default: rawValue
         }
     }
@@ -106,6 +107,7 @@ extension DrillDefinition {
         case PreciseSaccades.drillId: .saccades
         case Convergence.drillId: .convergence
         case PeripheralAttention.drillId: .peripheral
+        case StroopClap.drillId: .stroop
         default: nil
         }
     }
@@ -116,6 +118,7 @@ extension DrillDefinition {
         case PreciseSaccades.drillId: SaccadeMode.allCases.count
         case Convergence.drillId: ConvergenceMode.allCases.count
         case PeripheralAttention.drillId: PeripheralMode.allCases.count
+        case StroopClap.drillId: StroopMode.allCases.count
         default: nil
         }
     }
@@ -126,6 +129,7 @@ extension DrillDefinition {
         case PreciseSaccades.drillId: "iPhone oder Daumen"
         case Convergence.drillId: "Finger oder Stift"
         case PeripheralAttention.drillId: "iPhone oder Hände"
+        case StroopClap.drillId: "iPhone, Hände"
         default: nil
         }
     }

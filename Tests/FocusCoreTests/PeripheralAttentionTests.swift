@@ -74,7 +74,7 @@ import Testing
         let d = try #require(registry.drill(id: "neuro-peripheral-attention"))
         #expect(d.name == "Peripheres Sehen & Peripheres Tippen" && d.version == 1 && d.category == .visualAttentionControl)
         #expect(d.paradigm == .peripheralTargets && !d.paradigm.isTrialBased && d.scoring == nil && d.validationIssues().isEmpty)
-        #expect(DrillCatalog.all.map(\.id) == [PreciseSaccades.drillId, Convergence.drillId, PeripheralAttention.drillId])
+        #expect(Array(DrillCatalog.all.map(\.id).prefix(3)) == [PreciseSaccades.drillId, Convergence.drillId, PeripheralAttention.drillId])
         #expect(PeripheralMode.allCases.map(\.rawValue) == ["display", "real-world"])
         // Neurodrill 01 and 02 unchanged (definitions and their defaults).
         #expect(registry.drill(id: PreciseSaccades.drillId) == PreciseSaccades.drill && registry.drill(id: Convergence.drillId) == Convergence.drill)
