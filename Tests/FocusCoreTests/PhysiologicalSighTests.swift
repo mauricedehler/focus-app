@@ -45,8 +45,6 @@ import Testing
         let model = try text("Sources/FocusUI/AppModel.swift")
         #expect(model.contains("drillRegistry.drills.values.filter { !DrillCatalog.breathworkDrillIds.contains($0.id) }")
             && model.contains("DrillCatalog.breathworkDrills(in: drillRegistry)"))
-        // The v1 breathwork card points at the same drill.
-        #expect(BreathworkCatalog.physiologicalSighId == d.id)
     }
 
     @Test func noHoldPhaseAndNoBreathworkScore() {

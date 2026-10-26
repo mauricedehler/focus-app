@@ -71,7 +71,10 @@ public struct RootView: View {
         case .about: AboutView()
         #if canImport(UIKit)
         case .trash: TrashView()
-        case .breathworkExercise(let id): BreathworkDetailView(exerciseId: id)
+        case .neuroDrill(PhysiologicalSigh.drillId): BreathIntroductionView()
+        case .neuroDrillHistory(PhysiologicalSigh.drillId): BreathHistoryView()
+        case .breathModeSelection: BreathModeSelectionView()
+        case .breathInstructions(let mode): BreathInstructionsView(mode: mode)
         case .neuroDrill(Convergence.drillId): ConvergencePreparationView()
         case .neuroDrill(PeripheralAttention.drillId): PeripheralIntroductionView()
         case .neuroDrill(StroopClap.drillId): StroopIntroductionView()
@@ -117,7 +120,8 @@ public struct RootView: View {
              .peripheralPreparation, .peripheralSession, .convergenceInstructions, .convergenceReady, .peripheralModeSelection,
              .peripheralReady, .trash, .stroopModeSelection, .stroopInstructions, .stroopReady, .stroopSession,
              .vorModeSelection, .vorInstructions, .vorReady, .vorSession,
-             .pursuitModeSelection, .pursuitInstructions, .pursuitReady, .pursuitSession, .breathworkExercise:
+             .pursuitModeSelection, .pursuitInstructions, .pursuitReady, .pursuitSession, .breathModeSelection,
+             .breathInstructions:
             Text("Nur auf iOS verfügbar.")
         #endif
         #if DEBUG && canImport(UIKit)
@@ -171,7 +175,8 @@ enum QCLaunch {
             case "iready": router.show(.pursuitReady(PursuitMode(rawValue: arg) ?? .display))
             case "science": router.show(.scienceLayerPreview(arg))                       // Science Layer prototype
             case "trash": router.show(.trash)
-            case "breath": router.show(.breathworkExercise(arg))
+            case "bmodes": router.show(.breathModeSelection)
+            case "bsteps": router.show(.breathInstructions(BreathMode(rawValue: arg) ?? .quickReset))
             default: break
             }
         }

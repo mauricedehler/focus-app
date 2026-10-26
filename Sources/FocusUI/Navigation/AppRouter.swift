@@ -46,8 +46,10 @@ public enum AppRoute: Hashable, Sendable {
     case pursuitInstructions(PursuitMode)
     case pursuitReady(PursuitMode)
     case pursuitSession(PursuitModeConfiguration)
-    /// Breathwork › detail page of one exercise (by BreathworkExercise id). No session yet.
-    case breathworkExercise(String)
+    /// BREATH-001 Physiologischer Seufzer: mode selection (after DISCOVER) and the instructions of a mode. The entry is
+    /// `.neuroDrill(PhysiologicalSigh.drillId)`, the history `.neuroDrillHistory(PhysiologicalSigh.drillId)`.
+    case breathModeSelection
+    case breathInstructions(BreathMode)
     #if DEBUG && canImport(UIKit)
     /// Developer-only timing check. Not compiled into release builds.
     case timingDiagnostics

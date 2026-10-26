@@ -73,6 +73,7 @@ extension DrillCategory {
         case .visualAttentionControl: String(localized: "Neuroathletik · Visuelle Aufmerksamkeitskontrolle")
         case .focusedAttention: String(localized: "Neuroathletik · Fokussierte / Selektive Aufmerksamkeit")
         case .vestibuloOcularCoordination: String(localized: "Neuroathletik · Vestibulookuläre Koordination")
+        case .breathRegulation: String(localized: "Breathwork · Stressregulation")
         default: rawValue
         }
     }
@@ -111,6 +112,7 @@ extension DrillDefinition {
         case StroopClap.drillId: .stroop
         case VORCancellation.drillId: .vor
         case SmoothPursuit.drillId: .infinity
+        case PhysiologicalSigh.drillId: .breathCurve
         default: nil
         }
     }
@@ -124,6 +126,7 @@ extension DrillDefinition {
         case StroopClap.drillId: StroopMode.allCases.count
         case VORCancellation.drillId: VORMode.allCases.count
         case SmoothPursuit.drillId: PursuitMode.allCases.count
+        case PhysiologicalSigh.drillId: BreathMode.allCases.count
         default: nil
         }
     }
@@ -137,6 +140,7 @@ extension DrillDefinition {
         case StroopClap.drillId: "iPhone, Hände"
         case VORCancellation.drillId: "iPhone oder Daumen"
         case SmoothPursuit.drillId: "iPhone oder Daumen"
+        case PhysiologicalSigh.drillId: BreathTexts.equipment
         default: nil
         }
     }

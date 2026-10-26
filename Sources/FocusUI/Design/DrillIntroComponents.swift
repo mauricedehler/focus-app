@@ -434,6 +434,8 @@ struct DrillDiscoverView: View {
     let onHistory: () -> Void
     /// Drill of this introduction (Science Layer preview entry in DEBUG builds).
     var drillId: String? = nil
+    /// Optional drill-specific content between the description and the note (e.g. the phases of a breathing pattern).
+    var details: AnyView? = nil
     @Environment(AppRouter.self) private var router
 
     var body: some View {
@@ -458,6 +460,7 @@ struct DrillDiscoverView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 Text(description).focusFont(.body).foregroundStyle(FocusColor.textPrimary)
                     .fixedSize(horizontal: false, vertical: true).padding(.horizontal, 4)
+                if let details { details }
                 Text(note).focusFont(.statLabel).foregroundStyle(FocusColor.textMuted)
                     .fixedSize(horizontal: false, vertical: true).padding(.horizontal, 4)
                 Button("Training vorbereiten", action: onPrepare)

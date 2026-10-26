@@ -132,6 +132,7 @@ struct ScienceContent {
         switch id {
         case Convergence.drillId: convergence
         case PeripheralAttention.drillId: peripheral
+        case PhysiologicalSigh.drillId: physiologicalSigh
         default: saccades
         }
     }
@@ -206,6 +207,38 @@ struct ScienceContent {
         ],
         notMeasured: ["Zentrale Fixation", "Aufmerksamkeitsfähigkeit"],
         diplopia: DiplopiaGuide(fixatesNear: false, fixated: "Der Wandpunkt", notFixated: "Dein Finger nahe der Nase"))
+
+    /// BREATH-001. Statements as approved for Phase B; sources checked (bibliography and abstract) in October 2026.
+    /// No claims about the parasympathetic system, concentration or brain performance; the curve is a modelled guide.
+    static let physiologicalSigh = ScienceContent(
+        drillTitle: PhysiologicalSigh.name, visual: .breathCurve,
+        figure: ScienceFigure(visual: .breathCurve, caption: "Ein Atemzyklus des Designmusters – modelliert, nicht gemessen. " + BreathTexts.designParameterNote(),
+                              values: [("Einatmen + Nachatmen", BreathTexts.timing().components(separatedBy: " · ").prefix(2).joined(separator: " + ")),
+                                       ("Ausatmen", BreathTexts.timing().components(separatedBy: " · ").last ?? "")]),
+        claims: [
+            ScienceClaim(level: .established, statement: "Bewusste Atmung kann kurzfristig körperliche Aktivierung und das subjektive Stressempfinden beeinflussen.",
+                         detail: "In kontrollierten Studien berichteten Menschen nach Atemübungen im Mittel etwas weniger Stress. Viele dieser Studien hatten methodische Schwächen.",
+                         source: "Fincham et al. 2023 · Sci Rep · doi:10.1038/s41598-022-27247-y", status: .verified),
+            ScienceClaim(level: .established, statement: "Natürliche Seufzer können dazu beitragen, die Belüftung der Lunge aufrechtzuerhalten.",
+                         detail: "Der Körper atmet etwa alle paar Minuten von selbst einmal tiefer ein. Solche Seufzer können wenig belüftete Lungenbläschen wieder öffnen.",
+                         source: "Li et al. 2016 · Nature · doi:10.1038/nature16964", status: .verified),
+            ScienceClaim(level: .established, statement: "Während der Ausatmung sinkt die Herzfrequenz häufig vorübergehend.",
+                         detail: "Die Herzfrequenz schwankt mit dem Atem: beim Einatmen steigt sie leicht, beim Ausatmen sinkt sie. Dieser Zusammenhang steht unter anderem mit der autonomen Herz-Kreislauf-Regulation in Verbindung.",
+                         source: "Yasuma & Hayano 2004 · Chest · doi:10.1378/chest.125.2.683", status: .verified),
+            ScienceClaim(level: .plausible, statement: "Tägliches Cyclic Sighing kann Stimmung und Atemfrequenz positiv beeinflussen.",
+                         detail: "Die Stanford-Studie von Balban et al. untersuchte fünf Minuten täglich über ungefähr einen Monat. Die Stimmung besserte sich stärker als mit Achtsamkeitsmeditation, die Atemfrequenz in Ruhe sank. Daily Regulation orientiert sich an diesem Protokoll; die App selbst wurde nicht untersucht.",
+                         source: "Balban et al. 2023 · Cell Rep Med · doi:10.1016/j.xcrm.2022.100895", status: .verified),
+            ScienceClaim(level: .open, statement: "Welche Rolle die doppelte Einatmung für die Stressreduktion spielt",
+                         detail: "Ob der Mechanismus natürlicher Seufzer erklärt, warum bewusstes Cyclic Sighing Stress reduziert, ist noch nicht abschließend geklärt.",
+                         source: "Li et al. 2016 · Balban et al. 2023", status: .verified),
+            ScienceClaim(level: .open, statement: "Kurze Anwendung mit 1–3 Zyklen (Quick Reset)",
+                         detail: "Die große Stanford-Studie hat diese kurze Anwendung nicht direkt untersucht.",
+                         source: "Balban et al. 2023 · Cell Rep Med · doi:10.1016/j.xcrm.2022.100895", status: .verified),
+            ScienceClaim(level: .open, statement: "Verbesserung der Konzentrationsleistung",
+                         detail: "Die Studie belegt keine direkte Verbesserung der Konzentrationsleistung.",
+                         source: "Balban et al. 2023 · Cell Rep Med · doi:10.1016/j.xcrm.2022.100895", status: .verified),
+        ],
+        notMeasured: ["Atemfrequenz", "Lungenvolumen", "Herzfrequenz und HRV"])
 }
 
 struct ScienceLayerPreview: View {

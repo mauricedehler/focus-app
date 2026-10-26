@@ -33,6 +33,9 @@ enum NeuroVisual: String, CaseIterable {
     case vor, vorThumb
     /// Unendlicher Daumen-Kreis: the lying figure eight with the moving dot (display); the thumb drawing it (real world).
     case infinity, infinityThumb
+    /// Physiologischer Seufzer: one cycle of the modelled breath curve (hero); the same curve with one phase highlighted
+    /// (instructions). Drawn from `BreathCurve` – a modelled guide, never a measurement.
+    case breathCurve, breathInhale, breathTopUp, breathExhale
 }
 
 enum NeuroAsset {
@@ -231,6 +234,10 @@ struct NeuroLineArtCanvas: View {
             case .vorThumb: drawVOR(pen, thumb: true)
             case .infinity: drawInfinity(pen, thumb: false)
             case .infinityThumb: drawInfinity(pen, thumb: true)
+            case .breathCurve: drawBreath(pen, highlight: nil)
+            case .breathInhale: drawBreath(pen, highlight: .inhale)
+            case .breathTopUp: drawBreath(pen, highlight: .topUp)
+            case .breathExhale: drawBreath(pen, highlight: .exhale)
             }
         }
     }
@@ -654,6 +661,45 @@ struct NeuroLineArtCanvas: View {
             pen.glow(at: dot, radius: 16)
             pen.dot(dot, r: 5)
         }
+    }
+
+    // MARK: Physiologischer Seufzer – modelled breath curve (static; the animation is part of the session)
+
+    private func drawBreath(_ pen: Pen, highlight: BreathPhase?) {
+        let curve = BreathCurve(pattern: .designDefault)
+        let pattern = curve.pattern
+        let x0 = 24.0, x1 = 256.0, base = 112.0, top = 30.0
+        func point(_ ms: Double, _ level: Double) -> CGPoint {
+            CGPoint(x: x0 + (x1 - x0) * ms / pattern.cycleMs, y: base - (base - top) * level)
+        }
+        func segment(_ phase: BreathPhase) -> Path {
+            Path { p in
+                for k in 0...40 {
+                    let f = Double(k) / 40
+                    let pt = point(pattern.startMs(phase) + f * pattern.durationMs(phase), curve.level(phase, progress: f))
+                    if k == 0 { p.move(to: pt) } else { p.addLine(to: pt) }
+                }
+            }
+        }
+        // Baseline and the two phase boundaries (faint, technical reference).
+        pen.line(CGPoint(x: x0, y: base), CGPoint(x: x1, y: base), opacity: 0.2)
+        for phase in [BreathPhase.topUp, .exhale] {
+            let x = point(pattern.startMs(phase), 0).x
+            pen.line(CGPoint(x: x, y: top - 8), CGPoint(x: x, y: base), opacity: 0.18, dash: [2, 4])
+        }
+        for phase in BreathPhase.allCases {
+            let emphasised = highlight == nil || highlight == phase
+            pen.stroke(segment(phase), opacity: emphasised ? 0.95 : 0.25, dash: emphasised ? [] : [2, 4])
+        }
+        // The guiding dot: at the top of the curve (hero) or at the end of the highlighted phase.
+        let dotMs: Double, dotLevel: Double
+        switch highlight {
+        case nil: (dotMs, dotLevel) = (pattern.startMs(.exhale), 1)
+        case .some(let phase): (dotMs, dotLevel) = (pattern.startMs(phase) + pattern.durationMs(phase), curve.level(phase, progress: 1))
+        }
+        let dot = point(dotMs, dotLevel)
+        pen.glow(at: dot, radius: 16)
+        pen.dot(dot, r: 4.5)
     }
 
     // MARK: Lateral view of the brain (anatomical outline, main sulci, cerebellum, brainstem)

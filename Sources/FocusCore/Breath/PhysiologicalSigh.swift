@@ -544,7 +544,120 @@ public enum BreathTexts {
     public static let ownPace = "Atme in deinem eigenen Tempo. Die Kurve ist eine Orientierung, kein Takt, dem du exakt folgen musst."
     public static let curveNote = "Die Kurve zeigt einen modellierten Atemverlauf, kein gemessenes Lungenvolumen."
 
+    // MARK: DISCOVER
+
+    /// The one sentence that explains the technique.
+    public static let coreStatement = "Zwei Einatmungen durch die Nase. Eine lange Ausatmung durch den Mund."
+
+    /// Short phase name (DISCOVER, instructions).
+    public static func phaseName(_ phase: BreathPhase) -> String {
+        switch phase {
+        case .inhale: "Einatmen"
+        case .topUp: "Nachatmen"
+        case .exhale: "Ausatmen"
+        }
+    }
+
+    /// How to breathe in the phase. Calm and without force – never "as deep as possible".
+    public static func phaseInstruction(_ phase: BreathPhase) -> String {
+        switch phase {
+        case .inhale: "Atme ruhig und tief durch die Nase ein."
+        case .topUp: "Atme unmittelbar ein zweites Mal kurz durch die Nase ein, ohne dazwischen auszuatmen."
+        case .exhale: "Atme langsam und entspannt durch den Mund aus."
+        }
+    }
+
+    public static let introDescription = "Der physiologische Seufzer ist ein einfaches Atemmuster, mit dem du dich kurz "
+        + "selbst regulieren kannst. Du brauchst nichts außer deiner Atmung."
+    public static let whenTitle = "Wann du ihn einsetzen kannst"
+    public static let whenToUse = [
+        "Wenn du merkst, dass du angespannt oder aufgewühlt bist",
+        "Als ruhiger Übergang vor oder nach einer fordernden Situation",
+        "Als tägliche Atemroutine von fünf Minuten",
+    ]
+    public static let introNote = "Ohne Anstrengung atmen – kein Atemzug muss maximal sein. Vor dem ersten Üben führt dich "
+        + "eine kurze Anleitung durch das Muster und die Sicherheitshinweise."
+
+    public static let goal = "Kurzfristige Selbstregulation"
+    public static let equipment = "Nur deine Atmung"
+    public static let durationTile = "1–3 Zyklen oder 5 Minuten"
+    /// Breathwork card in the library (short form of `durationTile`).
+    public static let cardMeta = "1–3 Zyklen oder 5 Min"
+    public static let cardMetaSpoken = "1 bis 3 Zyklen oder 5 Minuten"
+
+    // MARK: Modes
+
+    public static func modeTitle(_ mode: BreathMode) -> String {
+        switch mode {
+        case .quickReset: "Quick Reset"
+        case .dailyRegulation: "Daily Regulation"
+        }
+    }
+
+    public static func modeDescription(_ mode: BreathMode, pattern: BreathPattern = .designDefault) -> String {
+        switch mode {
+        case .quickReset:
+            let r = BreathQuickResetConfiguration.allowedCycles
+            let shortest = Int((Double(r.lowerBound) * pattern.cycleMs / 1000).rounded())
+            let longest = Int((Double(r.upperBound) * pattern.cycleMs / 1000).rounded())
+            return "\(r.lowerBound)–\(r.upperBound) Atemzyklen zur kurzfristigen Selbstregulation, etwa \(shortest) bis \(longest) Sekunden."
+        case .dailyRegulation:
+            return "Fünf Minuten wiederholtes Cyclic Sighing. Der letzte Zyklus wird immer vollständig ausgeatmet."
+        }
+    }
+
+    /// What the evidence says about the mode (shown with the mode, not hidden).
+    public static func modeEvidence(_ mode: BreathMode) -> String {
+        switch mode {
+        case .quickReset: "Diese kurze Anwendung wurde in der großen Stanford-Studie nicht direkt untersucht."
+        case .dailyRegulation: "Dieser Modus orientiert sich am Protokoll der Stanford-Studie: fünf Minuten täglich."
+        }
+    }
+
+    /// e.g. "2,0 s · 0,8 s · 6,0 s".
+    public static func timing(_ pattern: BreathPattern = .designDefault) -> String {
+        [pattern.inhaleMs, pattern.topUpMs, pattern.exhaleMs]
+            .map { String(format: "%.1f s", $0 / 1000).replacingOccurrences(of: ".", with: ",") }
+            .joined(separator: " · ")
+    }
+
+    public static func designParameterNote(_ pattern: BreathPattern = .designDefault) -> String {
+        "Die festen Atemzeiten unserer Animation (\(timing(pattern))) sind Designparameter und keine wissenschaftlich "
+            + "validierte optimale Atemfrequenz."
+    }
+
+    public static let modesNote = "Beide Modi haben getrennte Trainingsdaten und einen getrennten Verlauf. Sie werden nicht miteinander verglichen."
+
+    // MARK: Instructions (UNDERSTAND)
+
+    public static let positionTitle = "Position"
+    public static let position = "Setz dich aufrecht und bequem hin oder stell dich sicher hin. Schultern und Kiefer bleiben locker."
+
+    public static func modeInstruction(_ mode: BreathMode) -> String {
+        switch mode {
+        case .quickReset: "Quick Reset: ein bis drei Atemzyklen, danach atmest du normal weiter."
+        case .dailyRegulation: "Daily Regulation: Du wiederholst das Muster ruhig fünf Minuten lang."
+        }
+    }
+
+    public static let inhaleNote = "Ein ruhiger, tiefer Atemzug – nicht bis zum Maximum."
+    public static let topUpNote = "Der zweite Atemzug ist kurz und leicht."
+    public static let exhaleNote = "Danach beginnt der nächste Zyklus – ohne die Luft anzuhalten."
+
+    public static let safetyTitle = "Sicher üben"
+    public static let safetyItems = [
+        "Übe in einer sicheren Position, zum Beispiel im Sitzen.",
+        "Atme ruhig und ohne Anstrengung.",
+        "Erzwinge keinen Atemzug.",
+        "Bei Schwindel, Benommenheit, Kribbeln, Atemnot oder Unwohlsein abbrechen und normal weiteratmen.",
+        "Nicht während des Autofahrens oder anderer sicherheitskritischer Tätigkeiten üben.",
+    ]
+
     public static var allUserFacing: [String] {
-        BreathPhase.allCases.flatMap { [phaseTitle($0), announcement($0)] } + [ownPace, curveNote]
+        BreathPhase.allCases.flatMap { [phaseTitle($0), announcement($0), phaseName($0), phaseInstruction($0)] }
+            + BreathMode.allCases.flatMap { [modeTitle($0), modeDescription($0), modeEvidence($0), modeInstruction($0)] }
+            + [ownPace, curveNote, coreStatement, introDescription, whenTitle, introNote, goal, equipment, durationTile, cardMeta, cardMetaSpoken,
+               designParameterNote(), modesNote, positionTitle, position, inhaleNote, topUpNote, exhaleNote, safetyTitle]
+            + whenToUse + safetyItems
     }
 }

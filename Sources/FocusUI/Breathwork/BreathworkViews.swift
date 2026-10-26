@@ -2,16 +2,18 @@
 import SwiftUI
 import FocusCore
 
-/// Breathwork tab: the library of breathing exercises (v1: Physiologischer Seufzer). Overview and detail only – the
-/// breathing guide and the explanations follow in a separate step.
+/// Breathwork tab: the breathwork drills (`DrillCatalog.breathwork`, registered like every drill, offered only here).
+/// One source of truth: the card reads the `DrillDefinition`; the entry is the shared `.neuroDrill(id)` route.
 struct BreathworkOverviewView: View {
+    @Environment(AppModel.self) private var model
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: FocusSpacing.screen) {
                 ScreenHeader(title: "Breathwork")
                 SectionLabel(text: "Atemübungen").padding(.horizontal, 4)
-                ForEach(BreathworkCatalog.all) { exercise in
-                    BreathworkCard(exercise: exercise)
+                ForEach(model.breathworkDrills) { drill in
+                    BreathworkCard(drill: drill)
                 }
                 Text("Weitere Atemübungen folgen.")
                     .focusFont(.statLabel).foregroundStyle(FocusColor.textMuted).padding(.horizontal, 4)
@@ -24,28 +26,33 @@ struct BreathworkOverviewView: View {
     }
 }
 
-/// One breathing exercise in the library: icon, category, name, original name, duration. The whole card opens the
-/// detail page.
+/// One breathwork drill in the library: icon, category, name, original name, modes. The whole card opens DISCOVER.
 struct BreathworkCard: View {
     @Environment(AppRouter.self) private var router
-    let exercise: BreathworkExercise
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    let drill: DrillDefinition
 
     var body: some View {
-        Button { router.show(.breathworkExercise(exercise.id)) } label: {
-            HStack(alignment: .center, spacing: FocusSpacing.m) {
-                BreathworkIcon(symbol: exercise.symbol, size: 48)
-                VStack(alignment: .leading, spacing: 4) {
-                    SectionLabel(text: exercise.category.displayName, color: FocusColor.sageGreen)
-                    Text(exercise.name).focusFont(.cardTitle).foregroundStyle(FocusColor.textPrimary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text(exercise.originalName).focusFont(.secondary).foregroundStyle(FocusColor.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Label(exercise.durationText, systemImage: "clock")
-                        .focusFont(.statLabel).foregroundStyle(FocusColor.textMuted)
-                        .padding(.top, 2)
+        Button { router.show(.neuroDrill(drill.id)) } label: {
+            Group {
+                if dynamicTypeSize.isAccessibilitySize {
+                    // Large text: icon and chevron above, the text gets the full width – words are never split (D-001).
+                    VStack(alignment: .leading, spacing: FocusSpacing.s) {
+                        HStack {
+                            BreathworkIcon(symbol: drill.breathworkSymbol, size: 48)
+                            Spacer(minLength: 0)
+                            chevron
+                        }
+                        texts
+                    }
+                } else {
+                    HStack(alignment: .center, spacing: FocusSpacing.m) {
+                        BreathworkIcon(symbol: drill.breathworkSymbol, size: 48)
+                        texts
+                        Spacer(minLength: 0)
+                        chevron
+                    }
                 }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right").foregroundStyle(FocusColor.textMuted).accessibilityHidden(true)
             }
             .padding(FocusSpacing.card)
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
@@ -56,75 +63,36 @@ struct BreathworkCard: View {
         }
         .buttonStyle(PressableCardStyle())
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(exercise.name), \(exercise.originalName). \(exercise.category.displayName), \(exercise.format), \(exercise.durationMinutes) Minuten")
-        .accessibilityHint("Öffnet die Übung")
+        .accessibilityLabel([drill.name, drill.breathworkSubtitle, drill.category.shortDisplayName, drill.breathworkMetaSpoken]
+            .compactMap { $0 }.joined(separator: ". "))
+        .accessibilityHint("Öffnet die Einführung")
         .accessibilityAddTraits(.isButton)
     }
-}
 
-/// Detail page of one exercise. No start yet: the guided session is a separate step.
-struct BreathworkDetailView: View {
-    let exerciseId: String
-
-    var body: some View {
-        Group {
-            if let exercise = BreathworkCatalog.exercise(id: exerciseId) {
-                content(exercise)
-            } else {
-                Text("Übung nicht gefunden.").focusFont(.body).foregroundStyle(FocusColor.textMuted)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    private var texts: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            SectionLabel(text: drill.category.shortDisplayName, color: FocusColor.sageGreen)
+            Text(drill.name).focusFont(.cardTitle).foregroundStyle(FocusColor.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+            if let subtitle = drill.breathworkSubtitle {
+                Text(subtitle).focusFont(.secondary).foregroundStyle(FocusColor.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if let meta = drill.breathworkMeta {
+                Label(meta, systemImage: "clock")
+                    .focusFont(.statLabel).foregroundStyle(FocusColor.textMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 2)
             }
         }
-        .background(FocusColor.backgroundPrimary.ignoresSafeArea())
-        .navigationBarTitleDisplayMode(.inline)
     }
 
-    private func content(_ exercise: BreathworkExercise) -> some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: FocusSpacing.screen) {
-                VStack(alignment: .leading, spacing: 4) {
-                    SectionLabel(text: exercise.category.displayName, color: FocusColor.sageGreen)
-                    Text(exercise.name).focusFont(.greeting).foregroundStyle(FocusColor.textPrimary)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityAddTraits(.isHeader)
-                    Text(exercise.originalName).focusFont(.secondary).foregroundStyle(FocusColor.textSecondary)
-                }
-                .padding(.horizontal, 4)
-                .padding(.top, FocusSpacing.xs)
-                BreathworkStage(symbol: exercise.symbol)
-                // Side by side while it fits, otherwise stacked – words are never split (D-001).
-                ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .top, spacing: FocusSpacing.xs) { facts(exercise) }.fixedSize(horizontal: false, vertical: true)
-                    VStack(spacing: FocusSpacing.xs) { facts(exercise) }
-                }
-                Text(exercise.summary).focusFont(.body).foregroundStyle(FocusColor.textPrimary)
-                    .fixedSize(horizontal: false, vertical: true).padding(.horizontal, 4)
-                FocusCard {
-                    HStack(alignment: .top, spacing: FocusSpacing.s) {
-                        Image(systemName: "hourglass").font(.system(size: 15, weight: .light))
-                            .foregroundStyle(FocusColor.textMuted).accessibilityHidden(true)
-                        Text("Die geführte Atemübung und die Erklärungen folgen in Kürze.")
-                            .focusFont(.secondary).foregroundStyle(FocusColor.textMuted)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-                .accessibilityElement(children: .combine)
-            }
-            .padding(.horizontal, FocusSpacing.screen)
-            .padding(.bottom, FocusSpacing.l)
-        }
-        .scrollIndicators(.hidden)
-    }
-
-    @ViewBuilder
-    private func facts(_ exercise: BreathworkExercise) -> some View {
-        InfoTile(label: "Kategorie", value: exercise.category.displayName)
-        InfoTile(label: "Format", value: exercise.format)
-        InfoTile(label: "Dauer", value: "\(exercise.durationMinutes) Min")
+    private var chevron: some View {
+        Image(systemName: "chevron.right").foregroundStyle(FocusColor.textMuted).accessibilityHidden(true)
     }
 }
 
-/// Icon in a dark disc with a Sage Green hairline (card and stage).
+/// Icon in a dark disc with a Sage Green hairline.
 struct BreathworkIcon: View {
     let symbol: String
     var size: CGFloat
@@ -140,26 +108,29 @@ struct BreathworkIcon: View {
     }
 }
 
-/// Static hero of the detail page: concentric hairline rings around the icon. No motion – the breathing animation is
-/// a separate step.
-private struct BreathworkStage: View {
-    let symbol: String
-
-    var body: some View {
-        ZStack {
-            ForEach(Array([150.0, 116, 84].enumerated()), id: \.offset) { i, d in
-                Circle().strokeBorder(FocusColor.sageGreen.opacity(0.10 + Double(i) * 0.06), lineWidth: 0.5)
-                    .frame(width: d, height: d)
-            }
-            BreathworkIcon(symbol: symbol, size: 60)
+extension DrillDefinition {
+    /// Breathwork library metadata (nil for other drills).
+    var breathworkSubtitle: String? {
+        switch id {
+        case PhysiologicalSigh.drillId: PhysiologicalSigh.englishName
+        default: nil
         }
-        .frame(maxWidth: .infinity)
-        .frame(height: 190)
-        .background(LinearGradient(colors: [FocusColor.surfacePrimary, FocusColor.backgroundSecondary], startPoint: .top, endPoint: .bottom))
-        .clipShape(RoundedRectangle(cornerRadius: FocusSpacing.cardRadius, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: FocusSpacing.cardRadius, style: .continuous)
-            .strokeBorder(FocusColor.sageGreen.opacity(0.25), lineWidth: 1))
-        .accessibilityHidden(true)
     }
+
+    var breathworkMeta: String? {
+        switch id {
+        case PhysiologicalSigh.drillId: BreathTexts.cardMeta
+        default: nil
+        }
+    }
+
+    var breathworkMetaSpoken: String? {
+        switch id {
+        case PhysiologicalSigh.drillId: BreathTexts.cardMetaSpoken
+        default: nil
+        }
+    }
+
+    var breathworkSymbol: String { "wind" }
 }
 #endif
