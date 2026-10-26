@@ -279,6 +279,7 @@ struct FocusTabBar: View {
         HStack(spacing: 0) {
             item(.home, "Home", "house", "house.fill")
             item(.training, "Training", NeuroTabGlyph.name, NeuroTabGlyph.name)
+            item(.breathwork, "Breathwork", "wind", "wind")
             item(.progress, "Progress", "chart.bar", "chart.bar.fill")
             item(.profile, "Profil", "person", "person.fill")
         }

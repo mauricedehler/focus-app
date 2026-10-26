@@ -1,7 +1,7 @@
 import SwiftUI
 import FocusCore
 
-/// Entry view: bottom navigation (Home, Training, Progress, Profil), one NavigationStack per tab, destinations resolved
+/// Entry view: bottom navigation (Home, Training, Breathwork, Progress, Profil), one NavigationStack per tab, destinations resolved
 /// centrally. The tab bar is shown on the tab roots only; pushed flows (preparation, training, results) use the full
 /// screen. Expects `AppModel` and `AppRouter` in the environment (owned by the app entry point).
 public struct RootView: View {
@@ -48,6 +48,7 @@ public struct RootView: View {
         switch tab {
         case .home: HomeView()
         case .training: TrainingOverviewView()
+        case .breathwork: BreathworkOverviewView()
         case .progress: ProgressOverviewView()
         case .profile: ProfileView()
         }
@@ -70,6 +71,7 @@ public struct RootView: View {
         case .about: AboutView()
         #if canImport(UIKit)
         case .trash: TrashView()
+        case .breathworkExercise(let id): BreathworkDetailView(exerciseId: id)
         case .neuroDrill(Convergence.drillId): ConvergencePreparationView()
         case .neuroDrill(PeripheralAttention.drillId): PeripheralIntroductionView()
         case .neuroDrill(StroopClap.drillId): StroopIntroductionView()
@@ -115,7 +117,7 @@ public struct RootView: View {
              .peripheralPreparation, .peripheralSession, .convergenceInstructions, .convergenceReady, .peripheralModeSelection,
              .peripheralReady, .trash, .stroopModeSelection, .stroopInstructions, .stroopReady, .stroopSession,
              .vorModeSelection, .vorInstructions, .vorReady, .vorSession,
-             .pursuitModeSelection, .pursuitInstructions, .pursuitReady, .pursuitSession:
+             .pursuitModeSelection, .pursuitInstructions, .pursuitReady, .pursuitSession, .breathworkExercise:
             Text("Nur auf iOS verfügbar.")
         #endif
         #if DEBUG && canImport(UIKit)
@@ -127,7 +129,7 @@ public struct RootView: View {
 }
 
 #if DEBUG && canImport(UIKit)
-/// Debug-only visual QC entry: `FOCUS_QC_TAB` (home/training/progress/profile) and `FOCUS_QC_PATH` (comma-separated:
+/// Debug-only visual QC entry: `FOCUS_QC_TAB` (home/training/breathwork/progress/profile) and `FOCUS_QC_PATH` (comma-separated:
 /// drill:<id>, modes, steps:<display|real-world>, ready:<display|real-world>, history:<id>, smodes, ssteps:<mode>,
 /// sready:<mode>, sstart:<mode>, vmodes, vsteps:<mode>, vready:<mode>, imodes, isteps:<mode>,
 /// iready:<mode>) open a screen directly, so
@@ -135,7 +137,7 @@ public struct RootView: View {
 enum QCLaunch {
     @MainActor static func apply(to router: AppRouter) {
         let env = ProcessInfo.processInfo.environment
-        if let tab = env["FOCUS_QC_TAB"], let t = [("home", AppTab.home), ("training", .training), ("progress", .progress),
+        if let tab = env["FOCUS_QC_TAB"], let t = [("home", AppTab.home), ("training", .training), ("breathwork", .breathwork), ("progress", .progress),
                                                    ("profile", .profile)].first(where: { $0.0 == tab })?.1 {
             router.selectedTab = t
         }
@@ -169,6 +171,7 @@ enum QCLaunch {
             case "iready": router.show(.pursuitReady(PursuitMode(rawValue: arg) ?? .display))
             case "science": router.show(.scienceLayerPreview(arg))                       // Science Layer prototype
             case "trash": router.show(.trash)
+            case "breath": router.show(.breathworkExercise(arg))
             default: break
             }
         }

@@ -46,6 +46,8 @@ public enum AppRoute: Hashable, Sendable {
     case pursuitInstructions(PursuitMode)
     case pursuitReady(PursuitMode)
     case pursuitSession(PursuitModeConfiguration)
+    /// Breathwork › detail page of one exercise (by BreathworkExercise id). No session yet.
+    case breathworkExercise(String)
     #if DEBUG && canImport(UIKit)
     /// Developer-only timing check. Not compiled into release builds.
     case timingDiagnostics
@@ -56,7 +58,7 @@ public enum AppRoute: Hashable, Sendable {
 
 /// Areas of the bottom navigation.
 public enum AppTab: Hashable, Sendable, CaseIterable {
-    case home, training, progress, profile
+    case home, training, breathwork, progress, profile
 }
 
 /// One navigation stack per tab, so flows can be pushed/reset programmatically. `path` always refers to the selected
