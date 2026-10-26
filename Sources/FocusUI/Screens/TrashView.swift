@@ -45,7 +45,7 @@ struct TrashView: View {
 
     private var intro: some View {
         HStack(alignment: .top, spacing: FocusSpacing.s) {
-            Image(systemName: "trash").font(.system(size: 15, weight: .light)).foregroundStyle(FocusColor.accentText)
+            Image(systemName: "trash").font(.system(size: FocusIconSize.regular, weight: .light)).foregroundStyle(FocusColor.accentText)
                 .frame(width: 32, height: 32).background(FocusColor.surfaceElevated.opacity(0.6), in: Circle())
                 .accessibilityHidden(true)
             Text("Verworfene Sessions bleiben hier unverändert gespeichert, bis du sie wiederherstellst oder einzeln endgültig löschst. Nichts wird automatisch gelöscht.")
@@ -77,7 +77,7 @@ struct TrashView: View {
         }
         .padding(FocusSpacing.card)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(LinearGradient(colors: [Color(hex: 0x12201A), FocusColor.surfacePrimary], startPoint: .top, endPoint: .bottom),
+        .background(LinearGradient(colors: [FocusColor.cardGlowTop, FocusColor.surfacePrimary], startPoint: .top, endPoint: .bottom),
                     in: RoundedRectangle(cornerRadius: FocusSpacing.cardRadius, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: FocusSpacing.cardRadius, style: .continuous).strokeBorder(FocusColor.sageGreen.opacity(0.22), lineWidth: 1))
     }
@@ -110,8 +110,8 @@ struct TrashView: View {
         }
         .padding(FocusSpacing.m)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(FocusColor.surfacePrimary, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
+        .background(FocusColor.surfacePrimary, in: RoundedRectangle(cornerRadius: FocusRadius.row, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: FocusRadius.row, style: .continuous)
             .strokeBorder((error ? FocusColor.warning : FocusColor.sageGreen).opacity(0.35), lineWidth: 1))
     }
 

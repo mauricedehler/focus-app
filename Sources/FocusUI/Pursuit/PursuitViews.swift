@@ -186,11 +186,11 @@ struct PursuitCompletionView: View {
         let record = session.smoothPursuit
         ScrollView {
             VStack(alignment: .leading, spacing: FocusSpacing.screen) {
-                ResultHeader(completed: session.phase == .completed,
+                ResultHeader(arrival: true, activeSeconds: TrainingActivity.activeSeconds(session), completed: session.phase == .completed,
                              title: session.phase == .completed ? "Training abgeschlossen" : "Training beendet",
                              subtitle: record.map { PursuitHistory.title($0.modeId) } ?? SmoothPursuit.name)
                     .padding(.top, FocusSpacing.s)
-                FactsCard(facts: facts(record))
+                FactsCard(facts: ArrivalFacts.trimmed(facts(record), completed: session.phase == .completed))
                 Text(record?.modeId == .display ? PursuitTexts.displayNoMeasurement : PursuitTexts.realWorldNoMeasurement)
                     .focusFont(.statLabel).foregroundStyle(FocusColor.textMuted).fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 4)

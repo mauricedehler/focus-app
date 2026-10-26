@@ -283,8 +283,8 @@ struct ScienceLayerPreview: View {
             }
             .padding(FocusSpacing.card)
         }
-        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(FocusColor.sageGreen.opacity(0.25), lineWidth: 1))
+        .clipShape(RoundedRectangle(cornerRadius: FocusRadius.hero, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: FocusRadius.hero, style: .continuous).strokeBorder(FocusColor.sageGreen.opacity(0.25), lineWidth: 1))
         .padding(.top, FocusSpacing.s)
     }
 
@@ -298,15 +298,15 @@ struct ScienceLayerPreview: View {
             HStack(spacing: FocusSpacing.xs) {
                 ForEach(EvidenceLevel.allCases, id: \.self) { level in
                     VStack(alignment: .leading, spacing: 6) {
-                        Image(systemName: level.icon).font(.system(size: 15, weight: .regular)).foregroundStyle(level.tint)
+                        Image(systemName: level.icon).font(.system(size: FocusIconSize.regular, weight: .regular)).foregroundStyle(level.tint)
                             .accessibilityHidden(true)
                         Text("\(content.claims.filter { $0.level == level }.count)").focusFont(.statValue).foregroundStyle(FocusColor.textPrimary)
                         Text(level.short).focusFont(.statLabel).foregroundStyle(FocusColor.textSecondary).lineLimit(1).minimumScaleFactor(0.8)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(FocusSpacing.s)
-                    .background(FocusColor.surfacePrimary, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(level.tint.opacity(0.25), lineWidth: 1))
+                    .background(FocusColor.surfacePrimary, in: RoundedRectangle(cornerRadius: FocusRadius.row, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: FocusRadius.row, style: .continuous).strokeBorder(level.tint.opacity(0.25), lineWidth: 1))
                     .accessibilityElement(children: .combine)
                     .accessibilityLabel("\(level.title): \(content.claims.filter { $0.level == level }.count) Aussagen")
                 }
@@ -347,7 +347,7 @@ struct ScienceLayerPreview: View {
                 ForEach(Array(guide.items.enumerated()), id: \.offset) { i, item in
                     if i > 0 { Rectangle().fill(FocusColor.borderDefault).frame(height: 1) }
                     HStack(alignment: .firstTextBaseline, spacing: FocusSpacing.s) {
-                        Image(systemName: item.icon).font(.system(size: 13)).foregroundStyle(item.tint).frame(width: 18)
+                        Image(systemName: item.icon).font(.system(size: FocusIconSize.small)).foregroundStyle(item.tint).frame(width: 18)
                             .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 3) {
                             Text(item.title).focusFont(.body).foregroundStyle(FocusColor.textPrimary)
@@ -397,7 +397,7 @@ struct ScienceLayerPreview: View {
                         Text(claim.statement).focusFont(.body).foregroundStyle(FocusColor.textPrimary)
                             .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: FocusSpacing.xs)
-                        Image(systemName: "chevron.down").font(.system(size: 11, weight: .semibold)).foregroundStyle(FocusColor.textMuted)
+                        Image(systemName: "chevron.down").font(.system(size: FocusIconSize.caption, weight: .semibold)).foregroundStyle(FocusColor.textMuted)
                             .rotationEffect(.degrees(open ? 180 : 0)).accessibilityHidden(true)
                     }
                     statusBadge(claim.status)
@@ -415,8 +415,8 @@ struct ScienceLayerPreview: View {
             }
             .padding(FocusSpacing.m)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(FocusColor.surfacePrimary, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
+            .background(FocusColor.surfacePrimary, in: RoundedRectangle(cornerRadius: FocusRadius.row, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: FocusRadius.row, style: .continuous)
                 .strokeBorder(claim.status == .unverified ? FocusColor.warning.opacity(0.35) : FocusColor.borderDefault, lineWidth: 1))
             .contentShape(Rectangle())
         }
@@ -439,7 +439,7 @@ struct ScienceLayerPreview: View {
             ChipFlow(spacing: 6) {
                 ForEach(content.notMeasured, id: \.self) { item in
                     HStack(spacing: 5) {
-                        Image(systemName: "minus.circle").font(.system(size: 11)).accessibilityHidden(true)
+                        Image(systemName: "minus.circle").font(.system(size: FocusIconSize.caption)).accessibilityHidden(true)
                         Text(item)
                     }
                     .focusFont(.secondary).foregroundStyle(FocusColor.textSecondary)

@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>D-018 Bibliothek</title>
+<link rel="stylesheet" href="assets/focus-mockup.css">
+<style>
+.vp{position:absolute;inset:0;overflow:hidden}
+.sc{position:absolute;left:0;right:0;top:0;padding:98px var(--sp-screen) 140px}
+.lt{font-size:34px;font-weight:700;color:var(--text);letter-spacing:-.4px;padding:0 4px}
+.lsub{font-size:14px;color:var(--muted);padding:2px 4px 16px}
+.dc{position:relative;display:flex;gap:14px;align-items:stretch;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-card);margin-bottom:12px;overflow:hidden;min-height:118px}
+.dc .art{flex:none;width:118px;background:linear-gradient(160deg,var(--stage-top),var(--stage-bottom));border-right:1px solid var(--border);display:grid;place-items:center}
+.dc .tx{flex:1;padding:14px 14px 12px 0;display:flex;flex-direction:column;gap:3px}
+.dc .cat{font-size:11px;font-weight:500;letter-spacing:2px;text-transform:uppercase;color:var(--sage)}
+.dc .nm{font-size:18px;font-weight:600;color:var(--text);line-height:1.2}
+.dc .mt{font-size:12.5px;color:var(--muted);margin-top:auto}
+.dc .last{font-size:12.5px;color:var(--text2)}
+.dc .last .fix{width:8px;height:8px;margin-right:4px;vertical-align:0}
+.sh{font-size:12px;font-weight:500;letter-spacing:2.5px;text-transform:uppercase;color:var(--text2);margin:18px 4px 10px}
+.edge{position:absolute;left:0;right:0;top:0;height:120px;z-index:14;background:linear-gradient(180deg,rgba(7,12,10,.98) 0%,rgba(7,12,10,.95) 60%,rgba(7,12,10,0))}
+.cmp{position:absolute;left:0;right:0;top:54px;height:44px;z-index:16;display:flex;align-items:center;justify-content:center;font:600 15px var(--sans);color:var(--text);opacity:0}
+/* scrollTransition: Karten nahe der oberen Kante treten leicht zurück (0,94 / 55 %) */
+.anim .sc{animation:sc 8s var(--ease-spring) .6s infinite}
+.anim .cmp{animation:cm 8s var(--ease-spring) .6s infinite}
+.anim .dc.k1{animation:recede 8s var(--ease-spring) .6s infinite}
+.anim .dc.k2{animation:recede2 8s var(--ease-spring) .6s infinite}
+@keyframes sc{0%,10%{transform:none}40%,62%{transform:translateY(-250px)}92%,100%{transform:none}}
+@keyframes cm{0%,24%{opacity:0}36%,66%{opacity:1}78%,100%{opacity:0}}
+@keyframes recede{0%,10%{transform:none;opacity:1}40%,62%{transform:scale(.94);opacity:.4}92%,100%{transform:none;opacity:1}}
+@keyframes recede2{0%,10%{transform:none;opacity:1}40%,62%{transform:scale(.97);opacity:.75}92%,100%{transform:none;opacity:1}}
+.still .anim .sc,.still .anim .cmp,.still .anim .dc{animation:none!important}
+.menu{width:393px;display:flex;flex-direction:column;gap:12px}
+.ctx{background:rgba(32,44,40,.72);border:1px solid rgba(255,255,255,.08);border-radius:14px;overflow:hidden;width:250px;margin-left:auto}
+.ctx div{padding:12px 16px;font-size:15px;color:var(--text);display:flex;justify-content:space-between}
+.ctx div+div{border-top:1px solid rgba(255,255,255,.06)}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="eyebrow">Konzept · D-018 · Training-Tab</div>
+  <h1>Bibliothek – dichter, ruhiger, mit Tiefe beim Scrollen</h1>
+  <p class="lede">Die Trainingsbibliothek besteht heute aus sechs gleich hohen Karten à ~230 pt (Screenshot 03–05): drei Bildschirmhöhen für sechs Übungen, und die Kategorie bricht teils auf zwei Zeilen um. Der Vorschlag: <b style="color:#fff">horizontale Karten</b> (Linienkunst links, 118 pt), eine Zeile „zuletzt" statt der Verlauf-Zeile, und eine leise <code style="color:#B3EED8">scrollTransition</code>, bei der Karten an der oberen Kante zurücktreten. Auf dem ersten Bildschirm stehen 4½ statt 2 Übungen.</p>
+  <div class="controls"><button class="btn primary" onclick="replay()">↻ Scrollen abspielen</button></div>
+  <div class="row">
+    <div class="col">
+      <div class="label"><b>Vorher</b> · heute (Screenshot 03)</div>
+      <div class="phone shot"><img src="../screenshots/current/03-training.png" alt="Training heute"></div>
+      <p class="note">2 von 6 Übungen sichtbar. „Verlauf" wiederholt sich als eigene Zeile in jeder Karte.</p>
+    </div>
+    <div class="col">
+      <div class="label"><b>Nachher</b> <span class="rec">· empfohlen</span></div>
+      <div class="phone anim">
+        <div class="island"></div>
+        <div class="status" style="position:absolute;left:0;right:0;top:0;z-index:17">9:41 <span class="sb"></span></div>
+        <div class="edge"></div><div class="cmp">Training</div>
+        <div class="vp"><div class="sc">
+          <div class="lt">Training</div>
+          <div class="lsub">6 Übungen · je 30–45 Sekunden</div>
+          <div class="dc k1"><div class="art"><svg width="84" height="40" viewBox="0 0 84 40" fill="none" stroke="#6AB98D" stroke-width="1.1"><circle cx="6" cy="20" r="3" fill="#6AB98D"/><circle cx="78" cy="20" r="3"/><path d="M22 20c6-9 16-9 22 0-6 9-16 9-22 0zM44 20c6-9 16-9 22 0-6 9-16 9-22 0z" stroke-opacity=".85"/><circle cx="33" cy="20" r="3"/><circle cx="55" cy="20" r="3"/><path d="M10 20h8M70 20h4" stroke-dasharray="2 2" stroke-opacity=".5"/></svg></div>
+            <div class="tx"><span class="cat">Okulomotorik</span><span class="nm">Präzise Sakkaden</span><span class="last"><span class="fix"></span>zuletzt vor 2 Tagen</span><span class="mt">30 s · 2 Modi · iPhone oder Daumen</span></div></div>
+          <div class="dc k2"><div class="art"><svg width="60" height="64" viewBox="0 0 60 64" fill="none" stroke="#6AB98D" stroke-width="1.1"><circle cx="30" cy="6" r="3" fill="#6AB98D"/><path d="M30 6 14 48M30 6l16 42"/><circle cx="14" cy="50" r="9"/><circle cx="46" cy="50" r="9"/></svg></div>
+            <div class="tx"><span class="cat">Visuelle Kontrolle</span><span class="nm">Konvergenz &amp; Divergenz</span><span class="last"><span class="fix"></span>zuletzt heute</span><span class="mt">30 s · 1 Modus · Finger oder Stift</span></div></div>
+          <div class="dc"><div class="art"><svg width="90" height="50" viewBox="0 0 90 50" fill="none" stroke="#6AB98D" stroke-width="1.1"><ellipse cx="45" cy="25" rx="42" ry="20" stroke-opacity=".6"/><ellipse cx="45" cy="25" rx="22" ry="10"/><path d="M45 20v10M40 25h10"/><circle cx="78" cy="10" r="3" fill="#6AB98D"/></svg></div>
+            <div class="tx"><span class="cat">Periphere Aufmerksamkeit</span><span class="nm">Peripheres Sehen &amp; Tippen</span><span class="last"><span class="fix"></span>zuletzt gestern</span><span class="mt">40 s · 2 Modi · iPhone oder Hände</span></div></div>
+          <div class="dc"><div class="art"><svg width="70" height="56" viewBox="0 0 70 56" fill="none" stroke="#6AB98D" stroke-width="1.1"><rect x="24" y="4" width="22" height="46" rx="5"/><path d="M4 14h12M54 14h12M4 40h12M54 40h12" stroke-opacity=".5"/></svg></div>
+            <div class="tx"><span class="cat">Selektive Aufmerksamkeit</span><span class="nm">Stroop-Klatschen</span><span class="last"><span class="fix"></span>zuletzt gestern</span><span class="mt">45 s · 2 Modi · iPhone, Hände</span></div></div>
+          <div class="dc"><div class="art"><svg width="60" height="60" viewBox="0 0 60 60" fill="none" stroke="#6AB98D" stroke-width="1.1"><rect x="22" y="4" width="16" height="9" rx="2"/><circle cx="30" cy="8.5" r="1.6" fill="#6AB98D"/><circle cx="30" cy="42" r="13"/><path d="M14 22 8 34M46 22l6 12" stroke-dasharray="2 2" stroke-opacity=".6"/></svg></div>
+            <div class="tx"><span class="cat">Vestibulookulär</span><span class="nm">VOR-Unterdrückung</span><span class="last"><span class="fix"></span>zuletzt gestern</span><span class="mt">40 s · 2 Modi · iPhone oder Daumen</span></div></div>
+          <div class="dc"><div class="art"><svg width="84" height="40" viewBox="0 0 84 40" fill="none" stroke="#6AB98D" stroke-width="1.1"><path d="M42 20C34 6 8 6 8 20s26 14 34 0 34-14 34 0-26 14-34 0z" stroke-dasharray="3 2.5"/><circle cx="72" cy="27" r="3" fill="#6AB98D"/></svg></div>
+            <div class="tx"><span class="cat">Okulomotorik</span><span class="nm">Unendlicher Daumen-Kreis</span><span class="last"><span class="fix"></span>zuletzt gestern</span><span class="mt">40 s · 2 Modi · iPhone oder Daumen</span></div></div>
+          <div class="sh">Assessments</div>
+          <div class="card" style="padding:14px 16px"><span class="t-secondary">Noch keine Assessments verfügbar.</span></div>
+        </div></div>
+        <div class="tabbar"><div class="ti">Home</div><div class="ti on">Training</div><div class="ti">Fortschritt</div><div class="ti">Profil</div></div>
+        <div class="home-ind"></div>
+      </div>
+      <p class="note">Ruhezustand: 4½ von 6 Übungen sichtbar (heute 2). Beim Scrollen tritt die oberste Karte auf 0,94 / 40 % zurück, der Titel wird kompakt.</p>
+    </div>
+    <div class="col">
+      <div class="label"><b>Detail</b> · Verlauf per Kontextmenü</div>
+      <div class="menu">
+        <div class="ctx"><div>Einführung öffnen <span>›</span></div><div>Verlauf <span>≡</span></div><div>Die Wissenschaft dahinter <span>◎</span></div></div>
+        <div class="card"><p class="t-secondary" style="line-height:1.55"><b style="color:#fff">Langes Drücken</b> auf eine Karte öffnet ein <code style="color:#B3EED8">contextMenu</code> mit Vorschau. Der Verlauf bleibt zusätzlich in der Einführung erreichbar (Screenshot 10, unten) – nichts geht verloren, die Karte verliert aber 48 pt Wiederholung.</p></div>
+        <div class="card"><p class="t-secondary" style="line-height:1.55"><b style="color:#fff">Kategorie</b> als kurzes Eyebrow (eine Zeile, 11 pt): „Okulomotorik" statt „Okulomotorische Kontrolle" – braucht <code style="color:#B3EED8">shortDisplayName</code>-Feinschliff, keine neue Taxonomie.</p></div>
+        <div class="card"><p class="t-secondary" style="line-height:1.55"><b style="color:#fff">Tab erneut tippen</b> scrollt nach oben (System-Konvention, heute ohne Wirkung).</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="spec">
+    <div class="card"><h3>Umsetzung (SwiftUI)</h3><ul>
+      <li><code>TrainingCard</code> (<code>Screens/TabScreens.swift:38</code>): <code>HStack</code> mit <code>NeuroHero(visual:, height: 118)</code> als Quadrat; bei AX-Größen (<code>isAccessibilitySize</code>) zurück zum heutigen vertikalen Layout.</li>
+      <li><code>.scrollTransition(.animated(.spring(duration: 0.4, bounce: 0)), axis: .vertical) { c, phase in c.scaleEffect(phase.isIdentity ? 1 : 0.94).opacity(phase.isIdentity ? 1 : 0.4) }</code> – nur <code>topLeading</code>-Phase; Reduce Motion: aus.</li>
+      <li>Zoom-Übergang D-005 bleibt: <code>matchedTransitionSource</code> wandert auf die quadratische Linienkunst.</li>
+      <li>„zuletzt …" aus <code>TodaysFocus</code>-Datenquelle (letzte Session je Drill), relative Formatierung.</li>
+    </ul></div>
+    <div class="card"><h3>Grundlage</h3><ul>
+      <li>Hick-Hyman: alle Optionen auf einen Blick verkürzen die Wahl nicht zwingend, aber sie vermeiden Suchen außerhalb des Sichtfelds. <span class="tag g">Heuristik</span></li>
+      <li>HIG <code>lists-and-tables.md</code> / <code>collections.md</code>: Inhalt zuerst, wiederholte Aktionen in Kontextmenüs. <span class="tag k">Konvention</span></li>
+      <li>HIG <code>tab-bars.md</code>: erneutes Tippen auf aktiven Tab → Anfang der Ansicht. <span class="tag k">Konvention</span></li>
+    </ul></div>
+    <div class="card"><h3>Leitplanken</h3><ul>
+      <li>„zuletzt" ist reine Information, keine Erinnerung/Druck („überfällig" o. ä. verboten).</li>
+      <li>scrollTransition nur in der Bibliothek, nie in Bereit/Session.</li>
+    </ul></div>
+    <div class="card"><h3>Aufwand · Risiko</h3><p><b style="color:#fff">S–M</b>. Risiko <b style="color:#fff">gering</b>; Zoom-Quelle neu prüfen (siehe Bug-Hinweis: schwarzer Screen nach schnellem Zurück, Screenshot 90).</p></div>
+  </div>
+</div>
+<script>
+if(location.hash.includes('still'))document.documentElement.classList.add('still');
+function replay(){document.querySelectorAll('.anim').forEach(e=>{e.classList.remove('anim');void e.offsetWidth;e.classList.add('anim')})}
+</script>
+</body>
+</html>

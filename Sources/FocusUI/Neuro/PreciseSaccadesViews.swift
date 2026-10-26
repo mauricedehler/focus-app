@@ -385,13 +385,13 @@ struct SaccadeCompletionView: View {
         let record = session.preciseSaccades
         ScrollView {
             VStack(alignment: .leading, spacing: FocusSpacing.screen) {
-                ResultHeader(completed: session.phase == .completed,
+                ResultHeader(arrival: true, activeSeconds: TrainingActivity.activeSeconds(session), completed: session.phase == .completed,
                              title: session.phase == .completed ? "Training abgeschlossen" : "Training beendet",
                              subtitle: "Präzise Sakkaden")
                     .padding(.top, FocusSpacing.s)
-                FactsCard(facts: [("Trainingsmodus", record?.modeId.displayName ?? "–"),
+                FactsCard(facts: ArrivalFacts.trimmed([("Trainingsmodus", record?.modeId.displayName ?? "–"),
                                   ("Trainingsdauer", SaccadeTexts.durationText((record?.activeTrainingMs ?? 0) / 1000)),
-                                  ("Rhythmus", "Selbstgesteuert")])
+                                  ("Rhythmus", "Selbstgesteuert")], completed: session.phase == .completed))
                 if let error = controller.saveError {
                     FocusCard { Text(error).focusFont(.secondary).foregroundStyle(FocusColor.error) }
                 }

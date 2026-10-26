@@ -138,7 +138,7 @@ import Testing
         #expect(home.contains("Nicht abgeschlossen:") && home.contains("selectedRecovery = session"))   // unfinished stay reachable
         #expect(home.contains("struct InsightCard") && home.contains("role: .measurement"))
         let tabs = try text("Sources/FocusUI/Screens/TabScreens.swift")
-        #expect(tabs.contains("DrillMetaRow(drill: drill)") && tabs.contains(".frame(minHeight: 48)"))
+        #expect(tabs.contains("DrillMetaRow(drill: drill, showsCategory: false)") && tabs.contains(".frame(minHeight: 48)"))
     }
 
     @Test func lastCompletedAndSummaryUseRealSessionsOnly() throws {
@@ -165,11 +165,13 @@ import Testing
         let tabs = try text("Sources/FocusUI/Screens/TabScreens.swift")
         let progress = tabs.components(separatedBy: "struct ProgressOverviewView")[1].components(separatedBy: "struct ProgressSectionHeader")[0]
         let order = ["\"Trainingsaktivität\", role: .training", "\"Assessment-Ergebnisse\", role: .measurement",
-                     "\"Kognitive Entwicklung\", role: .cognitiveModel"]
+                     "\"Kognitive Entwicklung\", role: .cognitiveModel"]   // D-009: rows of one card, order unchanged
         let pos = order.map { progress.range(of: $0)?.lowerBound }
         #expect(pos.allSatisfy { $0 != nil } && zip(pos, pos.dropFirst()).allSatisfy { $0! < $1! })
         for invented in ["/ 100", "Score", "Prozent", "Verbesserung"] { #expect(!progress.contains(invented), "\(invented)") }
-        #expect(progress.contains("\"Noch keine Assessments\"") && progress.contains("SkillRadarWeb(labels:"))
+        // D-009: the not-yet-measured areas share one card; the empty radar moved to "Über & Sicherheit".
+        #expect(progress.contains("\"Noch keine Assessments\"") && !progress.contains("SkillRadarWeb(labels:"))
+        #expect(try text("Sources/FocusUI/Screens/AboutView.swift").contains("SkillRadarWeb(labels:"))
         let radar = try text("Sources/FocusUI/Design/FocusComponents.swift").components(separatedBy: "struct SkillRadarWeb")[1]
             .components(separatedBy: "// MARK:")[0]
         #expect(!radar.contains(".fill(") && !radar.contains("values"))

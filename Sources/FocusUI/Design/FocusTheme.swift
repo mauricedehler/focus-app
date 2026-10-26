@@ -12,8 +12,9 @@ enum FocusColor {
     static let surfaceSelected = Color(hex: 0x23392F)
     static let tabBar = Color(hex: 0x060C0A)
 
-    static let borderDefault = Color(hex: 0x1B221F)
-    static let borderSubtle = Color(hex: 0x111916)
+    /// Card borders. Increased Contrast: clearly visible edge (D-006).
+    static let borderDefault = Color(hex: 0x1B221F, increasedContrast: 0x3A4741)
+    static let borderSubtle = Color(hex: 0x111916, increasedContrast: 0x2B3532)
     /// Radar web lines (greenish) ≈.
     static let radarLine = Color(hex: 0x2B3A33)
 
@@ -27,14 +28,16 @@ enum FocusColor {
     static let accentText = Color(hex: 0xB3EED8)
     static let accentMuted = Color(hex: 0x5D9B7B)
 
-    /// Inactive bar gradient top → bottom ≈.
-    static let barInactive = Color(hex: 0x2B3B34)
-    static let barInactiveBottom = Color(hex: 0x17211D)
+    /// Resting chart bar (D-002): 3.5 : 1 on `surfacePrimary`, meets WCAG 1.4.11 for graphical objects.
+    static let chartBarRest = Color(hex: 0x5B7065, increasedContrast: 0x7A8580)
+    /// Chart grid lines: recessive, only to read the scale.
+    static let chartGrid = Color(hex: 0x111916)
     static let track = Color(hex: 0x19231F)
 
     static let textPrimary = Color.white
     static let textSecondary = Color(hex: 0xC9D1D5)
-    static let textMuted = Color(hex: 0x959BA0)
+    /// 6.6 : 1 on `surfacePrimary`; Increased Contrast lifts it to the secondary text tone.
+    static let textMuted = Color(hex: 0x959BA0, increasedContrast: 0xC9D1D5)
     /// Text on the green primary button ≈.
     static let textOnAccent = Color(hex: 0x0E2318)
     static let decoration = Color(hex: 0x3C4441)
@@ -55,6 +58,44 @@ enum FocusColor {
     static let error = Color(hex: 0xD97B6B)
 
     static let primaryGradient = LinearGradient(colors: [accentPrimary, accentPrimaryDark], startPoint: .top, endPoint: .bottom)
+
+    // Hero surfaces (Today's Focus card, illustration stage, trash header) – formerly literal hex values in views.
+    /// Today's Focus surface: top → middle → base (base = vignette colour under the text).
+    static let heroTop = Color(hex: 0x13221B)
+    static let heroMiddle = Color(hex: 0x0E1814)
+    static let heroBase = Color(hex: 0x0C1311)
+    /// Illustration stage (`NeuroHeroBackdrop`) top-leading → bottom-trailing.
+    static let stageTop = Color(hex: 0x0F1A16)
+    static let stageBottom = Color(hex: 0x0A110E)
+    /// Translucent chip on the hero surface.
+    static let heroChip = Color(hex: 0x0B1310)
+    /// Disc behind a round drill icon.
+    static let iconDisc = Color(hex: 0x0F1614)
+    /// Faint green top of a highlighted card (trash item).
+    static let cardGlowTop = Color(hex: 0x12201A)
+}
+
+/// Corner radii (continuous corners everywhere). D-006: one scale instead of literal 24/18/14/12/10 in views.
+enum FocusRadius {
+    /// Hero card (Today's Focus), large panels.
+    static let hero: CGFloat = 24
+    /// Standard card.
+    static let card: CGFloat = FocusSpacing.cardRadius
+    /// Compact row cards (insight, recovery, trash rows).
+    static let row: CGFloat = 14
+    /// Fact tiles.
+    static let tile: CGFloat = 12
+    /// Inset blocks inside a card.
+    static let inset: CGFloat = 10
+}
+
+/// SF Symbol point sizes used next to text (D-006).
+enum FocusIconSize {
+    static let caption: CGFloat = 11
+    static let small: CGFloat = 13
+    static let regular: CGFloat = 15
+    static let medium: CGFloat = 17
+    static let large: CGFloat = 19
 }
 
 /// Semantic colour rules (Neuro Design V3). At most one accent besides Sage Green per screen; lines, labels and small
@@ -90,6 +131,9 @@ enum FocusMotion {
     /// Completion check mark.
     static let confirm = Animation.easeOut(duration: 0.4)
     static let reducedFade = Animation.easeInOut(duration: 0.15)
+    /// Result arrival (D-007): the ring closes without overshoot, then the check mark draws.
+    static let arrivalRing = Animation.spring(duration: 0.6, bounce: 0)
+    static let arrivalCheck = Animation.easeOut(duration: 0.36)
 
     static func resolved(_ animation: Animation, reduceMotion: Bool) -> Animation { reduceMotion ? reducedFade : animation }
 }
@@ -98,6 +142,17 @@ extension Color {
     init(hex: UInt32, opacity: Double = 1) {
         self.init(.sRGB, red: Double((hex >> 16) & 0xFF) / 255, green: Double((hex >> 8) & 0xFF) / 255,
                   blue: Double(hex & 0xFF) / 255, opacity: opacity)
+    }
+
+    /// Colour that switches to `increasedContrast` when the system setting "Increase Contrast" is on (D-006).
+    init(hex: UInt32, increasedContrast: UInt32) {
+        #if canImport(UIKit)
+        self.init(uiColor: UIColor { traits in
+            UIColor(Color(hex: traits.accessibilityContrast == .high ? increasedContrast : hex))
+        })
+        #else
+        self.init(hex: hex)
+        #endif
     }
 }
 
@@ -133,7 +188,7 @@ import UIKit
 /// Text styles. Sizes follow the reference and scale with Dynamic Type relative to the given system style.
 enum FocusFont {
     case greeting, screenLabel, cardLabel, cardTitle, trainingTitle, body, secondary, metric, metricUnit,
-         statValue, statLabel, axis, button, tab
+         statValue, statLabel, axis, button, tab, arrivalMetric
 
     var spec: (size: CGFloat, weight: Font.Weight, relativeTo: UIFont.TextStyle, tracking: CGFloat, monospaced: Bool) {
         switch self {
@@ -151,6 +206,8 @@ enum FocusFont {
         case .axis: (12, .regular, .caption1, 0, false)
         case .button: (13, .semibold, .footnote, 1.3, false)
         case .tab: (11, .medium, .caption2, 0, false)
+        /// The one number of the result arrival (D-007), SF Rounded.
+        case .arrivalMetric: (44, .semibold, .largeTitle, -0.5, true)
         }
     }
 }
@@ -196,7 +253,7 @@ private struct FocusFontModifier: ViewModifier {
         let s = style.spec
         let size = style.pointSize(for: dynamicTypeSize)
         content
-            .font(.system(size: size, weight: s.weight).monospacedDigit())
+            .font(.system(size: size, weight: s.weight, design: style == .arrivalMetric ? .rounded : .default).monospacedDigit())
             .tracking(s.tracking)
     }
 }

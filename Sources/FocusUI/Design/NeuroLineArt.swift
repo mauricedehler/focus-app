@@ -147,7 +147,7 @@ struct NeuroHero: View {
 struct NeuroHeroBackdrop: View {
     var body: some View {
         ZStack {
-            LinearGradient(colors: [Color(hex: 0x0F1A16), Color(hex: 0x0A110E)], startPoint: .topLeading, endPoint: .bottomTrailing)
+            LinearGradient(colors: [FocusColor.stageTop, FocusColor.stageBottom], startPoint: .topLeading, endPoint: .bottomTrailing)
             RadialGradient(colors: [FocusColor.accentPrimary.opacity(0.13), .clear], center: UnitPoint(x: 0.2, y: 0.1),
                            startRadius: 0, endRadius: 260)
             LinearGradient(colors: [.clear, Color.black.opacity(0.35)], startPoint: .center, endPoint: .bottom)

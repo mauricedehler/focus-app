@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design-Konzepte</title>
+<style>
+:root{--bg:#070C0A;--surface:#0D1412;--border:#1B221F;--sage:#6AB98D;--sage-dark:#49956B;--bright:#7FD3A8;--accent-text:#B3EED8;--text:#fff;--text2:#C9D1D5;--muted:#959BA0;--blue:#78A9D1;--warning:#D9B36B;--on-accent:#0E2318;
+  --sans:-apple-system,"SF Pro Text","SF Pro",system-ui,"Helvetica Neue",Arial,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#030605;color:var(--text2);font-family:var(--sans);-webkit-font-smoothing:antialiased;padding:40px 16px 64px}
+.page{max-width:1480px;margin:0 auto}
+.eyebrow{font-size:12px;font-weight:500;letter-spacing:2.5px;text-transform:uppercase;color:var(--sage)}
+h1{font-size:30px;font-weight:600;color:var(--text);margin:8px 0 10px;letter-spacing:-.2px}
+h2.sec{font-size:13px;font-weight:500;letter-spacing:2.5px;text-transform:uppercase;color:var(--text2);margin:44px 0 16px}
+.lede{max-width:860px;font-size:15px;line-height:1.55}
+.list{display:flex;flex-direction:column;gap:18px}
+.c{background:var(--surface);border:1px solid var(--border);border-radius:18px;overflow:hidden;display:grid;grid-template-columns:auto 1fr}
+.ba{display:flex;gap:14px;padding:18px;background:#030605;border-right:1px solid var(--border)}
+.fr{display:flex;flex-direction:column;gap:8px;align-items:center}
+.fr .l{font-size:11px;font-weight:500;letter-spacing:2px;text-transform:uppercase;color:var(--muted)}
+.fr .l b{color:var(--text)}
+.shot{width:197px;height:426px;border-radius:28px;overflow:hidden;background:#000;box-shadow:0 0 0 1px #2A322F,0 0 0 6px #0B0E0D,0 0 0 7px #262C2A;position:relative}
+.shot img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
+.shot.wide{width:420px}
+.shot.wide img{object-fit:contain;background:#030605}
+.shot.empty{display:grid;place-items:center;font-size:12px;color:var(--muted);text-align:center;padding:16px;background:#0A120F}
+.arrow{align-self:center;color:var(--accent-text);font-size:20px}
+.body{padding:22px 24px;display:flex;flex-direction:column;gap:10px}
+.id{font-size:12px;font-weight:500;letter-spacing:2.5px;text-transform:uppercase;color:var(--sage)}
+.id .st{color:var(--muted)}
+.id .st.new{color:var(--accent-text)}
+h3{font-size:21px;font-weight:600;color:var(--text);letter-spacing:-.1px}
+p{font-size:14px;line-height:1.55}
+.meta{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:11px;font-weight:600;letter-spacing:1px;text-transform:uppercase;padding:3px 9px;border-radius:999px}
+.tag.b{color:var(--bright);border:1px solid rgba(127,211,168,.4)}
+.tag.k{color:var(--blue);border:1px solid rgba(120,169,209,.4)}
+.tag.g{color:var(--muted);border:1px solid rgba(149,155,160,.4)}
+.tag.w{color:var(--warning);border:1px solid rgba(217,179,107,.45)}
+.links{margin-top:auto;display:flex;gap:10px;flex-wrap:wrap}
+.open{display:inline-flex;align-items:center;gap:10px;height:44px;padding:0 20px;border-radius:999px;text-decoration:none;font:600 13px var(--sans);letter-spacing:1.3px;text-transform:uppercase;color:var(--on-accent);background:linear-gradient(var(--sage),var(--sage-dark))}
+.open.sec2{background:var(--surface);color:var(--text);border:1px solid rgba(93,155,123,.6)}
+.rec{margin-top:36px;background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:22px}
+.rec h4{font-size:12px;font-weight:500;letter-spacing:2.5px;text-transform:uppercase;color:var(--sage);margin-bottom:10px}
+.rec li{font-size:14px;line-height:1.6;margin-left:18px}
+.rec b{color:var(--text)}
+.strip{display:flex;gap:10px;overflow-x:auto;padding:6px 2px 14px}
+.strip a{flex:none;text-decoration:none;color:var(--muted);font-size:11px;text-align:center}
+.strip img{width:110px;height:238px;object-fit:cover;object-position:top;border-radius:16px;border:1px solid var(--border);display:block;margin-bottom:6px}
+@media (max-width:900px){.c{grid-template-columns:1fr}.ba{border-right:0;border-bottom:1px solid var(--border);overflow-x:auto}}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="eyebrow">Focus App · Design-Konzepte · Stand 26.10.2026</div>
+  <h1>Vorher ↔ Nachher</h1>
+  <p class="lede">Alle Konzepte (Modus C) als Galerie. Links der IST-Zustand aus dem Simulator (iPhone 18 Pro, <code style="color:#B3EED8">docs/design/screenshots/current/</code>), daneben das gerenderte Referenzbild des Konzepts (<code style="color:#B3EED8">docs/design/screenshots/concepts/</code>). Werte aus <code style="color:#B3EED8">FocusTheme.swift</code>. App-Code ist nicht verändert; Trainings-/EXECUTE-Screens sind nirgends betroffen.</p>
+
+  <h2 class="sec">FOCUS V5 · Designsystem-Konzept (Dark Luxury · Neural Green × Champagne Gold)</h2>
+  <div class="list">
+    <div class="c">
+      <div class="ba"><div class="fr"><span class="l"><b>Übersicht</b></span><div class="shot wide" style="width:640px;height:400px"><img src="../screenshots/v5/V5-uebersicht.png" alt="FOCUS V5 Übersichtstafel"></div></div></div>
+      <div class="body"><div class="id">FOCUS V5 · app-weit <span class="st new">· Konzept · Entscheidungen offen</span></div><h3>Premium Neuroscience, ruhig gebaut</h3>
+        <p>Neues Designsystem nach der Referenz des Nutzers – visuelle Qualität übernommen, Funktionen und erfundene Zahlen nicht. Champagne Gold ersetzt Blau/Violett/Warm Gold als einzigen zweiten Akzent; ruhiges Linien-Gehirn als Atmosphäre, Naturbild als Kontrast. Spezifikation, Mapping, Abweichungen und offene Entscheidungen: <code style="color:#B3EED8">docs/design/FOCUS_V5.md</code>.</p>
+        <div class="meta"><span class="tag b">WCAG-Kontraste gerechnet</span><span class="tag k">HIG Typography / Liquid Glass</span><span class="tag w">Farbsystem + Tab-Bar → Freigabe</span><span class="tag g">EXECUTE unberührt</span></div>
+        <div class="links"><a class="open" href="V5-00-designsystem.html">Token-Tafel →</a><a class="open sec2" href="V5-uebersicht.html">Übersichtstafel</a></div></div>
+    </div>
+    <div class="c">
+      <div class="ba"><div class="fr"><span class="l"><b>Vorher</b></span><div class="shot"><img src="../screenshots/current/01-home.png" alt=""></div></div><span class="arrow">→</span><div class="fr"><span class="l"><b>V5 DE</b></span><div class="shot"><img src="../screenshots/v5/V5-01-home-de.png" alt=""></div></div><div class="fr"><span class="l"><b>V5 EN</b></span><div class="shot"><img src="../screenshots/v5/V5-01-home-en.png" alt=""></div></div></div>
+      <div class="body"><div class="id">V5-01 · Home</div><h3>Ruhiger Einstieg, eine Handlung</h3><p>Linien-Gehirn statt Fixationsringe, Hero mit Innenlicht und Gold-CTA, kein „Readiness 78". Englisch zur Textlängen-Prüfung.</p><div class="links"><a class="open" href="V5-01-home.html">Konzept öffnen →</a></div></div>
+    </div>
+    <div class="c">
+      <div class="ba"><div class="fr"><span class="l"><b>Vorher</b></span><div class="shot"><img src="../screenshots/current/03-training.png" alt=""></div></div><span class="arrow">→</span><div class="fr"><span class="l"><b>V5</b></span><div class="shot"><img src="../screenshots/v5/V5-02-bibliothek.png" alt=""></div></div></div>
+      <div class="body"><div class="id">V5-02 · Training-Tab</div><h3>Bibliothek – alle sechs Übungen auf einen Blick</h3><p>Großer Titel, gruppierte Liste mit Linienkunst-Kacheln, Wissenschafts-Karte mit ruhigem Gehirn.</p><div class="links"><a class="open" href="V5-02-bibliothek.html">Konzept öffnen →</a></div></div>
+    </div>
+    <div class="c">
+      <div class="ba"><div class="fr"><span class="l"><b>Vorher</b></span><div class="shot"><img src="../screenshots/current/15-session-detail.png" alt=""></div></div><span class="arrow">→</span><div class="fr"><span class="l"><b>V5</b></span><div class="shot"><img src="../screenshots/v5/V5-03-ergebnis.png" alt=""></div></div></div>
+      <div class="body"><div class="id">V5-03 · Ergebnis</div><h3>Ankommen, dann ablesen</h3><p>Naturbild als Kontrast, Ring + eine Zahl, Stroop-RT als Punktdiagramm „vorläufig". Kein „Great work!", keine Deltas.</p><div class="links"><a class="open" href="V5-03-ergebnis.html">Konzept öffnen →</a></div></div>
+    </div>
+    <div class="c">
+      <div class="ba"><div class="fr"><span class="l"><b>Vorher</b></span><div class="shot"><img src="../screenshots/current/20-progress.png" alt=""></div></div><span class="arrow">→</span><div class="fr"><span class="l"><b>V5</b></span><div class="shot"><img src="../screenshots/v5/V5-04-verlauf.png" alt=""></div></div><div class="fr"><span class="l"><b>V5 ↓</b></span><div class="shot"><img src="../screenshots/v5/V5-04-verlauf-gescrollt.png" alt=""></div></div></div>
+      <div class="body"><div class="id">V5-04 · Fortschritt / Verlauf</div><h3>Schöne Daten, ehrliche Lücken</h3><p>Kennzahl, Balken mit „heute"-Bezug, n an jedem Punkt, Fähigkeits-Radar nur als leeres Netz bis zu validierten Assessments.</p><div class="links"><a class="open" href="V5-04-verlauf.html">Konzept öffnen →</a></div></div>
+    </div>
+  </div>
+
+  <h2 class="sec">Neu · zweiter Lauf „professionell, Wow" (D-014 – D-019)</h2>
+  <div class="list">
+    <div class="c">
+      <div class="ba"><div class="fr"><span class="l"><b>Vorher</b></span><div class="shot"><img src="../screenshots/current/23-all-sessions.png" alt=""></div></div><span class="arrow">→</span><div class="fr"><span class="l"><b>Nachher</b></span><div class="shot"><img src="../screenshots/concepts/D-016-trainingsjournal-nachher.png" alt=""></div></div></div>
+      <div class="body"><div class="id">D-016 · Profil › Alle Sessions <span class="st new">· vorgeschlagen · Empfehlung Start</span></div><h3>Trainingsjournal statt „Training, Training, Training"</h3>
+        <p>Heute steht in jeder Zeile nur „Training". Neu: nach Tagen gruppiert, Übungs-Glyph, Modus, aktive Zeit rechts, ein Tagesband 0–24 h. Größter Gewinn pro Aufwand.</p>
+        <div class="meta"><span class="tag b">Gestalt / Cleveland &amp; McGill</span><span class="tag k">HIG Lists</span><span class="tag g">Aufwand S–M · Risiko gering</span></div>
+        <div class="links"><a class="open" href="D-016-trainingsjournal.html">Konzept öffnen →</a><a class="open sec2" href="../screenshots/concepts/D-016-trainingsjournal.png">Referenzbild (PNG)</a></div></div>
+    </div>
+    <div class="c">
+      <div class="ba"><div class="fr"><span class="l"><b>Vorher</b></span><div class="shot"><img src="../screenshots/current/15-session-detail.png" alt=""></div></div><span class="arrow">→</span><div class="fr"><span class="l"><b>Nachher</b></span><div class="shot"><img src="../screenshots/concepts/D-017-session-signatur-nachher.png" alt=""></div></div></div>
+      <div class="body"><div class="id">D-017 · Session-Detail <span class="st new">· vorgeschlagen</span></div><h3>Session-Signatur</h3>
+        <p>Jede Session zeichnet beim Öffnen einmal ihre eigene Aufgabe nach (Bahn, Reizfolge, Zielorte) – ehrlich gekennzeichnet: keine Augenmessung. Darunter drei Kennzahlen.</p>
+        <div class="meta"><span class="tag b">präattentive Merkmale</span><span class="tag k">Tufte</span><span class="tag g">Aufwand M · Risiko mittel</span></div>
+        <div class="links"><a class="open" href="D-017-session-signatur.html">Konzept öffnen →</a><a class="open sec2" href="../screenshots/concepts/D-017-session-signatur.png">Referenzbild (PNG)</a></div></div>
+    </div>
+    <div class="c">
+      <div class="ba"><div class="fr"><span class="l"><b>Vorher</b></span><div class="shot"><img src="../screenshots/current/02-home-scrolled.png" alt=""></div></div><span class="arrow">→</span><div class="fr"><span class="l"><b>Nachher</b></span><div class="shot"><img src="../screenshots/concepts/D-015-tiefe-und-glas-nachher.png" alt=""></div></div></div>
+      <div class="body"><div class="id">D-015 · Home / app-weit <span class="st new">· vorgeschlagen</span></div><h3>Tiefe und Glas</h3>
+        <p>Weiche Scroll-Kante statt Inhalt unter der Statusleiste, schwebende Liquid-Glass-Tab-Bar (System-TabView ab iOS 26), ruhiges Innenlicht auf „Heute im Fokus", 0,7×-Parallaxe nur auf der Linienkunst.</p>
+        <div class="meta"><span class="tag k">HIG Liquid Glass</span><span class="tag g">Heuristik (Tiefe)</span><span class="tag w">Navigation → Freigabe</span><span class="tag g">Aufwand M (A) / S (B)</span></div>
+        <div class="links"><a class="open" href="D-015-tiefe-und-glas.html">Konzept öffnen →</a><a class="open sec2" href="../screenshots/concepts/D-015-tiefe-und-glas.png">Referenzbild (PNG)</a></div></div>
+    </div>
+    <div class="c">
+      <div class="ba"><div class="fr"><span class="l"><b>Vorher</b></span><div class="shot"><img src="../screenshots/current/03-training.png" alt=""></div></div><span class="arrow">→</span><div class="fr"><span class="l"><b>Nachher</b></span><div class="shot"><img src="../screenshots/concepts/D-018-bibliothek-nachher.png" alt=""></div></div></div>
+      <div class="body"><div class="id">D-018 · Training-Tab <span class="st new">· vorgeschlagen</span></div><h3>Bibliothek – dichter, mit Tiefe beim Scrollen</h3>
+        <p>Horizontale Karten, „zuletzt …" statt eigener Verlauf-Zeile (Verlauf ins Kontextmenü), leise <code style="color:#B3EED8">scrollTransition</code>. 4½ statt 2 Übungen auf dem ersten Bildschirm.</p>
+        <div class="meta"><span class="tag k">HIG Collections / Tab-Bars</span><span class="tag g">Aufwand S–M · Risiko gering</span></div>
+        <div class="links"><a class="open" href="D-018-bibliothek.html">Konzept öffnen →</a><a class="open sec2" href="../screenshots/concepts/D-018-bibliothek.png">Referenzbild (PNG)</a></div></div>
+    </div>
+    <div class="c">
+      <div class="ba"><div class="fr"><span class="l"><b>Vorher</b></span><div class="shot"><img src="../screenshots/current/01-home.png" alt=""></div></div><span class="arrow">→</span><div class="fr"><span class="l"><b>Nachher</b></span><div class="shot"><img src="../screenshots/concepts/D-014-erster-start-nachher.png" alt=""></div></div></div>
+      <div class="body"><div class="id">D-014 · Erst-Start <span class="st new">· vorgeschlagen</span></div><h3>Ein Punkt – der erste Start</h3>
+        <p>Der Fixationspunkt setzt sich einmal, das Blickfeld öffnet sich, drei ehrliche Sätze plus Sicherheitssatz; der Punkt wandert per <code style="color:#B3EED8">matchedGeometryEffect</code> ins Logo.</p>
+        <div class="meta"><span class="tag k">HIG Onboarding</span><span class="tag g">Geschmack (Motiv)</span><span class="tag w">neuer Ablauf → Freigabe</span><span class="tag g">Aufwand M · Risiko gering</span></div>
+        <div class="links"><a class="open" href="D-014-erster-start.html">Konzept öffnen →</a><a class="open sec2" href="../screenshots/concepts/D-014-erster-start.png">Referenzbild (PNG)</a></div></div>
+    </div>
+    <div class="c">
+      <div class="ba"><div class="fr"><span class="l"><b>Vorher</b></span><div class="shot" style="height:197px;border-radius:44px"><img src="../screenshots/current/00-app-icon.png" alt=""></div></div><span class="arrow">→</span><div class="fr"><span class="l"><b>Nachher</b></span><div class="shot wide" style="height:300px"><img src="../screenshots/concepts/D-019-app-icon.png" alt=""></div></div></div>
+      <div class="body"><div class="id">D-019 · App-Icon <span class="st new">· vorgeschlagen · Marke</span></div><h3>Vom leuchtenden Gehirn zum ruhigen Punkt</h3>
+        <p>Das heutige Icon zeigt Glow und „Aktivierungs"-Lichtpunkte – gegen die eigenen Asset-Regeln. Drei Richtungen; empfohlen A „Blickfeld", passend zu Logo und Home.</p>
+        <div class="meta"><span class="tag k">HIG App Icons / Branding</span><span class="tag g">Geschmack</span><span class="tag w">Marke → Freigabe</span><span class="tag g">Aufwand S/M · Risiko gering</span></div>
+        <div class="links"><a class="open" href="D-019-app-icon.html">Konzept öffnen →</a><a class="open sec2" href="../screenshots/concepts/D-019-app-icon.png">Referenzbild (PNG)</a></div></div>
+    </div>
+  </div>
+
+  <h2 class="sec">Erster Lauf · umgesetzt (Working Tree, nicht committet)</h2>
+  <div class="list">
+    <div class="c">
+      <div class="ba"><div class="fr"><span class="l"><b>Heute</b> (umgesetzt)</span><div class="shot"><img src="../screenshots/current/01-home.png" alt=""></div></div></div>
+      <div class="body"><div class="id">D-010 · Marke <span class="st">· umgesetzt (Variante A)</span></div><h3>Der Fixationspunkt als Signatur</h3><p>Bergfoto ersetzt durch das statische Blickfeld; ‹◉› in Logo, Tab, Zeitachse, Chart.</p><div class="links"><a class="open sec2" href="D-010-fixationspunkt.html">Konzept ansehen →</a></div></div>
+    </div>
+    <div class="c">
+      <div class="ba"><div class="fr"><span class="l"><b>Heute</b> (umgesetzt)</span><div class="shot"><img src="../screenshots/current/18-stroop-history.png" alt=""></div></div></div>
+      <div class="body"><div class="id">D-008 · Daten <span class="st">· umgesetzt (Stroop)</span></div><h3>Verlauf als Messinstrument</h3><p>Punktstreifen pro Modus, Konfigurationswechsel als Hairline. Andere Drills behalten die Zeitachse.</p><div class="links"><a class="open sec2" href="D-008-verlauf.html">Konzept ansehen →</a></div></div>
+    </div>
+    <div class="c">
+      <div class="ba"><div class="fr"><span class="l"><b>Heute</b></span><div class="shot empty">Ergebnis-Screen in diesem Lauf nicht erfasst (hätte eine neue Session in deinen Daten erzeugt)</div></div></div>
+      <div class="body"><div class="id">D-007 · Signatur <span class="st">· umgesetzt</span></div><h3>Ankommen – der Ergebnis-Moment</h3><p>Ring schließt sich, Haken, eine <code style="color:#B3EED8">.success</code>-Haptik, eine Zahl (aktive Zeit).</p><div class="links"><a class="open sec2" href="D-007-ankommen.html">Konzept ansehen →</a></div></div>
+    </div>
+  </div>
+
+  <h2 class="sec">IST-Zustand · alle Screenshots dieses Laufs</h2>
+  <div class="strip">
+    <a href="../screenshots/current/01-home.png"><img src="../screenshots/current/01-home.png" alt="">01 Home</a>
+    <a href="../screenshots/current/02-home-scrolled.png"><img src="../screenshots/current/02-home-scrolled.png" alt="">02 Home ↓</a>
+    <a href="../screenshots/current/06-todays-focus-menu.png"><img src="../screenshots/current/06-todays-focus-menu.png" alt="">06 Menü</a>
+    <a href="../screenshots/current/03-training.png"><img src="../screenshots/current/03-training.png" alt="">03 Training</a>
+    <a href="../screenshots/current/04-training-scrolled.png"><img src="../screenshots/current/04-training-scrolled.png" alt="">04 Training ↓</a>
+    <a href="../screenshots/current/05-training-bottom.png"><img src="../screenshots/current/05-training-bottom.png" alt="">05 Training ↓↓</a>
+    <a href="../screenshots/current/32-intro-saccades.png"><img src="../screenshots/current/32-intro-saccades.png" alt="">32 Sakkaden</a>
+    <a href="../screenshots/current/34-intro-convergence.png"><img src="../screenshots/current/34-intro-convergence.png" alt="">34 Konvergenz</a>
+    <a href="../screenshots/current/30-intro-peripheral.png"><img src="../screenshots/current/30-intro-peripheral.png" alt="">30 Peripher</a>
+    <a href="../screenshots/current/16-intro-stroop.png"><img src="../screenshots/current/16-intro-stroop.png" alt="">16 Stroop</a>
+    <a href="../screenshots/current/31-intro-vor.png"><img src="../screenshots/current/31-intro-vor.png" alt="">31 VOR</a>
+    <a href="../screenshots/current/10-intro-pursuit.png"><img src="../screenshots/current/10-intro-pursuit.png" alt="">10 Daumen-Kreis</a>
+    <a href="../screenshots/current/11-pursuit-understand.png"><img src="../screenshots/current/11-pursuit-understand.png" alt="">11 Modus</a>
+    <a href="../screenshots/current/12-pursuit-instructions.png"><img src="../screenshots/current/12-pursuit-instructions.png" alt="">12 Anleitung</a>
+    <a href="../screenshots/current/13-pursuit-ready.png"><img src="../screenshots/current/13-pursuit-ready.png" alt="">13 Bereit</a>
+    <a href="../screenshots/current/33-science-layer.png"><img src="../screenshots/current/33-science-layer.png" alt="">33 Wissenschaft</a>
+    <a href="../screenshots/current/14-pursuit-history.png"><img src="../screenshots/current/14-pursuit-history.png" alt="">14 Verlauf</a>
+    <a href="../screenshots/current/18-stroop-history.png"><img src="../screenshots/current/18-stroop-history.png" alt="">18 Stroop-Verlauf</a>
+    <a href="../screenshots/current/15-session-detail.png"><img src="../screenshots/current/15-session-detail.png" alt="">15 Detail</a>
+    <a href="../screenshots/current/20-progress.png"><img src="../screenshots/current/20-progress.png" alt="">20 Fortschritt</a>
+    <a href="../screenshots/current/21-progress-scrolled.png"><img src="../screenshots/current/21-progress-scrolled.png" alt="">21 Fortschritt ↓</a>
+    <a href="../screenshots/current/22-profile.png"><img src="../screenshots/current/22-profile.png" alt="">22 Profil</a>
+    <a href="../screenshots/current/23-all-sessions.png"><img src="../screenshots/current/23-all-sessions.png" alt="">23 Alle Sessions</a>
+    <a href="../screenshots/current/24-trash.png"><img src="../screenshots/current/24-trash.png" alt="">24 Papierkorb</a>
+    <a href="../screenshots/current/25-about.png"><img src="../screenshots/current/25-about.png" alt="">25 Über</a>
+    <a href="../screenshots/current/41-ax-home.png"><img src="../screenshots/current/41-ax-home.png" alt="">41 AX Home</a>
+    <a href="../screenshots/current/40-ax-intro-saccades.png"><img src="../screenshots/current/40-ax-intro-saccades.png" alt="">40 AX Intro</a>
+    <a href="../screenshots/current/42-ax-progress.png"><img src="../screenshots/current/42-ax-progress.png" alt="">42 AX Fortschritt</a>
+    <a href="../screenshots/current/90-bug-schwarzer-screen-nach-zoom-zurueck.png"><img src="../screenshots/current/90-bug-schwarzer-screen-nach-zoom-zurueck.png" alt="">90 Bug</a>
+  </div>
+
+  <div class="rec">
+    <h4>Empfehlung</h4>
+    <ul>
+      <li><b>Zuerst D-020</b> (AX-Bruch der Kopfzahl „18 min 15 s" im Home, Screenshot 41) – Barrierefreiheit vor Optik, Aufwand S.</li>
+      <li><b>Dann D-016 Trainingsjournal</b> – der unfertigste Screen, rein darstellend, kein Freigabebedarf.</li>
+      <li><b>Dann D-017 Session-Signatur</b> (Pursuit + Stroop zuerst) – der eigentliche „Wow"-Moment aus echten Daten.</li>
+      <li><b>Entscheidungen für dich:</b> D-019 (Icon, Marke), D-014 (neuer Erst-Start-Ablauf), D-015 A vs. B (System-TabView mit Liquid Glass).</li>
+    </ul>
+  </div>
+</div>
+</body>
+</html>

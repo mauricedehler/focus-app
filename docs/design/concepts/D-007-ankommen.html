@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>D-007 Ankommen</title>
+<style>
+/* Tokens aus Sources/FocusUI/Design/FocusTheme.swift (1:1 übernommen). */
+:root{
+  --bg:#070C0A; --bg2:#0A120F; --surface:#0D1412; --elevated:#202C28; --selected:#23392F; --tabbar:#060C0A;
+  --border:#1B221F; --border-subtle:#111916;
+  --sage:#6AB98D; --sage-dark:#49956B; --bright:#7FD3A8; --highlight:#ADF7D7; --accent-text:#B3EED8; --accent-muted:#5D9B7B;
+  --text:#FFFFFF; --text2:#C9D1D5; --muted:#959BA0; --on-accent:#0E2318;
+  --blue:#78A9D1; --violet:#9988C2; --warning:#D9B36B;
+  --sp-screen:14px; --sp-card:18px; --radius-card:18px;
+  --sans:-apple-system,"SF Pro Text","SF Pro",system-ui,"Helvetica Neue",Arial,sans-serif;
+  --rounded:ui-rounded,"SF Pro Rounded",-apple-system,"SF Pro",system-ui,sans-serif;
+  --canvas:#030605; --canvas-ink:#C9D1D5;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--canvas);color:var(--canvas-ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;padding:40px 16px 64px}
+.page{max-width:1380px;margin:0 auto}
+.eyebrow{font-size:12px;font-weight:500;letter-spacing:2.5px;text-transform:uppercase;color:var(--sage)}
+h1{font-size:30px;font-weight:600;color:var(--text);margin:8px 0 10px;letter-spacing:-.2px}
+.lede{max-width:760px;font-size:15px;line-height:1.55;color:var(--text2)}
+.controls{display:flex;gap:10px;margin:24px 0 32px;flex-wrap:wrap}
+.btn{font:600 13px/1 var(--sans);letter-spacing:1.3px;text-transform:uppercase;padding:13px 20px;border-radius:999px;border:1px solid rgba(93,155,123,.6);background:var(--surface);color:var(--text);cursor:pointer}
+.btn.primary{background:linear-gradient(var(--sage),var(--sage-dark));color:var(--on-accent);border-color:transparent}
+.row{display:flex;gap:40px;flex-wrap:wrap;justify-content:center;align-items:flex-start}
+.col{display:flex;flex-direction:column;align-items:center;gap:16px}
+.label{font-size:12px;font-weight:500;letter-spacing:2.5px;text-transform:uppercase;color:var(--muted)}
+.label b{color:var(--text);font-weight:600}
+.note{max-width:393px;font-size:13px;line-height:1.5;color:var(--muted);text-align:left}
+
+/* iPhone-Rahmen 393 × 852 pt */
+.phone{position:relative;width:393px;height:852px;border-radius:56px;background:var(--bg);overflow:hidden;
+  box-shadow:0 0 0 1px #2A322F,0 0 0 11px #0B0E0D,0 0 0 12px #262C2A,0 40px 80px rgba(0,0,0,.6)}
+.island{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:124px;height:36px;border-radius:20px;background:#000;z-index:5}
+.status{height:54px;display:flex;align-items:center;justify-content:space-between;padding:6px 32px 0 46px;font:600 17px var(--sans);color:var(--text)}
+.status svg{display:block}
+.home-ind{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:139px;height:5px;border-radius:3px;background:rgba(255,255,255,.85);z-index:5}
+.nav{height:44px;display:flex;align-items:center;justify-content:center;font:600 15px var(--sans);letter-spacing:1.5px;color:var(--text);border-bottom:1px solid var(--border-subtle)}
+.content{padding:16px var(--sp-screen) 0}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-card);padding:var(--sp-card)}
+.body{font-size:16px;color:var(--text)}
+.facts .f{display:flex;justify-content:space-between;font-size:16px}
+.facts .f span:last-child{color:var(--text2)}
+.facts hr{border:0;height:1px;background:var(--border);margin:12px 0}
+.q{font-size:16px;line-height:1.35;color:var(--text);margin-bottom:12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;display:inline-flex;align-items:center;gap:6px;padding:0 16px;border-radius:999px;font-size:14px;color:var(--text2);background:var(--bg);border:1px solid var(--border)}
+.chip.on{background:var(--selected);border-color:rgba(106,185,141,.6);color:var(--text)}
+.sticky{position:absolute;left:0;right:0;bottom:0;padding:12px var(--sp-screen) 34px;background:linear-gradient(rgba(7,12,10,0),var(--bg) 22%);border-top:1px solid var(--border-subtle)}
+.cta{height:52px;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:12px;font:600 13px var(--sans);letter-spacing:1.3px;text-transform:uppercase;color:var(--on-accent);
+  background:linear-gradient(var(--sage),var(--sage-dark));box-shadow:inset 0 1px 0 rgba(255,255,255,.28)}
+
+/* VORHER: heutiger ResultHeader (48 pt Kreis, 26 pt Titel) */
+.old-head{display:flex;align-items:center;gap:16px;margin-bottom:16px}
+.old-ring{width:48px;height:48px;border-radius:50%;border:1px solid rgba(106,185,141,.5);background:rgba(32,44,40,.5);display:grid;place-items:center}
+.old-title{font-size:26px;font-weight:600;color:var(--text);letter-spacing:-.2px}
+.old-sub{font-size:14px;color:var(--text2);margin-top:2px}
+
+/* NACHHER: Ankunft */
+.arrive{display:flex;flex-direction:column;align-items:center;text-align:center;padding:28px 0 26px}
+.ring{width:72px;height:72px;position:relative}
+.ring svg{position:absolute;inset:0;overflow:visible}
+.ring .track{stroke:var(--border);stroke-width:1.5;fill:rgba(32,44,40,.35)}
+.ring .arc{stroke:var(--sage);stroke-width:1.5;fill:none;stroke-linecap:round;stroke-dasharray:213.6;stroke-dashoffset:0;transform:rotate(-90deg);transform-origin:36px 36px}
+.ring .check{stroke:var(--bright);stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:30;stroke-dashoffset:0}
+.ring .dot{fill:var(--highlight)}
+.anim .arc{animation:close .6s cubic-bezier(.32,.72,0,1) .15s both}
+.anim .check{animation:draw .36s cubic-bezier(.32,.72,0,1) .78s both}
+.anim .dot{animation:fade .2s linear both}
+.anim .metric,.anim .meta{animation:rise .45s cubic-bezier(.32,.72,0,1) .9s both}
+@keyframes close{from{stroke-dashoffset:213.6}to{stroke-dashoffset:0}}
+@keyframes draw{from{stroke-dashoffset:30}to{stroke-dashoffset:0}}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes fade{0%{opacity:1}100%{opacity:0}}
+/* Haptik-Marker: zeigt, wann .success feuert (nur Mockup) */
+.haptic{position:absolute;top:24px;left:88px;font:500 11px/1 var(--sans);color:var(--accent-text);letter-spacing:.3px;white-space:nowrap;opacity:0;padding:5px 9px;border-radius:999px;border:1px dashed rgba(179,238,216,.45);background:rgba(13,20,18,.9)}
+.haptic::before{content:"";position:absolute;left:-14px;top:50%;width:12px;height:1px;background:rgba(179,238,216,.45)}
+.anim .haptic{animation:hint 1.6s ease .78s both}
+@keyframes hint{0%{opacity:0}15%{opacity:1}75%{opacity:1}100%{opacity:0}}
+.arrive-title{font-size:13px;font-weight:500;letter-spacing:3px;text-transform:uppercase;color:var(--text2);margin-top:18px}
+.metric{margin-top:10px;font:600 44px/1 var(--rounded);font-variant-numeric:tabular-nums;color:var(--text);letter-spacing:-.5px}
+.metric-label{font-size:13px;color:var(--muted);margin-top:6px}
+.meta{margin-top:14px;display:inline-flex;gap:6px;align-items:center;font-size:12px;color:var(--text2);padding:5px 11px;border-radius:999px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.07)}
+.divider{height:1px;background:linear-gradient(90deg,transparent,var(--border) 18%,var(--border) 82%,transparent);margin:0 4px 24px}
+.section{font-size:12px;font-weight:500;letter-spacing:2.5px;text-transform:uppercase;color:var(--text2);margin:0 4px 10px}
+
+.spec{margin-top:56px;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.spec .card h3{font-size:12px;font-weight:500;letter-spacing:2.5px;text-transform:uppercase;color:var(--sage);margin-bottom:10px}
+.spec .card p,.spec .card li{font-size:14px;line-height:1.55;color:var(--text2)}
+.spec .card ul{padding-left:18px}
+.spec code{font:12.5px ui-monospace,"SF Mono",Menlo,monospace;color:var(--accent-text)}
+.tag{display:inline-block;font-size:11px;font-weight:600;letter-spacing:1px;text-transform:uppercase;padding:2px 8px;border-radius:999px;margin-left:6px;vertical-align:1px}
+.tag.b{color:var(--bright);border:1px solid rgba(127,211,168,.4)}
+.tag.k{color:var(--blue);border:1px solid rgba(120,169,209,.4)}
+.tag.g{color:var(--muted);border:1px solid rgba(149,155,160,.4)}
+@media (prefers-reduced-motion: reduce){.anim *{animation:none!important}}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="eyebrow">Konzept · D-007</div>
+  <h1>Ankommen – der Ergebnis-Moment</h1>
+  <p class="lede">Am Ende jeder Übung steht heute ein Formular. Der Vorschlag gibt dem Ende einen ruhigen, einmaligen Moment: Ein Ring schließt sich, der Haken zeichnet sich, eine leise Haptik bestätigt. Darunter steht genau eine Zahl, die aktive Zeit, ohne Lob und ohne Wertung. Die Fragen zur Selbstauskunft folgen unverändert.</p>
+  <div class="controls">
+    <button class="btn primary" onclick="replay()">↻ Animation erneut abspielen</button>
+    <button class="btn" onclick="slow()">Zeitlupe (×4)</button>
+  </div>
+
+  <div class="row">
+    <!-- VORHER -->
+    <div class="col">
+      <div class="label"><b>Vorher</b> · heutiger Stand (Screenshot 61)</div>
+      <div class="phone">
+        <div class="island"></div>
+        <div class="status">9:41 <span class="sb"></span></div>
+        <div class="nav">Konvergenz &amp; Divergenz</div>
+        <div class="content">
+          <div class="old-head">
+            <div class="old-ring"><svg width="18" height="14" viewBox="0 0 18 14"><path d="M1 7 L6.8 13 L17 1" fill="none" stroke="#7FD3A8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <div><div class="old-title">Training abgeschlossen</div><div class="old-sub">Konvergenz &amp; Divergenz</div></div>
+          </div>
+          <div class="card facts" style="margin-bottom:14px">
+            <div class="f"><span>Trainingsdauer</span><span>30 Sekunden</span></div><hr>
+            <div class="f"><span>Trainingsmodus</span><span>Realitätsmodus</span></div><hr>
+            <div class="f"><span>Rhythmus</span><span>Selbstgesteuert</span></div>
+          </div>
+          <div class="card" style="margin-bottom:14px">
+            <div class="q">Wie gut konntest du die Fingerkuppe während der Bewegung fixieren?</div>
+            <div class="chips"><span class="chip">Durchgehend klar</span><span class="chip">Meistens klar</span><span class="chip">Teilweise schwierig</span><span class="chip">Nicht zuverlässig möglich</span></div>
+          </div>
+          <div class="card">
+            <div class="q">Sind Beschwerden aufgetreten?</div>
+            <div class="chips"><span class="chip">Keine</span><span class="chip">Augenbeschwerden</span><span class="chip">Kopfschmerzen</span><span class="chip">Schwindel</span></div>
+          </div>
+        </div>
+        <div class="sticky"><div class="cta">Training beenden</div></div>
+        <div class="home-ind"></div>
+      </div>
+      <p class="note">Funktional korrekt. Doch das, was man von der Übung in Erinnerung behält, ist eine Tabelle mit drei Zeilen.</p>
+    </div>
+
+    <!-- NACHHER -->
+    <div class="col">
+      <div class="label"><b>Nachher</b> · Ankunft (animiert)</div>
+      <div class="phone" id="after"></div>
+      <p class="note">Ring 72 pt, Linie 1,5 pt <code style="font-size:12px;color:#B3EED8">sageGreen</code>, schließt sich in 0,6 s. Danach zeichnet sich der Haken (0,36 s, gleiche Form wie heute), synchron feuert <code style="font-size:12px;color:#B3EED8">.success</code>. Zahl und Meta-Zeile erscheinen mit 6 pt Versatz.</p>
+    </div>
+
+    <!-- REDUCE MOTION -->
+    <div class="col">
+      <div class="label"><b>Reduce Motion</b> · statisch</div>
+      <div class="phone" id="reduced"></div>
+      <p class="note">Ring und Haken sind sofort vollständig sichtbar, die Zahl blendet in 150 ms ein (<code style="font-size:12px;color:#B3EED8">FocusMotion.reducedFade</code>). Die Haptik bleibt, denn sie ist keine Bewegung. Das Layout ist identisch.</p>
+    </div>
+  </div>
+
+  <div class="spec">
+    <div class="card"><h3>Umsetzung (SwiftUI)</h3>
+      <ul>
+        <li><code>ResultHeader</code> bekommt eine Variante <code>.arrival</code>, die übrigen Ergebnis-Screens nutzen sie automatisch.</li>
+        <li>Ring: <code>Circle().trim(from:0,to:p)</code>, <code>.rotationEffect(-90°)</code>, <code>.spring(duration:0.6,bounce:0)</code>.</li>
+        <li>Haken: vorhandene <code>CheckShape</code>, <code>.delay(0.63)</code>.</li>
+        <li>Zahl: <code>.system(size:44,weight:.semibold,design:.rounded).monospacedDigit()</code>, als Token <code>FocusFont.arrivalMetric</code>, relativ zu <code>.largeTitle</code>.</li>
+        <li>Haptik: <code>.sensoryFeedback(.success, trigger: drawn)</code>, nur wenn <code>completed</code> (D-003).</li>
+      </ul>
+    </div>
+    <div class="card"><h3>Grundlage</h3>
+      <p><b style="color:#fff">Peak-End-Regel</b> (Kahneman). Erinnerte Erlebnisse werden stark vom Höhepunkt und vom Ende geprägt.<span class="tag b">belegt</span> Die Übertragung auf ein UI-Ende ist eine Heuristik.<span class="tag g">Heuristik</span></p>
+      <p style="margin-top:8px">HIG <i>motion › Aim for brevity and precision in feedback animations</i>; <i>playing-haptics › complement discrete events</i>.<span class="tag k">Konvention</span></p>
+    </div>
+    <div class="card"><h3>Leitplanken-Check</h3>
+      <ul>
+        <li>Der Screen liegt <b style="color:#fff">nach</b> dem Runner. Session-Controller, Timing und Stimuli bleiben unberührt.</li>
+        <li>Kein Konfetti, kein „Super!", keine Punkte und keine Serie. Die Zahl ist reine Trainingszeit, kein Leistungswert.</li>
+        <li>Bei abgebrochener Session gibt es keinen Ring und keine Haptik, nur das heutige Stop-Symbol.</li>
+        <li>Sage Green ist der einzige Akzent auf dem Screen.</li>
+      </ul>
+    </div>
+    <div class="card"><h3>Offene Entscheidungen</h3>
+      <ul>
+        <li>Welche Kennzahl steht im Zentrum: immer die aktive Zeit, oder je Drill eine deskriptive Zahl wie „33 von 33 Reizen gezeigt"? Empfehlung: aktive Zeit, weil sie für alle Drills gleich ist.</li>
+        <li>Soll die Meta-Zeile die geplante Dauer zeigen, wenn sie von der aktiven Zeit abweicht?</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<template id="after-tpl">
+  <div class="island"></div>
+  <div class="status">9:41 <span class="sb"></span></div>
+  <div class="nav">Konvergenz &amp; Divergenz</div>
+  <div class="content">
+    <div class="arrive">
+      <div class="ring">
+        <svg width="72" height="72" viewBox="0 0 72 72">
+          <circle class="track" cx="36" cy="36" r="34"/>
+          <circle class="arc" cx="36" cy="36" r="34"/>
+          <path class="check" d="M27 36.5 L33.5 43 L45.5 30" />
+        </svg>
+        <span class="haptic">Haptik · .success</span>
+      </div>
+      <div class="arrive-title">Training abgeschlossen</div>
+      <div class="metric">0:30</div>
+      <div class="metric-label">aktive Trainingszeit</div>
+      <div class="meta">Realitätsmodus · selbstgesteuert</div>
+    </div>
+    <div class="divider"></div>
+    <div class="section">Deine Rückmeldung</div>
+    <div class="card" style="margin-bottom:14px">
+      <div class="q">Wie gut konntest du die Fingerkuppe während der Bewegung fixieren?</div>
+      <div class="chips"><span class="chip">Durchgehend klar</span><span class="chip on">✓ Meistens klar</span><span class="chip">Teilweise schwierig</span><span class="chip">Nicht zuverlässig möglich</span></div>
+    </div>
+    <div class="card">
+      <div class="q">Sind Beschwerden aufgetreten?</div>
+      <div class="chips"><span class="chip">Keine</span><span class="chip">Augenbeschwerden</span></div>
+    </div>
+  </div>
+  <div class="sticky"><div class="cta">Training beenden</div></div>
+  <div class="home-ind"></div>
+</template>
+
+<script>
+const sb = '<svg width="78" height="13" viewBox="0 0 78 13"><g fill="#fff"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="6" width="3" height="6" rx="1"/><rect x="10" y="3.5" width="3" height="8.5" rx="1"/><rect x="15" y="1" width="3" height="11" rx="1"/><path d="M31 3.2a9.5 9.5 0 0 1 12.6 0l1.3-1.4a11.4 11.4 0 0 0-15.2 0zM33.4 5.8a6 6 0 0 1 7.8 0l1.3-1.4a7.9 7.9 0 0 0-10.4 0zM35.8 8.4l1.5 1.6 1.5-1.6a2.4 2.4 0 0 0-3 0z"/><rect x="52" y="1" width="22" height="11" rx="3.2" fill="none" stroke="#fff" stroke-opacity=".4"/><rect x="54" y="3" width="16" height="7" rx="1.6"/><rect x="75" y="4.5" width="1.6" height="4" rx=".8" fill-opacity=".4"/></g></svg>';
+function mount(id, animated){
+  const el = document.getElementById(id);
+  el.innerHTML = document.getElementById('after-tpl').innerHTML;
+  if (animated) el.classList.add('anim');
+  if (!animated){ el.querySelector('.haptic').remove(); }
+}
+mount('after', !location.hash.includes('final')); mount('reduced', false);
+document.querySelectorAll('.sb').forEach(s => s.innerHTML = sb);
+function replay(){
+  const el = document.getElementById('after');
+  el.classList.remove('anim'); void el.offsetWidth; el.classList.add('anim');
+}
+let slowOn=false;
+function slow(){
+  slowOn=!slowOn;
+  document.getElementById('after').style.setProperty('--slow', slowOn ? 4 : 1);
+  document.querySelectorAll('#after .arc,#after .check,#after .metric,#after .meta,#after .haptic').forEach(n=>{
+    const cs=getComputedStyle(n); if(!n.dataset.d){n.dataset.d=cs.animationDuration;n.dataset.l=cs.animationDelay;}
+    n.style.animationDuration = slowOn ? n.dataset.d.split(',').map(v=>parseFloat(v)*4+'s').join(',') : '';
+    n.style.animationDelay = slowOn ? n.dataset.l.split(',').map(v=>parseFloat(v)*4+'s').join(',') : '';
+  });
+  replay();
+}
+</script>
+</body>
+</html>

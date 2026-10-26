@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>V5 Ergebnis</title>
+<link rel="stylesheet" href="assets/focus-v5.css">
+<style>
+.nature{position:absolute;left:0;right:0;top:0;height:330px;z-index:0;
+  -webkit-mask:linear-gradient(180deg,#000 40%,transparent 100%);mask:linear-gradient(180deg,#000 40%,transparent 100%)}
+.nature img{width:100%;height:100%;object-fit:cover;display:block}
+.res{position:relative;z-index:1;padding:66px var(--s-5) 0;text-align:center}
+.ring{width:64px;height:64px;margin:6px auto 18px;display:block}
+.res .sub{font-size:14px;color:var(--v5-text2);margin-top:6px}
+.big{margin:26px 0 4px}
+.big .t-unit{font-size:26px}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:22px;text-align:left}
+.tile{background:rgba(12,19,17,.82);border:1px solid var(--v5-hairline);border-radius:var(--r-tile);padding:12px 12px 11px}
+.tile .v{font-family:var(--display);font-size:24px;font-weight:400;letter-spacing:-.4px;color:var(--v5-text);font-variant-numeric:tabular-nums}
+.tile .v small{font-size:15px;color:var(--v5-muted);font-weight:300;margin-left:2px}
+.tile .k{font-size:12px;color:var(--v5-muted);margin-top:2px}
+.rt{margin-top:12px;text-align:left;padding:16px 18px}
+.rt .hd{display:flex;justify-content:space-between;align-items:baseline}
+.prov{font-size:11px;font-weight:600;letter-spacing:.6px;color:var(--v5-text2);border:1px solid var(--v5-hairline-strong);border-radius:999px;padding:2px 8px}
+.dot{position:relative;height:30px;margin-top:6px}
+.dot .lab{position:absolute;left:0;top:7px;font-size:13px;color:var(--v5-text2);width:116px}
+.dot .axis{position:absolute;left:118px;right:0;top:15px;height:1px;background:var(--v5-hairline)}
+.dot .mk{position:absolute;top:10px;width:11px;height:11px;border-radius:50%;background:var(--v5-green);transform:translateX(-50%)}
+.dot .mk.c{background:var(--v5-text)}
+.dot .val{position:absolute;top:-4px;font-size:12px;color:var(--v5-text);transform:translateX(-50%);font-variant-numeric:tabular-nums}
+.scale{position:relative;margin-left:118px;height:16px;font-size:10.5px;color:var(--v5-muted);font-variant-numeric:tabular-nums}
+.scale span{position:absolute;transform:translateX(-50%);white-space:nowrap}.scale span:last-child{transform:translateX(-100%)}
+.rt .foot{font-size:12px;color:var(--v5-muted);margin-top:8px;line-height:1.4}
+.self{display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding:14px 18px;text-align:left}
+.bottom{position:absolute;left:20px;right:20px;bottom:34px;z-index:5}
+.bottom .lnk{display:block;text-align:center;margin-top:14px;font-size:15px;color:var(--v5-text2)}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="eyebrow">FOCUS V5 · Konzept · Ergebnis</div>
+  <h1>Ergebnis – ankommen, dann ablesen</h1>
+  <p class="lede">Der Ergebnis-Moment (D-007) in V5: ein ruhiges Landschaftsbild als Kontrast zur gerade beendeten Aufgabe, der Ring schließt sich, <b>eine</b> Zahl trägt den Screen. Darunter nur Größen, die die App für Stroop-Klatschen (Display, Decision) wirklich berechnet: Antworten, Anteil richtig, Median-RT je Bedingung – <b>als vorläufig gekennzeichnet</b>. Kein „Great work!", keine Prozent-Steigerung gegenüber gestern.</p>
+  <div class="controls"><button class="btn gold" onclick="replay()">↻ Ankommen abspielen</button></div>
+  <div class="row">
+    <div class="col">
+      <div class="label"><b>Vorher</b> · Session-Detail heute (Screenshot 15)</div>
+      <div class="phone shot"><img src="../screenshots/current/15-session-detail.png" alt="Session-Detail heute"></div>
+      <p class="note">Ergebnis-Screen selbst nicht als IST-Screenshot erfasst (hätte eine Session erzeugt); gezeigt ist das heutige Detail.</p>
+    </div>
+    <div class="col">
+      <div class="label"><b>V5</b> <span class="rec">· Beispielwerte</span></div>
+      <div class="phone anim" id="v5-result">
+        <div class="island"></div><div class="status">9:41 <span class="sb"></span></div>
+        <div class="nature"><img src="assets/v5-nature-ridge.svg" alt=""></div>
+        <div class="res">
+          <svg class="ring" viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="30" stroke="rgba(255,255,255,.10)" stroke-width="1.5"/>
+            <circle class="draw" cx="32" cy="32" r="30" stroke="#6AB98D" stroke-width="1.5" stroke-linecap="round" transform="rotate(-90 32 32)" style="--len:189;--dd:150ms"/>
+            <path class="draw" d="M22 33l7 7 13-15" stroke="#A9E3C4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="--len:32;--dd:760ms"/></svg>
+          <div class="t-eyebrow gold rise" style="--d:2">Session gespeichert</div>
+          <div class="t-title rise" style="--d:3;margin-top:8px">Stroop-Klatschen</div>
+          <div class="sub rise" style="--d:3">Decision · Display · heute, 18:42</div>
+          <div class="big rise" style="--d:4"><span class="t-hero">45</span><span class="t-unit">s</span></div>
+          <div class="t-cap rise" style="--d:4">aktive Trainingszeit</div>
+          <div class="tiles rise" style="--d:5">
+            <div class="tile"><div class="v">18</div><div class="k">Antworten</div></div>
+            <div class="tile"><div class="v">89<small>%</small></div><div class="k">richtig</div></div>
+            <div class="tile"><div class="v">0</div><div class="k">Pausen</div></div>
+          </div>
+          <div class="card rt rise" style="--d:6">
+            <div class="hd"><span class="t-eyebrow">Reaktionszeit · Median</span><span class="prov">vorläufig</span></div>
+            <div class="dot"><span class="lab">Übereinstimmung</span><span class="axis"></span><span class="mk" style="left:calc(118px + (100% - 118px) * .484)"></span></div>
+            <div class="dot"><span class="lab">Konflikt</span><span class="axis"></span><span class="mk c" style="left:calc(118px + (100% - 118px) * .662)"></span></div>
+            <div class="scale"><span style="left:0%">400</span><span style="left:48.4%">642</span><span style="left:66.2%">731</span><span style="left:100%">900 ms</span></div>
+            <div class="foot">Nur richtige Antworten (n = 9 / 7). Differenz +89 ms – beschreibend, kein Interferenzwert.</div>
+          </div>
+          <div class="card self rise" style="--d:7"><span class="t-sec">Regel umgesetzt (Selbstauskunft)</span><span class="t-sec" style="color:var(--v5-text)">Teilweise</span></div>
+        </div>
+        <div class="bottom rise" style="--d:8"><div class="cta">Fertig</div><span class="lnk">Session ansehen</span></div>
+        <div class="home-ind"></div>
+      </div>
+      <p class="note">Werte sind <b>Beispielwerte</b>; jede Größe existiert aber in <code>StroopDisplayMetrics</code> (answered, accuracy, match/conflict medianRTMs, medianRTDifferenceMs). Pausen aus dem Session-Record.</p>
+    </div>
+  </div>
+
+  <div class="spec">
+    <div class="box"><h3>Was sich ändert</h3><ul>
+      <li>Kopfbereich: Naturbild (Platzhalter <code>v5-nature-ridge.svg</code>), nach unten in <code>bg</code> ausgeblendet; Ring + Haken wie D-007.</li>
+      <li>Eine Zahl: aktive Zeit in Display Light 56 pt; Einheiten gedämpft.</li>
+      <li>RT als Punktdiagramm auf <b>gemeinsamer Skala</b> statt zwei Textzeilen; „vorläufig" als Kapsel.</li>
+      <li>Gold nur: „Session gespeichert" + Button „Fertig".</li>
+    </ul></div>
+    <div class="box"><h3>Bewusst nicht übernommen</h3><ul>
+      <li><b>„Great work!"</b> – Lob-Floskel, Gamification-Nähe. Ersetzt durch den sachlichen Zustand „Session gespeichert".</li>
+      <li><b>„−12 % Reaktionszeit, +4 % Genauigkeit, Focus Stability 78"</b> – Deltas aus einzelnen Sessions sind Rauschen; „Focus Stability" wird nicht gemessen.</li>
+      <li><b>Display- und Realitätsmodus vergleichen</b> – getrennte Messgrößen, nie gegeneinander.</li>
+    </ul></div>
+    <div class="box"><h3>Grundlage</h3><ul>
+      <li>Peak-End-Regel: das Ende einer Session prägt die Erinnerung – ruhiger, klarer Abschluss. <span class="ev b">belegt</span></li>
+      <li>Cleveland &amp; McGill: Position auf gemeinsamer Skala ist die genaueste Kodierung zum Vergleichen. <span class="ev b">belegt</span></li>
+      <li>Naturbild als Erholungs-Kontrast. <span class="ev g">Geschmack</span> – keine Wirkbehauptung in der App.</li>
+    </ul></div>
+    <div class="box"><h3>Motion · Haptik</h3><ul>
+      <li>Ring 0,6 s ohne Überschwingen (<code>FocusMotion.arrivalRing</code>), Haken 0,36 s, dann Inhalte 60 ms versetzt.</li>
+      <li>Genau eine <code>.success</code>-Haptik, wenn der Ring schließt. Reduce Motion: Ring sofort geschlossen, 150-ms-Fade.</li>
+    </ul></div>
+  </div>
+</div>
+<script src="assets/focus-v5.js"></script>
+</body>
+</html>

@@ -96,8 +96,10 @@ import Testing
         let components = try text("Sources/FocusUI/Design/FocusComponents.swift")
         let radar = components.components(separatedBy: "struct SkillRadarWeb: View {")[1].components(separatedBy: "// MARK:")[0]
         #expect(radar.contains("let labels: [String]") && !radar.contains("values") && !radar.contains(".fill("))
-        #expect(tabs.contains("SkillRadarWeb(labels: AttentionSkill.allCases.map(\\.radarLabel))") && AttentionSkill.allCases.count == 7)
-        #expect(tabs.contains("Die Leistungsdarstellung wird verfügbar, sobald wissenschaftlich fundierte Werte vorliegen."))
+        // D-009: the empty radar of the seven model skills lives in "Über & Sicherheit".
+        let about = try text("Sources/FocusUI/Screens/AboutView.swift")
+        #expect(about.contains("SkillRadarWeb(labels: AttentionSkill.allCases.map(\\.radarLabel))") && AttentionSkill.allCases.count == 7)
+        #expect(about.contains("Die Leistungsdarstellung wird verfügbar, sobald wissenschaftlich fundierte Werte vorliegen."))
         #expect(tabs.contains("Noch nicht verfügbar") && home.contains("Noch keine Messung"))
         #expect(home.contains("Deine Trainingsaktivität") && tabs.contains("Trainingsaktivität"))
         for source in [home, tabs] {

@@ -107,7 +107,7 @@ import Testing
         #expect(components.contains("item(.training, \"Training\", NeuroTabGlyph.name, NeuroTabGlyph.name)")
             && !components.contains("\"brain\""))
         #expect(components.contains("item(.home, \"Home\", \"house\", \"house.fill\")")
-            && components.contains("item(.progress, \"Progress\", \"chart.bar\", \"chart.bar.fill\")")
+            && components.contains("item(.progress, \"Fortschritt\", \"chart.bar\", \"chart.bar.fill\")")
             && components.contains("item(.profile, \"Profil\", \"person\", \"person.fill\")"))
         let cards = try text("Sources/FocusUI/Screens/TabScreens.swift")
         #expect(cards.contains("NeuroHero(visual: visual, height: 132)") && cards.contains("router.show(.neuroDrillHistory(drill.id))"))

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>V5 Übersicht</title>
+<link rel="stylesheet" href="assets/focus-v5.css">
+<style>
+/* Übersichtstafel im Stil der Referenz – nutzt die gerenderten PNGs aus screenshots/v5/. Format 1600 × 1000. */
+html,body{padding:0;background:#040706}
+.board{width:1600px;height:1000px;position:relative;overflow:hidden;
+  background:radial-gradient(60% 50% at 18% 20%,rgba(106,185,141,.07),transparent 70%),radial-gradient(50% 40% at 80% 100%,rgba(217,196,156,.05),transparent 70%),#040706}
+.top{position:absolute;left:0;right:0;top:0;height:600px;display:flex;align-items:center;gap:20px;padding:0 30px}
+.brand{width:290px;flex:none;display:flex;flex-direction:column;align-items:center;text-align:center}
+.icon{width:170px;height:170px;border-radius:38px;position:relative;overflow:hidden;
+  background:radial-gradient(70% 70% at 30% 18%,#17271F,#08100D 70%);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 24px 50px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.05)}
+.icon span{position:absolute;left:50%;top:50%;border-radius:50%;transform:translate(-50%,-50%)}
+.icon .r1{width:110px;height:110px;border:1px solid rgba(217,196,156,.55)}
+.icon .r2{width:58px;height:58px;border:1px solid rgba(106,185,141,.35)}
+.icon .d{width:20px;height:20px;background:#8FD1AC}
+.word{font:300 46px var(--display);letter-spacing:22px;color:var(--v5-text);margin:44px 0 0 22px}
+.sub{font-size:12px;font-weight:600;letter-spacing:6px;color:var(--v5-gold);margin-top:14px;margin-left:6px}
+.tag{font-size:13px;letter-spacing:3.4px;color:var(--v5-text2);margin-top:40px;line-height:2}
+.ph{flex:none;width:222px;height:481px;border-radius:38px;overflow:hidden;position:relative;background:#000;
+  box-shadow:0 0 0 1px #2A322F,0 0 0 7px #0A0D0C,0 0 0 8px #262C2A,0 30px 60px rgba(0,0,0,.7)}
+.ph img{width:100%;height:100%;display:block;object-fit:cover}
+.wrap.up{transform:translateY(-26px)}
+.cap{position:absolute;bottom:-28px;left:0;right:0;text-align:center;font-size:11px;letter-spacing:1.6px;text-transform:uppercase;color:var(--v5-muted)}
+.wrap{position:relative}
+.bottom{position:absolute;left:0;right:0;top:630px;bottom:0;display:grid;grid-template-columns:470px 420px 1fr;border-top:1px solid var(--v5-hairline)}
+.bottom > div{position:relative;padding:28px 32px;border-right:1px solid var(--v5-hairline);overflow:hidden}
+.h{font-size:12px;font-weight:600;letter-spacing:3px;text-transform:uppercase;color:var(--v5-text2);margin-bottom:14px}
+.vs ul{list-style:none;font-size:13.5px;line-height:1.85;color:var(--v5-text2)}
+.vs .lede2{font-size:14px;color:var(--v5-text);margin-bottom:14px}
+.vs img{position:absolute;right:-60px;bottom:-30px;width:340px;opacity:.85}
+.sw{display:flex;gap:14px;margin-bottom:18px}
+.sw i{width:44px;height:44px;border-radius:50%;display:block;border:1px solid rgba(255,255,255,.08)}
+.ty{display:flex;align-items:center;gap:22px;margin-bottom:18px}
+.ty .aa{font:300 54px var(--display);color:var(--v5-text);letter-spacing:-1px}
+.ty .nm{font:600 18px var(--display);color:var(--v5-text)}
+.ty .ab{font-size:12px;color:var(--v5-muted);letter-spacing:3px;margin-top:6px}
+.el{display:flex;gap:12px;align-items:center}
+.el .cta{height:44px;font-size:15px;padding:0 22px}
+.more{display:flex;gap:26px;align-items:flex-start}
+.more .ph{width:150px;height:325px;border-radius:26px}
+.more p{font-size:13px;line-height:1.6;color:var(--v5-text2);max-width:300px}
+.more p b{color:var(--v5-text)}
+</style>
+</head>
+<body>
+<div class="board" id="board">
+  <div class="top">
+    <div class="brand">
+      <div class="icon"><span class="r1"></span><span class="r2"></span><span class="d"></span></div>
+      <div class="word">FOCUS</div>
+      <div class="sub">NEUROATHLETIK</div>
+      <div class="tag">AUFMERKSAMKEIT<br>BEWUSST STEUERN.</div>
+    </div>
+    <div class="wrap"><div class="ph"><img src="../screenshots/v5/V5-01-home-de.png" alt=""></div><div class="cap">Home</div></div>
+    <div class="wrap up"><div class="ph"><img src="../screenshots/v5/V5-02-bibliothek.png" alt=""></div><div class="cap">Training</div></div>
+    <div class="wrap"><div class="ph"><img src="../screenshots/v5/V5-03-ergebnis.png" alt=""></div><div class="cap">Ergebnis</div></div>
+    <div class="wrap up"><div class="ph"><img src="../screenshots/v5/V5-04-verlauf.png" alt=""></div><div class="cap">Fortschritt</div></div>
+    <div class="wrap"><div class="ph"><img src="../screenshots/v5/V5-04-verlauf-gescrollt.png" alt=""></div><div class="cap">Messung · ehrlich leer</div></div>
+  </div>
+  <div class="bottom">
+    <div class="vs"><div class="h">Visual Style</div>
+      <div class="lede2">Premium. Ruhig. Präzise.</div>
+      <ul><li>Dark Luxury – Schwarz mit Grünstich</li><li>Neural Green × Champagne Gold</li><li>Tiefe durch Licht, nicht Glow</li><li>Daten mit Achse, Einheit, n</li><li>Natur als Kontrast</li><li>Keine Scores ohne Grundlage</li></ul>
+      <img src="assets/v5-brain.svg" alt="">
+    </div>
+    <div><div class="h">Design System</div>
+      <div class="sw"><i style="background:#060A09"></i><i style="background:#0C1311"></i><i style="background:#6AB98D"></i><i style="background:linear-gradient(#EADCBE,#CBB487)"></i><i style="background:#F3F1EC"></i></div>
+      <div class="ty"><span class="aa">Aa</span><div><div class="nm">SF Pro Display</div><div class="ab">Light · Regular · Semibold</div></div></div>
+      <div class="el"><span class="cta">Training starten</span><span class="chip">30 s</span><svg width="40" height="40" viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="30" stroke="#6AB98D" stroke-width="2"/><path d="M22 33l7 7 13-15" stroke="#A9E3C4" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    </div>
+    <div style="border-right:0"><div class="h">Weitere Screens</div>
+      <div class="more">
+        <div class="ph"><img src="../screenshots/v5/V5-01-home-en.png" alt=""></div>
+        <p><b>Englisch umschaltbar.</b> Deutsch bleibt Hauptsprache; die EN-Variante prüft Textlängen (Titel ≈ 10 % breiter).<br><br><b>Nicht übernommen:</b> Readiness-Score, Skill-Prozente, Breathwork, Pomodoro, „Great work!". Werte erscheinen erst, wenn Assessments sie tragen.</p>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

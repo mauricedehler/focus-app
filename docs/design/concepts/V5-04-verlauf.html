@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>V5 Verlauf</title>
+<link rel="stylesheet" href="assets/focus-v5.css">
+<style>
+.lt{margin:10px 0 14px}
+.seg{margin-bottom:14px}
+.kp{margin:12px 0 2px}
+.chips{display:flex;gap:6px;margin:12px 0 4px}
+.chart{position:relative;height:150px;margin-top:12px}
+.chart .grid{position:absolute;left:0;right:40px;height:1px;background:var(--v5-hairline)}
+.chart .yl{position:absolute;right:0;font-size:11px;color:var(--v5-muted);transform:translateY(-50%);font-variant-numeric:tabular-nums}
+.bars{position:absolute;left:0;right:40px;bottom:20px;height:124px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 10px}
+.bars i{display:block;width:14px;border-radius:6px 6px 2px 2px;background:var(--v5-green-rest);position:relative}
+.bars i.max{background:linear-gradient(180deg,var(--v5-green-bright),var(--v5-green))}
+.bars i b{position:absolute;bottom:calc(100% + 5px);left:50%;transform:translateX(-50%);font-size:11px;font-weight:600;color:var(--v5-text);white-space:nowrap}
+.xl{position:absolute;left:0;right:40px;bottom:0;display:flex;justify-content:space-between;padding:0 4px;font-size:11px;color:var(--v5-muted);font-variant-numeric:tabular-nums}
+.xl span{width:26px;text-align:center}
+.xl span.t{color:var(--v5-gold);font-weight:600}
+.tm{position:absolute;width:9px;height:9px;border-radius:50%;border:1px solid var(--v5-gold);left:50%;bottom:calc(100% + 5px);transform:translateX(-50%)}
+.dist .r{margin-top:12px}
+.dist .r .l{display:flex;justify-content:space-between;font-size:15px;color:var(--v5-text)}
+.dist .r .l span:last-child{color:var(--v5-text2);font-variant-numeric:tabular-nums;font-size:14px}
+.dist .tr{height:4px;border-radius:2px;background:var(--v5-hairline);margin-top:7px;overflow:hidden}
+.dist .tr i{display:block;height:100%;border-radius:2px;background:var(--v5-green-rest)}
+.dist .r:first-of-type .tr i{background:var(--v5-green)}
+.strip{position:relative;height:116px;margin-top:10px}
+.strip .g{position:absolute;left:0;right:44px;height:1px;background:var(--v5-hairline)}
+.strip .yl{position:absolute;right:0;font-size:11px;color:var(--v5-muted);transform:translateY(-50%)}
+.strip .p{position:absolute;width:10px;height:10px;border-radius:50%;background:var(--v5-text2);transform:translate(-50%,-50%)}
+.strip .p.last{background:transparent;border:1.5px solid var(--v5-green);width:14px;height:14px}
+.strip .p.last::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--v5-green)}
+.strip .n{position:absolute;font-size:10.5px;color:var(--v5-muted);transform:translateX(-50%);white-space:nowrap}
+.honest{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;color:var(--v5-muted);margin-top:10px;line-height:1.45}
+.honest .ic{width:14px;height:14px;margin-top:1px}
+.radar{display:block;margin:6px auto 0}
+.second .sc{transform:translateY(-640px)}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="eyebrow">FOCUS V5 · Konzept · Fortschritt / Verlauf</div>
+  <h1>Verlauf – schöne Daten, ehrliche Lücken</h1>
+  <p class="lede">„Scientific Performance" heißt hier: jede Grafik zeigt echte, nachvollziehbare Werte mit Achse, Einheit und Stichprobe – und wo es noch nichts zu zeigen gibt, sagt der Screen das. Das Fähigkeits-Radar der Referenz erscheint <b>nur als leeres Netz</b>, bis validierte Assessments existieren. Werte aus den IST-Screenshots 18, 20 und 21 (Simulator).</p>
+  <div class="controls"><button class="btn gold" onclick="replay()">↻ Erscheinen abspielen</button></div>
+  <div class="row">
+    <div class="col">
+      <div class="label"><b>Vorher</b> · heute (Screenshot 20)</div>
+      <div class="phone shot"><img src="../screenshots/current/20-progress.png" alt="Fortschritt heute"></div>
+    </div>
+    <div class="col">
+      <div class="label"><b>V5</b> · oben <span class="rec">· empfohlen</span></div>
+      <div class="phone anim" id="v5-progress">
+        <div class="island"></div><div class="status">9:41 <span class="sb"></span></div>
+        <div class="vp"><div class="sc" data-content>
+          <div class="t-large lt rise" style="--d:0">Fortschritt</div>
+          <div class="seg glass rise" style="--d:0"><span class="on">Woche</span><span>Monat</span><span>3 Monate</span><span>Jahr</span></div>
+          <div class="card rise" style="--d:1">
+            <span class="t-eyebrow"><span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--v5-green);margin-right:8px;vertical-align:1px"></span>Trainingsaktivität</span>
+            <div class="kp"><span class="t-hero">18</span><span class="t-unit" style="font-size:24px">min</span><span class="t-hero">15</span><span class="t-unit" style="font-size:24px">s</span></div>
+            <div class="t-cap">aktive Trainingszeit · 20.–26. Oktober</div>
+            <div class="chips"><span class="chip num">30 Sessions</span><span class="chip num">5 Trainingstage</span></div>
+            <div class="chart">
+              <div class="grid" style="top:6px"></div><span class="yl" style="top:6px">10 min</span>
+              <div class="grid" style="top:68px"></div><span class="yl" style="top:68px">5</span>
+              <div class="grid" style="top:130px;background:var(--v5-hairline-strong)"></div><span class="yl" style="top:130px">0</span>
+              <div class="bars"><i class="bar" style="height:3px;--d:0"></i><i class="bar" style="height:31px;--d:1"></i><i class="bar" style="height:34px;--d:2"></i><i class="bar" style="height:28px;--d:3"></i><i class="bar" style="height:12.4px;--d:4"></i><i class="bar max" style="height:114.7px;--d:5"><b>9:15</b></i><i class="bar" style="height:3px;--d:6"><span class="tm"></span></i></div>
+              <div class="xl"><span>20.</span><span>21.</span><span>22.</span><span>23.</span><span>24.</span><span>25.</span><span class="t">heute</span></div>
+            </div>
+          </div>
+          <div class="card dist rise" style="--d:2;margin-top:14px">
+            <span class="t-eyebrow">Verteilung nach Übung</span>
+            <div class="r"><div class="l"><span>Stroop-Klatschen</span><span>4:55</span></div><div class="tr"><i class="barx" style="width:100%;--d:0"></i></div></div>
+            <div class="r"><div class="l"><span>Peripheres Sehen &amp; Tippen</span><span>4:40</span></div><div class="tr"><i class="barx" style="width:94.9%;--d:1"></i></div></div>
+            <div class="r"><div class="l"><span>Präzise Sakkaden</span><span>4:30</span></div><div class="tr"><i class="barx" style="width:91.5%;--d:2"></i></div></div>
+            <div class="r"><div class="l"><span>Konvergenz &amp; Divergenz</span><span>1:30</span></div><div class="tr"><i class="barx" style="width:30.5%;--d:3"></i></div></div>
+            <div class="r"><div class="l"><span>VOR-Unterdrückung</span><span>1:20</span></div><div class="tr"><i class="barx" style="width:27.1%;--d:4"></i></div></div>
+            <div class="r"><div class="l"><span>Unendlicher Daumen-Kreis</span><span>1:20</span></div><div class="tr"><i class="barx" style="width:27.1%;--d:5"></i></div></div>
+          </div>
+          <div class="card rise" style="--d:3;margin-top:14px">
+            <span class="t-eyebrow">Stroop · Decision</span>
+            <div class="t-head" style="margin-top:8px">Noch zu wenige Antworten für einen Trend</div>
+            <div class="t-cap" style="margin-top:3px">Anteil richtiger Antworten je Session</div>
+            <div class="strip">
+              <div class="g" style="top:8px"></div><span class="yl" style="top:8px">100 %</span>
+              <div class="g" style="top:52px"></div><span class="yl" style="top:52px">50 %</span>
+              <div class="g" style="top:96px;background:var(--v5-hairline-strong)"></div><span class="yl" style="top:96px">0 %</span>
+              <span class="p" style="left:12%;top:96px"></span><span class="n" style="left:12%;top:100px">n = 1</span>
+              <span class="p" style="left:44%;top:8px"></span><span class="n" style="left:44%;top:14px">n = 1</span>
+              <span class="p last" style="left:80%;top:52px"></span><span class="n" style="left:80%;top:60px">n = 4</span>
+            </div>
+            <div class="honest"><span class="ic i-info"></span>Ein Trend erscheint erst ab 5 Sessions mit je ≥ 10 Antworten.</div>
+          </div>
+          <div class="card rise" style="--d:4;margin-top:14px">
+            <span class="t-eyebrow gold">Messung · Fähigkeitsprofil</span>
+            <div id="radar"></div>
+            <div class="t-head" style="text-align:center;margin-top:4px">Noch keine Werte</div>
+            <div class="t-cap" style="text-align:center;margin:4px 12px 2px">Werte erscheinen erst mit validierten Assessments. Trainingszeit ist kein Leistungswert.</div>
+          </div>
+        </div></div>
+        <div class="edge"></div><div class="fade-bottom"></div>
+        <div class="tabbar glass"><span class="ti"><span class="ic i-home"></span>Home</span><span class="ti"><span class="ic i-train"></span>Training</span><span class="ti on"><span class="ic i-chart"></span>Fortschritt</span><span class="ti"><span class="ic i-person"></span>Profil</span></div>
+        <div class="home-ind"></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="label"><b>V5</b> · gescrollt</div>
+      <div class="phone second" id="v5-progress-2">
+        <div class="island"></div><div class="status">9:41 <span class="sb"></span></div>
+        <div class="vp" id="clone-target"></div>
+        <div class="edge" style="height:124px;background:linear-gradient(180deg,#060A09 0%,#060A09 66%,rgba(6,10,9,0))"></div>
+        <div style="position:absolute;left:0;right:0;top:54px;height:40px;z-index:33;display:flex;align-items:center;justify-content:center;font:600 17px var(--sans);color:var(--v5-text)">Fortschritt</div>
+        <div class="fade-bottom"></div>
+        <div class="tabbar glass"><span class="ti"><span class="ic i-home"></span>Home</span><span class="ti"><span class="ic i-train"></span>Training</span><span class="ti on"><span class="ic i-chart"></span>Fortschritt</span><span class="ti"><span class="ic i-person"></span>Profil</span></div>
+        <div class="home-ind"></div>
+      </div>
+      <p class="note">Beim Scrollen wird der große Titel zur Inline-Überschrift (System-Verhalten); die weiche Kante ersetzt die harte Nav-Bar-Linie.</p>
+    </div>
+  </div>
+
+  <div class="spec">
+    <div class="box"><h3>Was sich ändert</h3><ul>
+      <li>Kennzahl 56 pt Light, Datumsspanne statt „Woche"; Balken 14 pt mit Wert-Label nur am Maximum.</li>
+      <li>„heute" in Champagner (Ring + Achsenlabel) – Gold markiert den Bezugspunkt, nicht Leistung.</li>
+      <li>Verteilung: Haarlinien-Spur 4 pt, nur der Spitzenreiter in Sage.</li>
+      <li>Je-Übung-Verlauf: Punkte mit <b>n</b> an jedem Punkt, Titel nennt den Befund („zu wenige Antworten").</li>
+      <li>Die Trend-Schwelle „ab 5 Sessions mit je ≥ 10 Antworten" ist ein <b>Platzhalter</b> – Wert muss wissenschaftlich festgelegt und freigegeben werden.</li>
+      <li>Radar als leeres Netz + ehrlicher Leerzustand (ersetzt „Was hier entsteht").</li>
+    </ul></div>
+    <div class="box"><h3>Bewusst nicht übernommen</h3><ul>
+      <li><b>„Your Brain" mit sieben Balken (Attention Stability 78 …)</b> – erfundene Fähigkeitswerte.</li>
+      <li><b>Gefülltes Radar-Polygon / „+14 %"</b> – erst mit validierten Assessments; Capacity ≠ Performance.</li>
+      <li><b>Tabs „Overview / Skills / Sessions / Insights"</b> – Insights gibt es nicht; ein scrollender Screen genügt.</li>
+    </ul></div>
+    <div class="box"><h3>Grundlage</h3><ul>
+      <li>Tufte, Data-Ink: Gitter 7 % Weiß, Werte direkt beschriftet statt Legende. <span class="ev b">belegt</span></li>
+      <li>Stichprobengröße sichtbar machen (n) – Rauschen nicht als Trend verkaufen. <span class="ev k">Konvention</span></li>
+      <li>Ruhender Balken #5B7065 auf #0C1311: 3,5 : 1 (WCAG 1.4.11 Grafik ≥ 3 : 1). <span class="ev k">WCAG 2.2</span></li>
+    </ul></div>
+    <div class="box"><h3>Motion · Haptik</h3><ul>
+      <li>Balken wachsen beim ersten Erscheinen 0,6 s (40 ms versetzt), Verteilungs-Spuren von links.</li>
+      <li>Segment-Wechsel: <code>.sensoryFeedback(.selection, …)</code>, Balken morphen (Spring, kein Überschwingen).</li>
+      <li>Reduce Motion: 150-ms-Crossfade.</li>
+    </ul></div>
+  </div>
+</div>
+<script>
+// Radar-Netz (7 Achsen = AttentionSkill.radarLabel), bewusst ohne Werte-Polygon.
+(function(){
+  const labels=[["Aktivierung &","Erregung"],["Selektive","Aufmerksamkeit"],["Dauer-","aufmerksamkeit"],["Inhibitions-","kontrolle"],["Arbeits-","gedächtnis"],["Kognitive","Flexibilität"],["Fokus-","Rückgewinnung"]];
+  const W=311,H=226,cx=W/2,cy=114,R=64;let s=`<svg class="radar" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" fill="none">`;
+  const pt=(i,r)=>{const a=-Math.PI/2+i*2*Math.PI/7;return[cx+r*Math.cos(a),cy+r*Math.sin(a)]};
+  [1/3,2/3,1].forEach((f,k)=>{s+=`<polygon points="${labels.map((_,i)=>pt(i,R*f).join(',')).join(' ')}" stroke="rgba(255,255,255,${k==2?.14:.07})" stroke-width="1"/>`});
+  labels.forEach((l,i)=>{const[x,y]=pt(i,R);s+=`<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="rgba(255,255,255,.07)"/>`;
+    const[lx,ly]=pt(i,R+24);const anc=Math.abs(lx-cx)<8?'middle':(lx>cx?'start':'end');const ax=anc=='middle'?lx:(lx>cx?lx-14:lx+14);
+    s+=`<text x="${ax}" y="${ly-4}" fill="#8F9994" font-size="10.5" font-family="-apple-system,system-ui" text-anchor="${anc}"><tspan x="${ax}">${l[0]}</tspan><tspan x="${ax}" dy="12">${l[1]}</tspan></text>`});
+  s+=`<circle cx="${cx}" cy="${cy}" r="2.5" fill="#D9C49C" fill-opacity=".8"/></svg>`;
+  document.getElementById('radar').innerHTML=s;
+  const src=document.querySelector('#v5-progress [data-content]');const t=document.getElementById('clone-target');
+  if(src&&t){const c=src.cloneNode(true);c.style.transform='translateY(-800px)';t.appendChild(c)}
+})();
+</script>
+<script src="assets/focus-v5.js"></script>
+</body>
+</html>

@@ -42,7 +42,7 @@ struct TodaysFocusCard: View {
                 Color.clear.frame(height: Self.stageHeight)
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 7) {
-                        SectionLabel(text: "Today’s Focus", color: FocusColor.sageGreen)
+                        SectionLabel(text: "Heute im Fokus", color: FocusColor.sageGreen)
                         TodaysFocusStatusChip(status: status)
                     }
                     Spacer(minLength: FocusSpacing.s)
@@ -65,8 +65,9 @@ struct TodaysFocusCard: View {
         .background(alignment: .top) {
             TodaysFocusSurface(visual: drill.neuroVisual ?? .brain, stageHeight: Self.stageHeight)
         }
-        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: FocusRadius.hero, style: .continuous))
         .overlay(TodaysFocusRim())
+        .drillZoomSource(drill.id, cornerRadius: FocusRadius.hero)
         .shadow(color: .black.opacity(0.45), radius: 18, y: 10)
         .accessibilityElement(children: .contain)
         #if DEBUG
@@ -80,7 +81,7 @@ struct TodaysFocusCard: View {
             Button("Verlauf dieses Drills") { router.show(.neuroDrillHistory(drill.id)) }
             Button("Alle Trainings") { router.selectedTab = .training }
         } label: {
-            Image(systemName: "ellipsis").font(.system(size: 13, weight: .semibold))
+            Image(systemName: "ellipsis").font(.system(size: FocusIconSize.small, weight: .semibold))
                 .foregroundStyle(FocusColor.textSecondary)
                 .frame(width: 32, height: 32)
                 .background(.ultraThinMaterial.opacity(0.6), in: Circle())
@@ -104,7 +105,7 @@ private struct TodaysFocusSurface: View {
         GeometryReader { g in
             let center = CGPoint(x: g.size.width * focus.x, y: stageHeight * focus.y + 6)
             ZStack(alignment: .topLeading) {
-                LinearGradient(colors: [Color(hex: 0x13221B), Color(hex: 0x0E1814), Color(hex: 0x0C1311)],
+                LinearGradient(colors: [FocusColor.heroTop, FocusColor.heroMiddle, FocusColor.heroBase],
                                startPoint: .top, endPoint: .bottom)
                 RadialGradient(colors: [FocusColor.accentPrimary.opacity(0.11), .clear], center: UnitPoint(x: 0.12, y: 0),
                                startRadius: 0, endRadius: g.size.width * 0.85)
@@ -121,8 +122,8 @@ private struct TodaysFocusSurface: View {
                 // Vignette: the text area stays calm and readable.
                 LinearGradient(stops: [.init(color: .clear, location: 0),
                                        .init(color: .clear, location: stageHeight / max(g.size.height, 1) * 0.75),
-                                       .init(color: Color(hex: 0x0C1311).opacity(0.85), location: min(1, stageHeight / max(g.size.height, 1) * 1.25)),
-                                       .init(color: Color(hex: 0x0C1311), location: 1)],
+                                       .init(color: FocusColor.heroBase.opacity(0.85), location: min(1, stageHeight / max(g.size.height, 1) * 1.25)),
+                                       .init(color: FocusColor.heroBase, location: 1)],
                                startPoint: .top, endPoint: .bottom)
             }
         }
@@ -169,7 +170,7 @@ private struct TodaysFocusGrid: View {
 /// Hairline rim, brighter at the top edge like light catching the card.
 private struct TodaysFocusRim: View {
     var body: some View {
-        RoundedRectangle(cornerRadius: 24, style: .continuous)
+        RoundedRectangle(cornerRadius: FocusRadius.hero, style: .continuous)
             .strokeBorder(LinearGradient(colors: [Color.white.opacity(0.14), FocusColor.sageGreen.opacity(0.22), FocusColor.sageGreen.opacity(0.08)],
                                          startPoint: .top, endPoint: .bottom), lineWidth: 1)
     }
@@ -181,12 +182,12 @@ private struct TodaysFocusStatusChip: View {
     var body: some View {
         let isNew = status == .new
         HStack(spacing: 5) {
-            Circle().fill(isNew ? FocusColor.accentPrimary : FocusColor.textMuted.opacity(0.8)).frame(width: 4, height: 4)
+            FixationMark(size: .small, color: isNew ? FocusColor.accentPrimary : FocusColor.textMuted)
             Text(status.text).focusFont(.statLabel).foregroundStyle(isNew ? FocusColor.accentText.opacity(0.9) : FocusColor.textMuted)
                 .lineLimit(1)
         }
         .padding(.horizontal, 9).frame(minHeight: 22)
-        .background(Color(hex: 0x0B1310).opacity(0.55), in: Capsule())
+        .background(FocusColor.heroChip.opacity(0.55), in: Capsule())
         .overlay(Capsule().strokeBorder(isNew ? FocusColor.sageGreen.opacity(0.3) : Color.white.opacity(0.05), lineWidth: 1))
     }
 }
@@ -211,7 +212,7 @@ struct TodaysFocusMeta: View {
 
     private func pill(_ icon: String, _ text: String) -> some View {
         HStack(spacing: 5) {
-            Image(systemName: icon).font(.system(size: 11, weight: .light)).accessibilityHidden(true)
+            Image(systemName: icon).font(.system(size: FocusIconSize.caption, weight: .light)).accessibilityHidden(true)
             Text(text).lineLimit(1).fixedSize()
         }
         .focusFont(.statLabel).foregroundStyle(FocusColor.textSecondary)
@@ -223,10 +224,11 @@ struct TodaysFocusMeta: View {
 
 /// Prominent start: 52 pt, brand gradient, a faint inner top highlight.
 struct HeroPrimaryButtonStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     func makeBody(configuration: Configuration) -> some View {
         HStack(spacing: FocusSpacing.s) {
             configuration.label.textCase(.uppercase)
-            Image(systemName: "arrow.right").font(.system(size: 15, weight: .semibold))
+            Image(systemName: "arrow.right").font(.system(size: FocusIconSize.regular, weight: .semibold))
         }
         .focusFont(.button)
         .foregroundStyle(FocusColor.textOnAccent)
@@ -234,9 +236,9 @@ struct HeroPrimaryButtonStyle: ButtonStyle {
         .background(FocusColor.primaryGradient, in: Capsule())
         .overlay(Capsule().strokeBorder(LinearGradient(colors: [Color.white.opacity(0.35), .clear], startPoint: .top, endPoint: .center),
                                         lineWidth: 1))
-        .scaleEffect(configuration.isPressed ? 0.985 : 1)
+        .scaleEffect(configuration.isPressed && !reduceMotion ? 0.985 : 1)
         .opacity(configuration.isPressed ? 0.9 : 1)
-        .animation(FocusMotion.press, value: configuration.isPressed)
+        .animation(FocusMotion.resolved(FocusMotion.press, reduceMotion: reduceMotion), value: configuration.isPressed)
     }
 }
 #endif

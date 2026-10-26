@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>D-017 Session-Signatur</title>
+<link rel="stylesheet" href="assets/focus-mockup.css">
+<style>
+.ttl{padding:6px 18px 0}
+.ttl .e{font-size:12px;font-weight:500;letter-spacing:2.5px;text-transform:uppercase;color:var(--sage)}
+.ttl h2{font-size:24px;font-weight:600;color:var(--text);margin-top:6px;letter-spacing:-.2px}
+.ttl p{font-size:14px;color:var(--muted);margin-top:2px}
+.stage{margin:14px var(--sp-screen) 0;height:232px;border-radius:var(--r-hero);position:relative;overflow:hidden;border:1px solid var(--border);
+  background:radial-gradient(90% 80% at 50% 40%,rgba(106,185,141,.07),rgba(106,185,141,0) 70%),linear-gradient(160deg,var(--stage-top),var(--stage-bottom))}
+.stage svg{position:absolute;left:0;top:0}
+.stage .cap{position:absolute;left:16px;bottom:12px;right:16px;display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+.trace{fill:none;stroke:#6AB98D;stroke-width:1;stroke-linecap:round;stroke-dasharray:820;stroke-dashoffset:0}
+.anim .trace{animation:draw 1.8s var(--ease-spring) both}
+.anim .t2{animation-delay:.12s}.anim .t3{animation-delay:.24s}.anim .t4{animation-delay:.36s}.anim .t5{animation-delay:.48s}
+@keyframes draw{from{stroke-dashoffset:820}to{stroke-dashoffset:0}}
+.tl{margin:14px var(--sp-screen) 0;padding:0 4px}
+.tl .bar{display:flex;gap:2px;height:8px}
+.tl .bar i{border-radius:2px;background:var(--bar-rest)}
+.tl .bar i.c{background:var(--sage)}
+.tl .bar i.p{background:none;border:1px dashed var(--muted)}
+.tl .bar i.r{background:var(--track)}
+.tl .lb{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:6px}
+.anim .tl .bar i{animation:grow .5s var(--ease-spring) both;transform-origin:left}
+@keyframes grow{from{transform:scaleX(0)}to{transform:none}}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px var(--sp-screen) 0}
+.kp{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-tile);padding:12px}
+.kp .v{font:600 24px var(--rounded);color:var(--text);font-variant-numeric:tabular-nums;letter-spacing:-.3px}
+.kp .v small{font:400 14px var(--sans);color:var(--text2);margin-left:2px}
+.kp .l{font-size:12px;color:var(--muted);margin-top:4px}
+.kp.m .v{color:var(--blue)}
+.tbl{margin:14px var(--sp-screen) 0;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-card)}
+.tbl div{display:flex;justify-content:space-between;padding:12px 16px;font-size:15px;color:var(--text)}
+.tbl div+div{border-top:1px solid var(--border)}
+.tbl span:last-child{color:var(--text2)}
+.honest{margin:10px 18px 0;font-size:12px;color:var(--muted);display:flex;gap:6px}
+.mini{width:393px;display:flex;flex-direction:column;gap:12px}
+.mini .card{padding:14px 16px}
+.mini h4{font-size:12px;font-weight:500;letter-spacing:2.5px;text-transform:uppercase;color:var(--text2);margin-bottom:10px}
+.mini p{font-size:12.5px;color:var(--muted);margin-top:8px;line-height:1.45}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="eyebrow">Konzept · D-017 · Session-Detail</div>
+  <h1>Session-Signatur – jede Session zeigt ihr eigenes Bild</h1>
+  <p class="lede">Das Session-Detail ist heute eine Tabelle (Screenshot 15). Die Rohdaten der Session tragen aber ein Bild in sich: die dargestellte Bahn, die Reizfolge, die Zielpositionen. Der Vorschlag zeichnet <b style="color:#fff">genau diese Aufgabe</b> beim Öffnen einmal nach – nicht die Augen, nicht eine Bewertung. Darunter drei Kennzahlen, dann die bestehende Tabelle.</p>
+  <div class="controls"><button class="btn primary" onclick="replay()">↻ Zeichnen abspielen</button></div>
+
+  <div class="row">
+    <div class="col">
+      <div class="label"><b>Vorher</b> · heute (Screenshot 15)</div>
+      <div class="phone shot"><img src="../screenshots/current/15-session-detail.png" alt="Session-Detail heute"></div>
+    </div>
+
+    <div class="col">
+      <div class="label"><b>Nachher</b> · Daumen-Kreis, Display <span class="rec">· empfohlen</span></div>
+      <div class="phone anim">
+        <div class="island"></div>
+        <div class="status">9:41 <span class="sb"></span></div>
+        <div class="nav"><span class="back glass">‹</span></div>
+        <div class="ttl"><div class="e">Okulomotorische Kontrolle · Display</div><h2>Unendlicher Daumen-Kreis</h2><p>Sonntag, 25. Oktober · 18:50 · abgeschlossen</p></div>
+        <div class="stage">
+          <svg width="363" height="232" viewBox="0 0 363 232">
+            <g opacity=".25" stroke="#6AB98D" stroke-width=".5" fill="none"><path d="M181.5 20v180M30 110h303" stroke-dasharray="2 4"/></g>
+            <path class="trace t5" opacity="1" d="M181.5 110 C 150 60, 60 60, 60 110 S 150 160, 181.5 110 S 303 60, 303 110 S 213 160, 181.5 110"/>
+            <circle cx="181.5" cy="110" r="3" fill="#ADF7D7"/><circle cx="181.5" cy="110" r="7" fill="none" stroke="#6AB98D" stroke-opacity=".6"/>
+          </svg>
+          <div class="cap"><span>Dargestellte Bahn · 5 von 5 Achten</span><span class="num">8 s je Acht</span></div>
+        </div>
+        <div class="tl">
+          <div class="bar"><i class="c" style="flex:8"></i><i class="c" style="flex:8"></i><i class="p" style="flex:2"></i><i class="c" style="flex:8"></i><i class="c" style="flex:8"></i><i class="c" style="flex:8"></i><i class="r" style="flex:10"></i></div>
+          <div class="lb"><span>0 s</span><span>1 Pause</span><span>40 s aktiv</span><span>+10 s Entspannung</span></div>
+        </div>
+        <div class="kpis">
+          <div class="kp"><div class="v">40<small>s</small></div><div class="l">aktive Zeit</div></div>
+          <div class="kp m"><div class="v">5/5</div><div class="l">Achten gezeigt</div></div>
+          <div class="kp m"><div class="v">0</div><div class="l">verlängerte Frames</div></div>
+        </div>
+        <div class="honest"><span style="color:var(--blue)">ⓘ</span><span>Gezeigt wird die Bahn auf dem Bildschirm. Augenbewegungen werden nicht gemessen.</span></div>
+        <div class="tbl"><div><span>Trainingsmodus</span><span>Display-Modus</span></div><div><span>Beobachtete Bildrate</span><span class="num">60 Hz</span></div></div>
+        <div class="home-ind"></div>
+      </div>
+      <p class="note">Die Acht wird einmal so gezeichnet, wie sie dargestellt wurde (Geometrie aus der Konfiguration). Bei Abbruch bleibt der nicht gezeigte Teil gestrichelt. Die Zyklen trägt die Zeitleiste: Achten (Sage), Pause (gestrichelt), Entspannung (Track). Bewusst <b>keine</b> fünf leicht versetzten Kopien – die Bahn war jedes Mal identisch, Versatz wäre erfunden.</p>
+    </div>
+
+    <div class="col">
+      <div class="label"><b>Dieselbe Sprache</b> · andere Übungen</div>
+      <div class="mini">
+        <div class="card"><h4>Stroop · Decision</h4>
+          <svg width="361" height="34" viewBox="0 0 361 34">
+            <line x1="0" y1="17" x2="361" y2="17" stroke="#1B221F"/>
+            <g fill="#78A9D1"><rect x="4" y="6" width="3" height="22" rx="1.5"/><rect x="40" y="6" width="3" height="22" rx="1.5"/><rect x="118" y="6" width="3" height="22" rx="1.5"/></g>
+            <g fill="none" stroke="#78A9D1"><rect x="78.5" y="6.5" width="2" height="21" rx="1"/></g>
+            <g fill="#3C4441"><circle cx="160" cy="17" r="2"/><circle cx="200" cy="17" r="2"/><circle cx="240" cy="17" r="2"/><circle cx="280" cy="17" r="2"/><circle cx="320" cy="17" r="2"/></g>
+          </svg>
+          <p>Ein Strich pro Reiz auf der Zeitachse: gefüllt = richtig, hohl = falsch, Punkt = keine Antwort. Neural Blue, weil Messwert.</p></div>
+        <div class="card"><h4>Präzise Sakkaden</h4>
+          <svg width="361" height="46" viewBox="0 0 361 46" fill="none" stroke="#6AB98D" stroke-width="1.2">
+            <path d="M0 8h30v30h30V8h30v30h30V8h30v30h30V8h30v30h30V8h30v30h31" stroke-linejoin="round" stroke-opacity=".8"/>
+            <text x="0" y="46" fill="#959BA0" stroke="none" font-size="9" font-family="-apple-system,sans-serif">links / rechts – Wechsel der festen Ziele</text>
+          </svg>
+          <p>Diskrete Stufen statt Kurve: die Ziele springen, es gibt keine Bahn dazwischen (wie die Hero-Spezifikation).</p></div>
+        <div class="card"><h4>Peripheres Sehen · Display</h4>
+          <svg width="361" height="110" viewBox="0 0 361 110" fill="none">
+            <ellipse cx="180" cy="55" rx="160" ry="48" stroke="#1B221F"/><ellipse cx="180" cy="55" rx="90" ry="27" stroke="#1B221F"/>
+            <path d="M180 49v12M174 55h12" stroke="#C9D1D5" stroke-opacity=".6"/>
+            <g fill="#78A9D1"><circle cx="60" cy="30" r="3"/><circle cx="300" cy="78" r="3"/><circle cx="320" cy="44" r="3"/><circle cx="48" cy="72" r="3"/><circle cx="250" cy="16" r="3"/><circle cx="110" cy="94" r="3"/></g>
+            <g stroke="#78A9D1"><circle cx="330" cy="62" r="3"/><circle cx="96" cy="14" r="3"/></g>
+          </svg>
+          <p>Zielorte im Gesichtsfeld: gefüllt = getroffen, Ring = Timeout. Keine Heatmap, keine Fläche.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="spec">
+    <div class="card"><h3>Umsetzung (SwiftUI)</h3><ul>
+      <li>Neue Komponente <code>SessionSignature</code> in <code>Design/</code>, Daten aus <code>NeuroSessionDetail</code> (<code>Screens/SessionDetailView.swift:86</code>) bzw. den Trial-Rohdaten – keine neuen Felder in <code>FocusCore</code>.</li>
+      <li>Bahn: dieselbe Geometrie wie der Runner (Parameter aus der Konfiguration), aber als <code>Path</code> in <code>Canvas</code>/<code>Shape</code> – <b style="color:#fff">nicht</b> <code>StimulusCanvas</code>.</li>
+      <li>Zeichnen: <code>.trim(from: 0, to: drawn)</code> mit <code>.spring(duration: 1.2, bounce: 0)</code>, Versatz 0,12 s je Zyklus; Reduce Motion: sofort vollständig.</li>
+      <li>Kennzahlen: <code>FocusFont.arrivalMetric</code> verkleinert als neuer Stil <code>.signatureMetric</code> (24 pt, Rounded, −0,3 Tracking).</li>
+      <li>VoiceOver: Signatur als ein Element mit Zusammenfassung („5 von 5 Achten dargestellt, eine Pause").</li>
+    </ul></div>
+    <div class="card"><h3>Grundlage</h3><ul>
+      <li>Tufte, Small Multiples / Data-Ink: dieselbe Form wiederholt zeigt Variation ohne Achsen-Ballast. <span class="tag k">Konvention</span></li>
+      <li>Cleveland &amp; McGill: Position auf gemeinsamer Zeitachse (Stroop-Strich). <span class="tag b">belegt</span></li>
+      <li>Präattentive Merkmale (gefüllt/hohl) für Richtig/Falsch: schneller erfasst als Text. <span class="tag b">belegt</span></li>
+      <li>PROJECT_BRIEF: Rohdaten erhalten und sichtbar machen statt nur Aggregate.</li>
+    </ul></div>
+    <div class="card"><h3>Leitplanken</h3><ul>
+      <li>Ehrlichkeitszeile ist Pflicht: „Augenbewegungen werden nicht gemessen".</li>
+      <li>Keine Farbe für gut/schlecht (kein Rot/Grün), keine Scores.</li>
+      <li>RT-Werte – sobald gezeigt – mit „vorläufig" (<code>reactionTimesProvisional</code>).</li>
+      <li>Runner, StimulusPresenter, Session-Controller unverändert.</li>
+    </ul></div>
+    <div class="card"><h3>Aufwand · Risiko</h3><p><b style="color:#fff">M</b> (eine Komponente, je Drill ein Renderer; Start mit Pursuit + Stroop). Risiko <b style="color:#fff">mittel</b>: Darstellung muss der echten Geometrie entsprechen – sonst wäre es eine erfundene Visualisierung. Test: Pfad aus derselben Funktion wie der Runner.</p></div>
+  </div>
+</div>
+<script>
+if(location.hash.includes('still'))document.documentElement.classList.add('still');
+function replay(){document.querySelectorAll('.anim').forEach(e=>{e.classList.remove('anim');void e.offsetWidth;e.classList.add('anim')})}
+</script>
+</body>
+</html>

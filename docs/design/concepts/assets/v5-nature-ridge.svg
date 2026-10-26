@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 393 320" preserveAspectRatio="xMidYMid slice">
+  <!-- FOCUS V5 · Platzhalter für ein ruhiges Naturfoto (Bergkämme im Dunst). Kein Foto – nur Stimmungsträger
+       für die Mockups. Echtes Asset: siehe docs/design/FOCUS_V5.md › Bildsprache (Herkunft/Lizenz). -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0B1311"/><stop offset=".55" stop-color="#16201C"/><stop offset="1" stop-color="#0A100E"/>
+    </linearGradient>
+    <linearGradient id="mist" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#DCD3C0" stop-opacity="0"/><stop offset=".5" stop-color="#DCD3C0" stop-opacity=".07"/><stop offset="1" stop-color="#DCD3C0" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="dawn" cx=".68" cy=".46" r=".5">
+      <stop offset="0" stop-color="#D9C49C" stop-opacity=".16"/><stop offset="1" stop-color="#D9C49C" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="393" height="320" fill="url(#sky)"/>
+  <rect width="393" height="320" fill="url(#dawn)"/>
+  <path d="M0 176L38 160L70 168L112 134L150 152L196 112L232 140L262 126L300 146L338 120L393 150V320H0Z" fill="#1A2420"/>
+  <rect y="140" width="393" height="60" fill="url(#mist)"/>
+  <path d="M0 206L46 186L92 198L140 170L186 192L226 176L270 196L318 172L360 188L393 180V320H0Z" fill="#121A17"/>
+  <rect y="178" width="393" height="50" fill="url(#mist)"/>
+  <path d="M0 236L52 220L108 232L170 208L224 226L286 212L340 230L393 222V320H0Z" fill="#0C1311"/>
+  <path d="M0 262L70 250L150 258L230 246L310 256L393 250V320H0Z" fill="#080D0B"/>
+</svg>

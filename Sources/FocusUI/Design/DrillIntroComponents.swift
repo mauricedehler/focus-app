@@ -6,10 +6,10 @@ import FocusCore
 // texts come from the drills' protocol texts; nothing here touches sessions, timing or stimuli. Used outside the
 // training screens only.
 
-/// DISCOVER → UNDERSTAND → EXECUTE: where the user is in the drill flow (current phase in Sage Green).
+/// Kennenlernen → Verstehen → Trainieren: where the user is in the drill flow (current phase in Sage Green; D-004).
 enum DrillPhase: Int, CaseIterable {
     case discover, understand, execute
-    var title: String { ["Discover", "Understand", "Execute"][rawValue] }
+    var title: String { ["Kennenlernen", "Verstehen", "Trainieren"][rawValue] }
 }
 
 struct DrillPhaseBar: View {
@@ -32,7 +32,8 @@ struct DrillPhaseBar: View {
             ForEach(DrillPhase.allCases, id: \.self) { phase in
                 Text(phase.title.uppercased())
                     .focusFont(.cardLabel)
-                    .foregroundStyle(phase == current ? FocusColor.sageGreen : FocusColor.textMuted.opacity(phase.rawValue < current.rawValue ? 1 : 0.6))
+                    // Other phases in full textMuted (7.0 : 1); position is carried by the order, not by fading (D-004).
+                    .foregroundStyle(phase == current ? FocusColor.sageGreen : FocusColor.textMuted)
                     .lineLimit(1).minimumScaleFactor(0.7)
                 if phase != .execute {
                     Rectangle().fill(FocusColor.borderDefault).frame(width: 14, height: 1)
@@ -56,9 +57,44 @@ struct InfoTile: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(FocusSpacing.s)
-        .background(FocusColor.surfacePrimary, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(FocusColor.borderDefault, lineWidth: 1))
+        .background(FocusColor.surfacePrimary, in: RoundedRectangle(cornerRadius: FocusRadius.tile, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: FocusRadius.tile, style: .continuous).strokeBorder(FocusColor.borderDefault, lineWidth: 1))
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// The fact tiles of an introduction: side by side while every word fits into a tile, otherwise stacked as label/value
+/// rows (`FactsCard`). Words are never split (D-001).
+struct InfoTileRow: View {
+    let tiles: [(String, String)]
+    @State private var width: CGFloat = 0
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        Group {
+            if fitsSideBySide {
+                HStack(alignment: .top, spacing: FocusSpacing.xs) {
+                    ForEach(tiles, id: \.0) { tile in InfoTile(label: tile.0, value: tile.1) }
+                }
+                .fixedSize(horizontal: false, vertical: true)
+            } else {
+                FactsCard(facts: tiles)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { width = $0 }
+    }
+
+    /// Side by side only if the longest word of every label and value fits the inner width of one tile.
+    private var fitsSideBySide: Bool {
+        if dynamicTypeSize.isAccessibilitySize { return false }
+        guard width > 0 else { return true }
+        let count = CGFloat(max(tiles.count, 1))
+        let inner = (width - FocusSpacing.xs * (count - 1)) / count - 2 * FocusSpacing.s
+        return tiles.allSatisfy { tile in
+            FocusFont.statLabel.longestWordWidth(tile.0, dynamicTypeSize: dynamicTypeSize) <= inner
+                && FocusFont.secondary.longestWordWidth(tile.1, dynamicTypeSize: dynamicTypeSize) <= inner
+        }
     }
 }
 
@@ -176,7 +212,7 @@ struct SafetyStepCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: FocusSpacing.m) {
             HStack(spacing: FocusSpacing.s) {
-                Image(systemName: "exclamationmark.shield").font(.system(size: 17, weight: .light))
+                Image(systemName: "exclamationmark.shield").font(.system(size: FocusIconSize.medium, weight: .light))
                     .foregroundStyle(FocusColor.warning)
                     .frame(width: 36, height: 36)
                     .background(FocusColor.warning.opacity(0.12), in: Circle())
@@ -218,7 +254,7 @@ struct SafetyStepCard: View {
         .padding(.horizontal, FocusSpacing.s)       // same inset for every row, so the text column stays aligned
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(kind == .rule ? .clear : kind.tint.opacity(kind == .urgent ? 0.10 : 0.07),
-                    in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    in: RoundedRectangle(cornerRadius: FocusRadius.inset, style: .continuous))
         .accessibilityElement(children: .combine)
     }
 }
@@ -412,7 +448,7 @@ struct ReadyChecklist: View {
             VStack(alignment: .leading, spacing: FocusSpacing.s) {
                 ForEach(items, id: \.self) { item in
                     HStack(alignment: .firstTextBaseline, spacing: FocusSpacing.s) {
-                        Image(systemName: "checkmark").font(.system(size: 13, weight: .semibold)).foregroundStyle(FocusColor.accentPrimary)
+                        Image(systemName: "checkmark").font(.system(size: FocusIconSize.small, weight: .semibold)).foregroundStyle(FocusColor.accentPrimary)
                         Text(item).focusFont(.body).foregroundStyle(FocusColor.textPrimary).fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -443,21 +479,18 @@ struct DrillDiscoverView: View {
             VStack(alignment: .leading, spacing: FocusSpacing.screen) {
                 DrillPhaseBar(current: .discover).padding(.horizontal, 4).padding(.top, FocusSpacing.xs)
                 VStack(alignment: .leading, spacing: 4) {
-                    SectionLabel(text: "Neuro Training \(number)", color: FocusColor.sageGreen)
+                    // Category as eyebrow instead of "Neuro Training 0X" (D-004); the number stays in the data only.
+                    SectionLabel(text: category, color: FocusColor.sageGreen)
                     Text(title).focusFont(.greeting).foregroundStyle(FocusColor.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
-                    Text(category).focusFont(.body).foregroundStyle(FocusColor.textSecondary)
                 }
                 .padding(.horizontal, 4)
                 NeuroHero(visual: visual, height: 190)
                     .clipShape(RoundedRectangle(cornerRadius: FocusSpacing.cardRadius, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: FocusSpacing.cardRadius, style: .continuous)
                         .strokeBorder(FocusColor.sageGreen.opacity(0.25), lineWidth: 1))
-                HStack(alignment: .top, spacing: FocusSpacing.xs) {
-                    ForEach(tiles, id: \.0) { tile in InfoTile(label: tile.0, value: tile.1) }
-                }
-                .fixedSize(horizontal: false, vertical: true)
+                InfoTileRow(tiles: tiles)
                 Text(description).focusFont(.body).foregroundStyle(FocusColor.textPrimary)
                     .fixedSize(horizontal: false, vertical: true).padding(.horizontal, 4)
                 if let details { details }
@@ -527,6 +560,7 @@ struct FocusSegmentedChoice<Value: Hashable>: View {
         .padding(3)
         .background(FocusColor.backgroundPrimary, in: Capsule())
         .overlay(Capsule().strokeBorder(FocusColor.borderDefault, lineWidth: 1))
+        .sensoryFeedback(.selection, trigger: selection)
     }
 }
 

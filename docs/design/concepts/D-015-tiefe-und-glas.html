@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>D-015 Tiefe und Glas</title>
+<link rel="stylesheet" href="assets/focus-mockup.css">
+<style>
+.viewport{position:absolute;inset:0;overflow:hidden}
+.scroller{position:absolute;left:0;right:0;top:0;padding:54px var(--sp-screen) 140px}
+.hdr{display:flex;align-items:center;height:44px;padding-left:4px;gap:10px;font:500 13px var(--sans);letter-spacing:3px;color:var(--text)}
+.hdr .sp{flex:1}
+.hdr .ic{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--elevated)}
+.chev{color:var(--accent-muted);font-weight:300}
+.greet{padding:8px 4px 16px;position:relative}
+.greet .d{font-size:14px;color:var(--muted)}
+.greet .g{font-size:30px;font-weight:600;color:var(--text);margin:6px 0 4px;letter-spacing:-.3px}
+.greet .s{font-size:16px;color:var(--text2)}
+.gaze{position:absolute;right:-30px;top:-70px;width:300px;height:230px;pointer-events:none}
+.gaze i{position:absolute;left:190px;top:100px;border-radius:50%;border:.5px solid rgba(106,185,141,.2);transform:translate(-50%,-50%)}
+
+/* Hero „Heute im Fokus" mit Licht: Innenlicht-Hairline oben, ruhiger Mesh-Verlauf (statisch) */
+.hero{position:relative;border-radius:var(--r-hero);overflow:hidden;height:316px;margin-bottom:22px;
+  background:linear-gradient(180deg,var(--hero-top),var(--hero-mid) 45%,var(--hero-base));border:1px solid var(--border)}
+.hero.lit{background:
+  radial-gradient(120% 70% at 78% 0%,rgba(106,185,141,.16),rgba(106,185,141,0) 60%),
+  radial-gradient(90% 60% at 10% 30%,rgba(93,155,123,.07),rgba(93,155,123,0) 70%),
+  linear-gradient(180deg,var(--hero-top),var(--hero-mid) 45%,var(--hero-base));
+  box-shadow:inset 0 1px 0 rgba(173,247,215,.10),inset 0 0 0 1px rgba(255,255,255,.02)}
+.hero.lit::before{content:"";position:absolute;left:18px;right:18px;top:0;height:1px;background:linear-gradient(90deg,transparent,rgba(173,247,215,.38),transparent)}
+.hero .art{position:absolute;right:22px;top:10px;width:150px;height:150px}
+.hero .eb{position:absolute;left:18px;top:18px;font-size:12px;font-weight:500;letter-spacing:2.5px;text-transform:uppercase;color:var(--sage)}
+.hero .chipx{position:absolute;left:18px;top:42px}
+.hero .ttl{position:absolute;left:18px;right:18px;top:150px}
+.hero .ttl h3{font-size:26px;font-weight:600;color:var(--text)}
+.hero .ttl p{font-size:15px;color:var(--text2);margin-top:4px}
+.hero .meta{display:flex;gap:6px;margin-top:12px}
+.hero .cta{position:absolute;left:18px;right:18px;bottom:18px}
+.act h4{font-size:12px;font-weight:500;letter-spacing:2.5px;text-transform:uppercase;color:var(--text2)}
+.big{font-size:40px;font-weight:400;color:var(--text);margin-top:14px}
+.big small{font-size:22px;font-weight:300;color:var(--text2);margin:0 10px 0 4px}
+.bars{display:flex;align-items:flex-end;gap:22px;height:110px;margin:18px 4px 6px;border-bottom:1px solid var(--grid)}
+.bars i{flex:1;background:var(--bar-rest);border-radius:3px 3px 0 0}
+.bars i.on{background:var(--bright)}
+.ax{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+.row2{margin-top:14px}
+
+/* Scroll-Kante: Inhalt verschwindet unter einem weichen Verlauf + leichter Unschärfe, nie hart unter der Statusleiste */
+.edge{position:absolute;left:0;right:0;top:0;height:132px;z-index:14;pointer-events:none;
+  background:linear-gradient(180deg,rgba(7,12,10,.98) 0%,rgba(7,12,10,.95) 62%,rgba(7,12,10,0) 100%)}
+.compact{position:absolute;left:0;right:0;top:54px;height:44px;z-index:16;display:flex;align-items:center;justify-content:center;gap:8px;font:500 12px var(--sans);letter-spacing:3px;color:var(--text);opacity:0}
+
+/* Schwebende Liquid-Glass-Tab-Bar (iOS 26+: System-TabView) */
+.gtab{position:absolute;left:20px;right:20px;bottom:26px;height:62px;border-radius:31px;z-index:18;display:flex;align-items:center;padding:0 6px}
+.gtab .ti{flex:1;height:52px;border-radius:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font:500 10.5px var(--sans);color:var(--text2)}
+.gtab .ti.on{background:rgba(106,185,141,.16);color:var(--accent-text)}
+.gtab svg{display:block}
+
+/* Choreografie: simuliertes Scrollen 0 → 330 pt und zurück, Hero-Linienkunst mit 0,7 × Parallaxe */
+.anim .scroller{animation:scroll 9s var(--ease-spring) 0.6s infinite}
+.anim .hero .art{animation:para 9s var(--ease-spring) 0.6s infinite}
+.anim .compact{animation:compact 9s var(--ease-spring) 0.6s infinite}
+@keyframes scroll{0%,8%{transform:none}38%,62%{transform:translateY(-270px)}92%,100%{transform:none}}
+@keyframes para{0%,8%{transform:none}38%,62%{transform:translateY(81px)}92%,100%{transform:none}}
+@keyframes compact{0%,22%{opacity:0}34%,66%{opacity:1}78%,100%{opacity:0}}
+.still .scroller{transform:translateY(-270px)}
+.still .hero .art{transform:translateY(81px)}
+.still .compact{opacity:1}
+.zoomnote{position:absolute;right:-8px;font:500 11px/1.35 var(--sans);color:var(--accent-text);padding:6px 10px;border-radius:10px;border:1px dashed rgba(179,238,216,.45);background:rgba(13,20,18,.94);max-width:170px;z-index:40}
+.detail{display:grid;grid-template-columns:1fr;gap:14px;width:393px}
+.lamp{height:180px;border-radius:var(--r-hero);position:relative;overflow:hidden;border:1px solid var(--border)}
+.lamp .cap{position:absolute;left:14px;bottom:12px;font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="eyebrow">Konzept · D-015 · Home / app-weit</div>
+  <h1>Tiefe und Glas – Licht, Scroll-Kante, schwebende Navigation</h1>
+  <p class="lede">Heute läuft Inhalt hart unter die Statusleiste (Screenshot 02, 04, 17) und die Tab-Bar ist eine opake Fläche. Der Vorschlag gibt der App eine physische Ordnung in drei Ebenen: <b style="color:#fff">Inhalt</b> mit ruhigem Innenlicht, eine <b style="color:#fff">weiche Scroll-Kante</b> oben, und die Navigation als <b style="color:#fff">Liquid Glass</b>, die über dem Inhalt schwebt – genau dort, wo Apple Glas vorsieht, nirgends sonst.</p>
+  <div class="controls"><button class="btn primary" onclick="replay()">↻ Scrollen abspielen</button></div>
+
+  <div class="row">
+    <div class="col">
+      <div class="label"><b>Vorher</b> · Home gescrollt (Screenshot 02)</div>
+      <div class="phone shot"><img src="../screenshots/current/02-home-scrolled.png" alt="Home gescrollt heute"></div>
+      <p class="note">„12:03" steht auf der Karte, der Kartenrand läuft durch die Statusleiste. Die Tab-Bar schneidet den Inhalt hart ab.</p>
+    </div>
+
+    <div class="col">
+      <div class="label"><b>Nachher</b> · Variante A <span class="rec">· empfohlen</span></div>
+      <div class="phone anim">
+        <div class="island"></div>
+        <div class="status" style="position:absolute;left:0;right:0;top:0;z-index:17">9:41 <span class="sb"></span></div>
+        <div class="edge"></div>
+        <div class="compact"><span class="chev">‹</span><span class="fix" style="width:12px;height:12px"></span><span class="chev">›</span> FOCUS</div>
+        <div class="viewport"><div class="scroller">
+          <div class="hdr"><span class="chev">‹</span><span class="fix" style="width:14px;height:14px"></span><span class="chev">›</span> FOCUS <span class="sp"></span><span class="ic" style="background:none">▦</span><span class="ic">◍</span></div>
+          <div class="greet">
+            <div class="gaze"><i style="width:60px;height:60px"></i><i style="width:120px;height:120px;opacity:.75"></i><i style="width:200px;height:200px;opacity:.55"></i><i style="width:300px;height:300px;opacity:.35"></i></div>
+            <div class="d">Montag, 26. Oktober</div><div class="g">Guten Tag.</div><div class="s">Zeit, deinen Fokus zu stärken.</div>
+          </div>
+          <div class="hero lit">
+            <svg class="art" viewBox="0 0 150 150" fill="none" stroke="#6AB98D" stroke-width="1.2">
+              <circle cx="75" cy="22" r="4" fill="#6AB98D"/><circle cx="75" cy="22" r="9" stroke-opacity=".5"/>
+              <path d="M75 22 L42 110 M75 22 L108 110" stroke-opacity=".8"/>
+              <circle cx="42" cy="112" r="18" stroke-opacity=".9"/><circle cx="108" cy="112" r="18" stroke-opacity=".9"/>
+              <path d="M42 20v130M108 20v130" stroke-opacity=".18" stroke-dasharray="3 4"/>
+            </svg>
+            <div class="eb">Heute im Fokus</div>
+            <div class="chipx"><span class="chip"><span class="fix" style="width:9px;height:9px"></span> Zuletzt gestern</span></div>
+            <div class="ttl"><h3>Konvergenz &amp; Divergenz</h3><p>Visuelle Kontrolle</p>
+              <div class="meta"><span class="chip">◷ 30 s</span><span class="chip">▯ 1 Modus</span><span class="chip">✋ Finger oder Stift</span></div></div>
+            <div class="cta">Training starten <span>→</span></div>
+          </div>
+          <div class="card act">
+            <h4>Deine Trainingsaktivität</h4>
+            <div class="big num">18<small>min</small>15<small>s</small></div>
+            <div class="bars"><i style="height:2%"></i><i style="height:22%"></i><i style="height:24%"></i><i style="height:20%"></i><i style="height:10%"></i><i style="height:64%"></i><i class="on" style="height:4%"></i></div>
+            <div class="ax"><span>20. Okt.</span><span>22. Okt.</span><span>24. Okt.</span><span>26. Okt.</span></div>
+          </div>
+          <div class="card row2" style="display:flex;gap:14px;align-items:center"><span class="fix" style="width:30px;height:30px;opacity:.7"></span><div><div class="t-stat" style="letter-spacing:2.5px;text-transform:uppercase">Zuletzt trainiert</div><div class="t-body" style="margin-top:3px">Unendlicher Daumen-Kreis</div><div class="t-stat">vor 17 Stunden · 40 s</div></div></div>
+          <div class="card row2" style="padding:14px 18px"><div class="t-stat" style="letter-spacing:2.5px;text-transform:uppercase;color:var(--text2)">Focus Readiness</div><div class="t-stat" style="margin-top:4px">Noch keine Messung – verfügbar, sobald ein fundiertes Assessment existiert.</div></div>
+<div class="card row2"><div class="t-stat" style="letter-spacing:2.5px;text-transform:uppercase;color:var(--text2)">Verteilung nach Übung</div>
+            <div style="margin-top:12px;display:flex;flex-direction:column;gap:10px">
+            <div><div class="t-secondary" style="display:flex;justify-content:space-between"><span>Stroop-Klatschen</span><span class="num">4:55 min</span></div><div style="height:4px;border-radius:2px;background:var(--bar-rest);margin-top:6px;width:100%"></div></div>
+            <div><div class="t-secondary" style="display:flex;justify-content:space-between"><span>Peripheres Sehen</span><span class="num">4:40 min</span></div><div style="height:4px;border-radius:2px;background:var(--bar-rest);margin-top:6px;width:95%"></div></div>
+            <div><div class="t-secondary" style="display:flex;justify-content:space-between"><span>Präzise Sakkaden</span><span class="num">4:30 min</span></div><div style="height:4px;border-radius:2px;background:var(--bar-rest);margin-top:6px;width:91%"></div></div>
+            </div></div>
+        </div></div>
+        <div class="gtab glass">
+          <div class="ti on"><svg width="22" height="20" viewBox="0 0 22 20" fill="#B3EED8"><path d="M11 1 1 9h3v10h5v-6h4v6h5V9h3z"/></svg>Home</div>
+          <div class="ti"><svg width="24" height="20" viewBox="0 0 24 20" fill="none" stroke="#C9D1D5" stroke-width="1.3"><ellipse cx="12" cy="10" rx="10" ry="6"/><circle cx="12" cy="10" r="2.6"/></svg>Training</div>
+          <div class="ti"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#C9D1D5" stroke-width="1.3"><rect x="2" y="9" width="4" height="9" rx="1"/><rect x="8" y="5" width="4" height="13" rx="1"/><rect x="14" y="2" width="4" height="16" rx="1"/></svg>Fortschritt</div>
+          <div class="ti"><svg width="18" height="20" viewBox="0 0 18 20" fill="none" stroke="#C9D1D5" stroke-width="1.3"><circle cx="9" cy="6" r="4"/><path d="M1 19c1-5 4-7 8-7s7 2 8 7"/></svg>Profil</div>
+        </div>
+        <div class="home-ind"></div>
+      </div>
+      <p class="note">Beim Scrollen: Logo ‹◉› erscheint kompakt in der Kante, die Linienkunst der Hero-Karte bewegt sich mit 0,7 × der Scrollgeschwindigkeit (Tiefe), die Tab-Bar schwebt als Glas über dem Inhalt.</p>
+    </div>
+
+    <div class="col">
+      <div class="label"><b>Detail</b> · Licht statt Glow</div>
+      <div class="detail">
+        <div class="lamp" style="background:linear-gradient(180deg,var(--hero-top),var(--hero-mid) 45%,var(--hero-base))"><span class="cap">Heute: linearer Verlauf, keine Lichtquelle</span></div>
+        <div class="lamp hero lit" style="height:180px;margin:0"><span class="cap">Neu: Licht von oben rechts (Sage 16 % → 0), 1-px-Innenkante oben (Highlight 38 % → 0), statisch</span></div>
+        <div class="card"><p class="t-secondary" style="line-height:1.55"><b style="color:#fff">Variante B</b> (ohne Glas): Tab-Bar bleibt opak wie heute, nur Scroll-Kante + Licht. Sinnvoll, falls die System-TabView für iOS 17 zu viel Doppelpflege bedeutet. Wirkung geringer, Aufwand S.</p></div>
+        <div class="card"><p class="t-secondary" style="line-height:1.55"><b style="color:#fff">Nicht</b> in der Trainingsansicht: Bereit-, Session- und Stimulus-Screens behalten ihre opake, ruhige Fläche. Glas nur über Listen und Dashboards.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="spec">
+    <div class="card"><h3>Umsetzung (SwiftUI)</h3><ul>
+      <li><b style="color:#fff">Glas-Tab-Bar:</b> ab iOS 26 die System-<code>TabView</code> mit <code>Tab(…)</code> statt <code>FocusTabBar</code>; Glas, Minimieren beim Scrollen (<code>.tabBarMinimizeBehavior(.onScrollDown)</code>) und Large Content Viewer kommen vom System. iOS 17–25: bestehende <code>FocusTabBar</code> als Fallback. Der Fixationspunkt als Aktiv-Indikator entfällt dort zugunsten des System-Stils.</li>
+      <li><b style="color:#fff">Scroll-Kante:</b> iOS 26 <code>.scrollEdgeEffectStyle(.soft, for: .top)</code>; davor ein <code>safeAreaInset(edge: .top)</code> mit Verlauf <code>backgroundPrimary</code> 96 % → 0 über 108 pt. Neues Token <code>FocusColor.scrollEdge</code>.</li>
+      <li><b style="color:#fff">Kompaktes Logo:</b> <code>onScrollGeometryChange</code> (iOS 18) → ab 60 pt Offset <code>FocusLogo(compact:)</code> in der Kante, Übergang <code>FocusMotion.step</code>.</li>
+      <li><b style="color:#fff">Parallaxe:</b> <code>.visualEffect { c, proxy in c.offset(y: -proxy.frame(in: .scrollView).minY * 0.3) }</code> nur auf der Linienkunst, gedeckelt auf 100 pt. Reduce Motion: aus.</li>
+      <li><b style="color:#fff">Licht:</b> Token <code>FocusColor.heroLight</code> (Sage 16 %) + <code>heroRim</code> (Highlight 38 %) als <code>RadialGradient</code>/<code>LinearGradient</code> in <code>TodaysFocusSurface</code> (<code>Screens/TodaysFocusCard.swift:99</code>). Optional <code>MeshGradient</code> 3 × 3 (iOS 18), statisch.</li>
+    </ul></div>
+    <div class="card"><h3>Grundlage</h3><ul>
+      <li>HIG <code>liquid-glass.md › Where the material belongs</code>: Glas nur auf der funktionalen Ebene (Tab-Bar, Toolbars), nie im Inhalt. <span class="tag k">Konvention</span></li>
+      <li>HIG <code>materials.md</code>: Reduce Transparency / Increase Contrast müssen lesbar bleiben – System-TabView übernimmt das. <span class="tag k">Konvention</span></li>
+      <li>Ebenen durch Licht und Bewegungsparallaxe: Tiefenhinweise der Wahrnehmung (Bewegungsparallaxe als Tiefenkriterium ist belegt; Wirkung im UI ist Heuristik). <span class="tag b">belegt</span> <span class="tag g">Heuristik</span></li>
+    </ul></div>
+    <div class="card"><h3>Leitplanken</h3><ul>
+      <li>Keine Glows, kein Bloom: Licht maximal 16 % Deckkraft, keine Unschärfe auf Inhalt.</li>
+      <li>Parallaxe nur auf Dekor (Linienkunst), nie auf Text oder Zahlen.</li>
+      <li>Bereit-/Session-/Stimulus-Screens unverändert (tabu).</li>
+    </ul><span class="flag">Tab-Bar-Wechsel = Navigations-Komponente → Freigabe</span></div>
+    <div class="card"><h3>Aufwand · Risiko</h3><p><b style="color:#fff">M</b> (A) bzw. <b style="color:#fff">S</b> (B). Risiko <b style="color:#fff">gering–mittel</b>: Zoom-Übergang D-005 und Tab-Scopes in <code>RootView.swift:33</code> müssen mit der System-TabView neu geprüft werden.</p></div>
+  </div>
+</div>
+<script>
+if(location.hash.includes('still'))document.documentElement.classList.add('still');
+function replay(){document.querySelectorAll('.anim').forEach(e=>{e.classList.remove('anim');void e.offsetWidth;e.classList.add('anim')})}
+</script>
+</body>
+</html>

@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>V5 Home</title>
+<link rel="stylesheet" href="assets/focus-v5.css">
+<style>
+.hdr{height:52px;display:flex;align-items:center;justify-content:space-between;margin:2px 0 6px}
+.brainbg{position:absolute;right:-34px;top:96px;width:236px;opacity:.75;z-index:0;pointer-events:none;
+  -webkit-mask:linear-gradient(90deg,transparent 0%,#000 38%);mask:linear-gradient(90deg,transparent 0%,#000 38%)}
+.greet{position:relative;z-index:1;padding:10px 0 22px}
+.greet .date{font-size:15px;color:var(--v5-muted);margin-bottom:6px}
+.greet .sub{font-size:16px;color:var(--v5-text2);margin-top:8px;max-width:250px;line-height:1.4}
+.hero .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.hero .art{position:absolute;right:66px;top:14px;opacity:.9}
+.hero .ttl{margin-top:26px}
+.hero .meta{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 18px}
+.more{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:var(--v5-text2);font-size:16px;letter-spacing:1px}
+.act{margin-top:16px}
+.act .kpi{display:flex;align-items:baseline;justify-content:space-between;margin:14px 0 4px}
+.chart{position:relative;height:118px;margin-top:14px}
+.chart .grid{position:absolute;left:0;right:34px;height:1px;background:var(--v5-hairline)}
+.chart .yl{position:absolute;right:0;font-size:11px;color:var(--v5-muted);transform:translateY(-50%)}
+.bars{position:absolute;left:0;right:34px;bottom:18px;height:96px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 8px}
+.bars i{display:block;width:10px;border-radius:5px 5px 2px 2px;background:var(--v5-green-rest)}
+.bars i.max{background:var(--v5-green)}
+.bars i.today{background:var(--v5-green-rest);position:relative}
+.xl{position:absolute;left:0;right:34px;bottom:0;display:flex;justify-content:space-between;padding:0 4px;font-size:11px;color:var(--v5-muted)}
+.xl span{width:18px;text-align:center}
+.xl span.t{color:var(--v5-gold);font-weight:600}
+.todaymark{position:absolute;width:9px;height:9px;border-radius:50%;border:1px solid var(--v5-gold);left:50%;top:-14px;transform:translateX(-50%)}
+.en .greet .sub{max-width:240px}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="eyebrow">FOCUS V5 · Konzept · Home</div>
+  <h1>Home – ruhiger Einstieg, eine Handlung</h1>
+  <p class="lede">Das ruhige Linien-Gehirn ersetzt die Fixationsringe hinter der Begrüßung als <b>Atmosphäre</b> (keine Licht- oder Aktivierungspunkte). Die Hero-Karte bekommt Innenlicht und eine Champagner-Hairline, der Primär-Button wird zur einzigen goldenen Fläche. Statt „Focus Readiness 78" zeigt Home nur, was die App heute wirklich weiß: die nächste Übung und die aktive Trainingszeit. Rechts dieselbe Ansicht auf Englisch zur Prüfung der Textlängen.</p>
+  <div class="controls"><button class="btn gold" onclick="replay()">↻ Erscheinen abspielen</button></div>
+  <div class="row">
+    <div class="col">
+      <div class="label"><b>Vorher</b> · heute (Screenshot 01)</div>
+      <div class="phone shot"><img src="../screenshots/current/01-home.png" alt="Home heute"></div>
+      <p class="note">Fixationsringe als Hintergrund, grüner Großbutton in Versalien, opake Tab-Bar.</p>
+    </div>
+
+    <div class="col">
+      <div class="label"><b>V5 · Deutsch</b> <span class="rec">· Hauptsprache</span></div>
+      <div class="phone anim" id="v5-home-de">
+        <div class="island"></div><div class="status">9:41 <span class="sb"></span></div>
+        <div class="vp"><img class="brainbg" src="assets/v5-brain.svg" alt="">
+        <div class="sc">
+          <div class="hdr rise" style="--d:0"><span class="logo"><span class="fix" style="width:16px;height:16px"></span>FOCUS</span><span class="avatar glass"><span class="ic i-person" style="width:18px;height:18px"></span></span></div>
+          <div class="greet rise" style="--d:1">
+            <div class="date">Montag, 26. Oktober</div>
+            <div class="t-large">Guten Tag.</div>
+            <div class="sub">Zeit, deinen Fokus zu stärken.</div>
+          </div>
+          <div class="hero rise" style="--d:2">
+            <div class="top"><span class="t-eyebrow gold">Heute im Fokus</span><span class="more glass">···</span></div>
+            <div style="margin-top:8px"><span class="chip"><span class="fix" style="width:9px;height:9px"></span>Zuletzt gestern</span></div>
+            <svg class="art" width="64" height="70" viewBox="0 0 60 64" fill="none" stroke="#6AB98D" stroke-width=".9"><circle cx="30" cy="6" r="3" fill="#6AB98D"/><path d="M30 6 14 48M30 6l16 42"/><circle cx="14" cy="50" r="9"/><circle cx="46" cy="50" r="9"/><path d="M30 2v60" stroke-dasharray="1.5 2.5" stroke-opacity=".35"/></svg>
+            <div class="ttl t-title">Konvergenz &amp; Divergenz</div>
+            <div class="t-sec" style="margin-top:4px">Visuelle Kontrolle</div>
+            <div class="meta"><span class="chip"><span class="ic i-clock"></span>30 s</span><span class="chip"><span class="ic i-layers"></span>1 Modus</span><span class="chip"><span class="ic i-hand"></span>Finger oder Stift</span></div>
+            <div class="cta">Training starten <span class="ic i-arrow" style="width:18px;height:18px"></span></div>
+          </div>
+          <div class="card act rise" style="--d:3">
+            <div style="display:flex;justify-content:space-between;align-items:center"><span class="t-eyebrow">Trainingsaktivität</span><span class="t-sec">Woche ▾</span></div>
+            <div class="kpi"><span><span class="t-metric">18</span><span class="t-unit">min</span><span class="t-metric">15</span><span class="t-unit">s</span></span><span class="t-cap num">30 Sessions · 5 Tage</span></div>
+            <div class="chart">
+              <div class="grid" style="top:4px"></div><span class="yl" style="top:4px">10 min</span>
+              <div class="grid" style="top:52px"></div><span class="yl" style="top:52px">5</span>
+              <div class="grid" style="top:100px;background:var(--v5-hairline-strong)"></div><span class="yl" style="top:100px">0</span>
+              <div class="bars"><i class="bar" style="height:2.4px;--d:0"></i><i class="bar" style="height:24px;--d:1"></i><i class="bar" style="height:26.4px;--d:2"></i><i class="bar" style="height:21.6px;--d:3"></i><i class="bar" style="height:9.6px;--d:4"></i><i class="bar max" style="height:88.8px;--d:5"></i><i class="bar today" style="height:2.4px;--d:6"><span class="todaymark"></span></i></div>
+              <div class="xl"><span>Di</span><span>Mi</span><span>Do</span><span>Fr</span><span>Sa</span><span>So</span><span class="t">Mo</span></div>
+            </div>
+          </div>
+        </div></div>
+        <div class="fade-bottom"></div>
+        <div class="tabbar glass"><span class="ti on"><span class="ic i-home"></span>Home</span><span class="ti"><span class="ic i-train"></span>Training</span><span class="ti"><span class="ic i-chart"></span>Fortschritt</span><span class="ti"><span class="ic i-person"></span>Profil</span></div>
+        <div class="home-ind"></div>
+      </div>
+      <p class="note">Gold erscheint genau zweimal: Label „Heute im Fokus" und Primär-Button (plus Hairline). Der höchste Balken ist Sage, der Rest ruht in <code>chartBarRest</code>; „heute" bekommt einen Champagner-Ring statt Farbe.</p>
+    </div>
+
+    <div class="col">
+      <div class="label"><b>V5 · English</b> · Textlängen-Test</div>
+      <div class="phone anim en" id="v5-home-en">
+        <div class="island"></div><div class="status">9:41 <span class="sb"></span></div>
+        <div class="vp"><img class="brainbg" src="assets/v5-brain.svg" alt="">
+        <div class="sc">
+          <div class="hdr rise" style="--d:0"><span class="logo"><span class="fix" style="width:16px;height:16px"></span>FOCUS</span><span class="avatar glass"><span class="ic i-person" style="width:18px;height:18px"></span></span></div>
+          <div class="greet rise" style="--d:1">
+            <div class="date">Monday, October 26</div>
+            <div class="t-large">Good afternoon.</div>
+            <div class="sub">Time to strengthen your focus.</div>
+          </div>
+          <div class="hero rise" style="--d:2">
+            <div class="top"><span class="t-eyebrow gold">Today's focus</span><span class="more glass">···</span></div>
+            <div style="margin-top:8px"><span class="chip"><span class="fix" style="width:9px;height:9px"></span>Last done yesterday</span></div>
+            <svg class="art" width="64" height="70" viewBox="0 0 60 64" fill="none" stroke="#6AB98D" stroke-width=".9"><circle cx="30" cy="6" r="3" fill="#6AB98D"/><path d="M30 6 14 48M30 6l16 42"/><circle cx="14" cy="50" r="9"/><circle cx="46" cy="50" r="9"/><path d="M30 2v60" stroke-dasharray="1.5 2.5" stroke-opacity=".35"/></svg>
+            <div class="ttl t-title">Convergence &amp; Divergence</div>
+            <div class="t-sec" style="margin-top:4px">Visual control</div>
+            <div class="meta"><span class="chip"><span class="ic i-clock"></span>30 s</span><span class="chip"><span class="ic i-layers"></span>1 mode</span><span class="chip"><span class="ic i-hand"></span>Finger or pen</span></div>
+            <div class="cta">Start training <span class="ic i-arrow" style="width:18px;height:18px"></span></div>
+          </div>
+          <div class="card act rise" style="--d:3">
+            <div style="display:flex;justify-content:space-between;align-items:center"><span class="t-eyebrow">Training activity</span><span class="t-sec">Week ▾</span></div>
+            <div class="kpi"><span><span class="t-metric">18</span><span class="t-unit">min</span><span class="t-metric">15</span><span class="t-unit">s</span></span><span class="t-cap num">30 sessions · 5 days</span></div>
+            <div class="chart">
+              <div class="grid" style="top:4px"></div><span class="yl" style="top:4px">10 min</span>
+              <div class="grid" style="top:52px"></div><span class="yl" style="top:52px">5</span>
+              <div class="grid" style="top:100px;background:var(--v5-hairline-strong)"></div><span class="yl" style="top:100px">0</span>
+              <div class="bars"><i class="bar" style="height:2.4px;--d:0"></i><i class="bar" style="height:24px;--d:1"></i><i class="bar" style="height:26.4px;--d:2"></i><i class="bar" style="height:21.6px;--d:3"></i><i class="bar" style="height:9.6px;--d:4"></i><i class="bar max" style="height:88.8px;--d:5"></i><i class="bar today" style="height:2.4px;--d:6"><span class="todaymark"></span></i></div>
+              <div class="xl"><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span><span class="t">Mo</span></div>
+            </div>
+          </div>
+        </div></div>
+        <div class="fade-bottom"></div>
+        <div class="tabbar glass"><span class="ti on"><span class="ic i-home"></span>Home</span><span class="ti"><span class="ic i-train"></span>Training</span><span class="ti"><span class="ic i-chart"></span>Progress</span><span class="ti"><span class="ic i-person"></span>Profile</span></div>
+        <div class="home-ind"></div>
+      </div>
+      <p class="note"><b>Befund:</b> Der englische Titel „Convergence &amp; Divergence" ist ≈ 10 % breiter und füllt die Zeile bei Standardgröße fast ganz; ab Dynamic Type XL bricht er um. Im Deutschen bricht dafür die Chip-Reihe. Titel daher <b>zweizeilig erlauben</b> (kein <code>lineLimit(1)</code>, nicht kürzen), Chips per Flow-Layout umbrechen, Begrüßung („Good afternoon." vs. „Guten Tag.") nie neben andere Elemente setzen.</p>
+    </div>
+  </div>
+
+  <div class="spec">
+    <div class="box"><h3>Was sich ändert</h3><ul>
+      <li>Begrüßungs-Hintergrund: Linien-Gehirn (<code>v5-brain.svg</code>) statt Fixationsringe, nach links ausmaskiert, statisch.</li>
+      <li>Hero „Heute im Fokus": Innenlicht (Radial Sage 13 %) + Champagner-Hairline oben, Radius 28.</li>
+      <li>CTA: Champagner-Pille, 54 pt, <b>Satzschreibung 17 pt semibold</b> statt Versalien 13 pt.</li>
+      <li>Aktivität: Kennzahl in SF Pro Display Light 34 pt, Tabellenziffern; Tagesachse als Wochentage.</li>
+      <li>Tab-Bar schwebend aus Glas (= D-015 A, braucht Freigabe).</li>
+    </ul></div>
+    <div class="box"><h3>Bewusst nicht übernommen</h3><ul>
+      <li><b>„Focus Readiness 78 / +12 % vs. gestern"</b> – es gibt keinen validierten Score (<code>ReadinessModel</code>: nur Rohantworten, kein Composite). Capacity ≠ Today's Performance ≠ Readiness.</li>
+      <li><b>Wochenkalender mit markiertem Tag</b> – kippt in Streak-Optik.</li>
+      <li><b>„Today's Plan" mit Breathwork</b> – kein Plan- und kein Breathwork-Feature (nur Idee, Freigabe nötig).</li>
+    </ul></div>
+    <div class="box"><h3>Grundlage</h3><ul>
+      <li>Eine Primärhandlung pro Screen, höchster Kontrast für die Handlung: Hick-Hyman / Fitts. <span class="ev b">belegt</span></li>
+      <li>Off-White #F3F1EC auf #060A09: 17,6 : 1; Gold-Label 11,7 : 1; Text auf Gold-Button 9,1–13,6 : 1. <span class="ev k">WCAG 2.2</span></li>
+      <li>Linien-Gehirn als Atmosphäre statt Inhalt. <span class="ev g">Geschmack</span></li>
+    </ul></div>
+    <div class="box"><h3>Motion · Haptik</h3><ul>
+      <li>Erscheinen einmalig: Blöcke steigen 10 pt, Spring ohne Überschwingen (≈ <code>.spring(duration: 0.5, bounce: 0)</code>), 60 ms versetzt; Balken wachsen 0,6 s, 40 ms versetzt.</li>
+      <li>Reduce Motion → 150-ms-Crossfade (<code>FocusMotion.resolved</code>).</li>
+      <li>CTA: <code>.sensoryFeedback(.impact(weight: .light), …)</code> beim Start – sonst keine Haptik auf Home.</li>
+    </ul></div>
+  </div>
+</div>
+<script src="assets/focus-v5.js"></script>
+</body>
+</html>

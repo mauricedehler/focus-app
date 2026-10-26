@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>D-019 App-Icon</title>
+<link rel="stylesheet" href="assets/focus-mockup.css">
+<style>
+.icons{display:flex;gap:28px;flex-wrap:wrap;justify-content:center;align-items:flex-start}
+.ic{display:flex;flex-direction:column;align-items:center;gap:12px;width:230px}
+.sq{width:200px;height:200px;border-radius:45px;overflow:hidden;position:relative;box-shadow:0 0 0 1px rgba(255,255,255,.06),0 20px 50px rgba(0,0,0,.55)}
+.sq img{width:100%;height:100%;display:block}
+.sq svg{position:absolute;inset:0}
+.cap{font-size:13px;color:var(--text2);text-align:center;line-height:1.45}
+.cap b{color:#fff}
+.bgA{background:radial-gradient(85% 85% at 70% 28%,#16271F 0%,#0C1612 55%,#070C0A 100%)}
+.var{display:flex;gap:18px;justify-content:center;margin-top:10px;flex-wrap:wrap}
+.var .sq{width:110px;height:110px;border-radius:25px}
+.var .ic{width:130px}
+.hs{width:393px;height:300px;border-radius:40px;position:relative;overflow:hidden;background:linear-gradient(160deg,#1B2430,#0E1418 60%,#141B1A);padding:40px 26px;display:grid;grid-template-columns:repeat(4,62px);gap:24px 30px;align-content:start}
+.hs .a{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11px;color:#fff}
+.hs .a span.t{width:62px;height:62px;border-radius:14px;display:block;position:relative;overflow:hidden}
+.hs .a span.t svg,.hs .a span.t img{position:absolute;inset:0;width:100%;height:100%}
+.st{display:block;width:62px;height:62px;border-radius:14px}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="eyebrow">Konzept · D-019 · Marke (nur Vorschlag)</div>
+  <h1>App-Icon-Richtung: vom leuchtenden Gehirn zum ruhigen Punkt</h1>
+  <p class="lede">Das heutige Icon (links) ist ein leuchtendes Gehirn mit gelben „Aktivierungs"-Sternen und Neon-Glow. Es widerspricht drei eigenen Regeln: keine Neon-Glows/kein Bloom (FocusTheme), <b style="color:#fff">keine Aktivierungsdarstellung</b> (docs/neuro-hero-assets.md §1) und keine Neuro-Versprechen. Es ist außerdem das Einzige in der App, das nicht nach der Signatur ‹◉› aussieht. Drei Richtungen, jede aus der bestehenden Sprache abgeleitet.</p>
+
+  <div class="icons" style="margin-top:34px">
+    <div class="ic"><div class="sq"><img src="../screenshots/current/00-app-icon.png" alt="Heutiges Icon"></div><div class="cap"><b>Heute</b><br>Gehirn, Glow, gelbe Lichtpunkte. Auf dem Homescreen nicht von Meditations-/„Brain-Training"-Apps zu unterscheiden.</div></div>
+
+    <div class="ic"><div class="sq bgA"><svg viewBox="0 0 200 200">
+      <g fill="none" stroke="#6AB98D">
+        <circle cx="128" cy="78" r="26" stroke-opacity=".34" stroke-width="1.6"/>
+        <circle cx="128" cy="78" r="54" stroke-opacity=".22" stroke-width="1.4"/>
+        <circle cx="128" cy="78" r="88" stroke-opacity=".14" stroke-width="1.2"/>
+        <circle cx="128" cy="78" r="128" stroke-opacity=".08" stroke-width="1.2"/>
+        <circle cx="128" cy="78" r="12" stroke="#ADF7D7" stroke-opacity=".9" stroke-width="2.4"/>
+      </g>
+      <circle cx="128" cy="78" r="6" fill="#7FD3A8"/>
+      <rect x="0" y="0" width="200" height="1.5" fill="#ADF7D7" fill-opacity=".12"/>
+    </svg></div><div class="cap"><b>A · Blickfeld</b> <span style="color:var(--bright)">· empfohlen</span><br>Fixationspunkt oben rechts, Isopteren-Ringe laufen aus dem Rand – dasselbe Motiv wie der Home-Hintergrund (D-010). Liest sich auch bei 29 pt als „Punkt".</div></div>
+
+    <div class="ic"><div class="sq" style="background:linear-gradient(170deg,#13221B,#070C0A)"><svg viewBox="0 0 200 200">
+      <path d="M58 100h84" stroke="#6AB98D" stroke-opacity=".45" stroke-width="2" stroke-dasharray="4 7" stroke-linecap="round"/>
+      <circle cx="46" cy="100" r="13" fill="none" stroke="#ADF7D7" stroke-opacity=".9" stroke-width="2.4"/><circle cx="46" cy="100" r="6" fill="#7FD3A8"/>
+      <circle cx="154" cy="100" r="13" fill="none" stroke="#6AB98D" stroke-opacity=".55" stroke-width="2.4"/>
+    </svg></div><div class="cap"><b>B · Sprung</b><br>Zwei feste Ziele, ein Blickwechsel (Sakkaden-Motiv). Erzählt „Übung", wirkt aber kleiner und technischer.</div></div>
+
+    <div class="ic"><div class="sq" style="background:#070C0A"><svg viewBox="0 0 200 200">
+      <path d="M62 72 38 100l24 28M138 72l24 28-24 28" fill="none" stroke="#5D9B7B" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="100" cy="100" r="20" fill="none" stroke="#ADF7D7" stroke-opacity=".9" stroke-width="3"/><circle cx="100" cy="100" r="9" fill="#7FD3A8"/>
+    </svg></div><div class="cap"><b>C · Logo ‹◉›</b><br>Wortmarke ohne Wort. Maximal konsistent mit dem In-App-Logo, aber Klammern lesen sich als „Code".</div></div>
+  </div>
+
+  <h1 style="font-size:21px;margin-top:48px">A in allen iOS-Darstellungen</h1>
+  <div class="var">
+    <div class="ic"><div class="sq bgA"><svg viewBox="0 0 200 200"><g fill="none" stroke="#6AB98D"><circle cx="128" cy="78" r="26" stroke-opacity=".34" stroke-width="2"/><circle cx="128" cy="78" r="54" stroke-opacity=".22" stroke-width="2"/><circle cx="128" cy="78" r="88" stroke-opacity=".14" stroke-width="2"/><circle cx="128" cy="78" r="12" stroke="#ADF7D7" stroke-width="3"/></g><circle cx="128" cy="78" r="6" fill="#7FD3A8"/></svg></div><div class="cap">Standard / Dunkel</div></div>
+    <div class="ic"><div class="sq" style="background:#1C1F1E"><svg viewBox="0 0 200 200"><g fill="none" stroke="#9FB6E8"><circle cx="128" cy="78" r="26" stroke-opacity=".4" stroke-width="2"/><circle cx="128" cy="78" r="54" stroke-opacity=".26" stroke-width="2"/><circle cx="128" cy="78" r="88" stroke-opacity=".16" stroke-width="2"/><circle cx="128" cy="78" r="12" stroke-width="3"/></g><circle cx="128" cy="78" r="6" fill="#9FB6E8"/></svg></div><div class="cap">Getönt (Systemfarbe)</div></div>
+    <div class="ic"><div class="sq glass" style="background:linear-gradient(160deg,rgba(255,255,255,.18),rgba(255,255,255,.05))"><svg viewBox="0 0 200 200"><g fill="none" stroke="#fff"><circle cx="128" cy="78" r="26" stroke-opacity=".45" stroke-width="2"/><circle cx="128" cy="78" r="54" stroke-opacity=".28" stroke-width="2"/><circle cx="128" cy="78" r="88" stroke-opacity=".16" stroke-width="2"/><circle cx="128" cy="78" r="12" stroke-width="3"/></g><circle cx="128" cy="78" r="6" fill="#fff"/></svg></div><div class="cap">Klar (Liquid Glass)</div></div>
+    <div class="ic" style="width:300px"><div class="hs" style="width:300px;height:210px;padding:26px 20px;grid-template-columns:repeat(3,62px);gap:18px 30px">
+      <div class="a"><span class="t st" style="background:linear-gradient(#5AC8FA,#007AFF)"></span>Wetter</div>
+      <div class="a"><span class="t bgA"><svg viewBox="0 0 200 200"><g fill="none" stroke="#6AB98D"><circle cx="128" cy="78" r="26" stroke-opacity=".34" stroke-width="3"/><circle cx="128" cy="78" r="54" stroke-opacity=".22" stroke-width="3"/><circle cx="128" cy="78" r="88" stroke-opacity=".14" stroke-width="3"/><circle cx="128" cy="78" r="13" stroke="#ADF7D7" stroke-width="5"/></g><circle cx="128" cy="78" r="7" fill="#7FD3A8"/></svg></span>Focus</div>
+      <div class="a"><span class="t st" style="background:linear-gradient(#FFD60A,#FF9F0A)"></span>Notizen</div>
+      <div class="a"><span class="t st" style="background:linear-gradient(#34C759,#248A3D)"></span>Nachrichten</div>
+      <div class="a"><span class="t st" style="background:#1C1C1E"></span>Uhr</div>
+      <div class="a"><span class="t st" style="background:linear-gradient(#FF375F,#FF2D55)"></span>Musik</div>
+    </div><div class="cap" style="width:300px">Homescreen 62 pt: A bleibt ruhig zwischen lauten Icons – das ist die Aussage.</div></div>
+  </div>
+
+  <div class="spec">
+    <div class="card"><h3>Umsetzung</h3><ul>
+      <li>Icon Composer (Xcode 26+): <b style="color:#fff">Hintergrund</b> radialer Verlauf <code>heroTop → backgroundPrimary</code>; <b style="color:#fff">Ebene 1</b> Ringe (Sage, 34/22/14/8 %); <b style="color:#fff">Ebene 2</b> Punkt + Ring (Glas-Ebene, bekommt Spiegelung vom System). Getönt/Klar/Dunkel werden aus den Ebenen erzeugt.</li>
+      <li>Ersetzt <code>App/FocusApp/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png</code>. Kein Text, kein Gehirn.</li>
+      <li>Ringstärke ab 1024 px mind. 10 px, damit sie bei 29 pt (Einstellungen) nicht verschwinden; dort bleibt im Zweifel nur Punkt + erster Ring.</li>
+    </ul></div>
+    <div class="card"><h3>Grundlage</h3><ul>
+      <li>HIG <code>app-icons.md</code>: einfache, zentrierte Form, Ebenen, kein Text, Varianten Dunkel/Getönt/Klar aus dem hellen Icon abgeleitet. <span class="tag k">Konvention</span></li>
+      <li>HIG <code>branding.md</code>: Identität in wenigen, definierenden Momenten – Icon = Logo = Home-Hintergrund. <span class="tag k">Konvention</span></li>
+      <li>docs/neuro-hero-assets.md §1–2: keine Aktivierungsdarstellung, kein Bloom. Das heutige Icon verletzt beides.</li>
+      <li>Motivwahl A vs. B vs. C: <span class="tag g">Geschmack</span></li>
+    </ul></div>
+    <div class="card"><h3>Leitplanken</h3><ul>
+      <li>Markenänderung → nur Vorschlag, Entscheidung beim Nutzer.</li>
+      <li>Endgültiges Icon von Hand in Icon Composer zeichnen, Herkunft/Lizenz dokumentieren (wie bei Hero-Assets).</li>
+    </ul><span class="flag">Marke → Freigabe nötig</span></div>
+    <div class="card"><h3>Aufwand · Risiko</h3><p>Konzept <b style="color:#fff">S</b>, finales Asset <b style="color:#fff">M</b>. Risiko <b style="color:#fff">gering</b> (kein Code). Hoher Wow-Hebel: das Icon ist der erste Eindruck – noch vor dem ersten Start.</p></div>
+  </div>
+</div>
+</body>
+</html>

@@ -350,13 +350,13 @@ struct PeripheralCompletionView: View {
         let record = session.peripheralAttention
         ScrollView {
             VStack(alignment: .leading, spacing: FocusSpacing.screen) {
-                ResultHeader(completed: session.phase == .completed,
+                ResultHeader(arrival: true, activeSeconds: TrainingActivity.activeSeconds(session), completed: session.phase == .completed,
                              title: session.phase == .completed ? "Training abgeschlossen" : "Training beendet",
                              subtitle: PeripheralAttention.name)
                     .padding(.top, FocusSpacing.s)
-                FactsCard(facts: [("Trainingsmodus", record?.modeId.displayName ?? "–"),
+                FactsCard(facts: ArrivalFacts.trimmed([("Trainingsmodus", record?.modeId.displayName ?? "–"),
                                   ("Aktive Trainingszeit", "\(Int(((record?.activeTrainingMs ?? 0) / 1000).rounded())) Sekunden"),
-                                  ("Ausführung", "Selbstgesteuert")])
+                                  ("Ausführung", "Selbstgesteuert")], completed: session.phase == .completed))
                 if let display = record?.display {
                     // Task metrics (measurement role: Neural Blue) – describe the task only.
                     FactsCard(facts: [("Gültige Berührungen", "\(display.hitCount)"), ("Timeouts", "\(display.timeoutCount)")],

@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>V5 Designsystem</title>
+<link rel="stylesheet" href="assets/focus-v5.css">
+<style>
+.sec{margin-top:56px}
+.sec > h2{font-size:11px;font-weight:600;letter-spacing:2.2px;text-transform:uppercase;color:var(--v5-muted);margin-bottom:16px;display:flex;gap:12px;align-items:center}
+.sec > h2::after{content:"";flex:1;height:1px;background:var(--v5-hairline)}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(420px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.panel{background:var(--v5-surface);border:1px solid var(--v5-hairline);border-radius:var(--r-card);padding:20px}
+.panel h4{font-size:15px;font-weight:600;color:var(--v5-text);margin-bottom:4px}
+.panel .d{font-size:13px;color:var(--v5-muted);line-height:1.5;margin-bottom:14px}
+.sw{display:flex;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--v5-hairline)}
+.sw:first-of-type{border-top:0}
+.sw .c{width:44px;height:44px;border-radius:12px;flex:none;border:1px solid rgba(255,255,255,.08)}
+.sw .n{flex:1;min-width:0}
+.sw .n b{display:block;font-size:13.5px;color:var(--v5-text);font-weight:600}
+.sw .n span{font:12px var(--mono);color:var(--v5-muted)}
+.sw .cr{font-size:12px;color:var(--v5-text2);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sw .cr em{font-style:normal;color:var(--v5-muted)}
+.do{display:flex;gap:16px;flex-wrap:wrap}
+.do > div{flex:1;min-width:240px;border-radius:16px;padding:16px;background:var(--v5-bg);border:1px solid var(--v5-hairline)}
+.do .h{font-size:11px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;margin-bottom:12px}
+.do .ok .h{color:var(--v5-green-bright)} .do .no .h{color:var(--v5-error)}
+.do li{font-size:13px;line-height:1.55;margin-left:16px;color:var(--v5-text2)}
+.typo .r{display:grid;grid-template-columns:150px 1fr 220px;gap:16px;align-items:baseline;padding:12px 0;border-top:1px solid var(--v5-hairline)}
+.typo .r:first-child{border-top:0}
+.typo .k{font:12px var(--mono);color:var(--v5-green-text)}
+.typo .m{font-size:12px;color:var(--v5-muted)}
+.sp{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap}
+.sp div{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11px;color:var(--v5-muted);font-variant-numeric:tabular-nums}
+.sp i{display:block;background:rgba(106,185,141,.35);border:1px solid rgba(106,185,141,.6)}
+.rd{display:flex;gap:16px;flex-wrap:wrap}
+.rd div{width:92px;height:92px;border:1px solid var(--v5-hairline-strong);background:var(--v5-elevated);display:grid;place-items:center;font-size:11px;color:var(--v5-text2);text-align:center;line-height:1.35}
+.mat{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;position:relative;padding:22px;border-radius:20px;overflow:hidden;
+  background:url(assets/v5-nature-ridge.svg) center/cover}
+.mat > div{height:150px;padding:14px;font-size:12px;color:var(--v5-text2);display:flex;flex-direction:column;justify-content:flex-end}
+.mat b{display:block;color:var(--v5-text);font-size:13px;margin-bottom:2px}
+.comp{display:flex;flex-direction:column;gap:14px;max-width:353px}
+.motion{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.motion .stage{height:150px;border-radius:16px;background:var(--v5-bg);border:1px solid var(--v5-hairline);display:grid;place-items:center;position:relative;overflow:hidden}
+.motion .cap{font-size:12px;color:var(--v5-muted);margin-top:8px;line-height:1.45}
+.motion .cap b{color:var(--v5-text2)}
+table.h{width:100%;border-collapse:collapse;font-size:13px}
+table.h th{text-align:left;font-weight:600;color:var(--v5-muted);font-size:11px;letter-spacing:1.2px;text-transform:uppercase;padding:8px 10px 8px 0;border-bottom:1px solid var(--v5-hairline-strong)}
+table.h td{padding:9px 10px 9px 0;border-bottom:1px solid var(--v5-hairline);color:var(--v5-text2);vertical-align:top}
+table.h td:first-child{color:var(--v5-text)}
+.icon{width:180px;height:180px;border-radius:40px;position:relative;overflow:hidden;flex:none;
+  background:radial-gradient(70% 70% at 30% 18%,#17271F,#08100D 70%);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 20px 40px rgba(0,0,0,.5)}
+.icon .r1,.icon .r2{position:absolute;left:50%;top:50%;border-radius:50%;transform:translate(-50%,-50%)}
+.icon .r1{width:116px;height:116px;border:1px solid rgba(217,196,156,.55)}
+.icon .r2{width:62px;height:62px;border:1px solid rgba(106,185,141,.35)}
+.icon .dot{position:absolute;left:50%;top:50%;width:22px;height:22px;border-radius:50%;transform:translate(-50%,-50%);background:#8FD1AC}
+.exec{width:240px;height:520px;border-radius:36px;background:#000;position:relative;flex:none;box-shadow:0 0 0 1px #2A322F,0 0 0 8px #0A0D0C,0 0 0 9px #262C2A}
+.exec .x{position:absolute;left:50%;top:50%;width:18px;height:18px;transform:translate(-50%,-50%)}
+.exec .x::before,.exec .x::after{content:"";position:absolute;background:#fff;left:50%;top:50%;transform:translate(-50%,-50%)}
+.exec .x::before{width:18px;height:2px}.exec .x::after{width:2px;height:18px}
+.exec .t{position:absolute;width:14px;height:14px;border-radius:50%;background:#fff;left:22%;top:30%}
+.flex{display:flex;gap:28px;align-items:center;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="eyebrow">FOCUS V5 · Designsystem · Konzept (kein App-Code)</div>
+  <h1>Dark Luxury, ruhig gebaut</h1>
+  <p class="lede">Token-Tafel für FOCUS V5. Tiefschwarze, leicht grüne Flächen; <b>Neural Green</b> bleibt die Farbe für Training, Aktion und Daten; <b>Champagne Gold</b> ersetzt Neural Blue, Deep Violet und Warm Gold als einzigen zweiten Akzent – sparsam für Labels, Hairlines, Primär-Button und Icon-Details. Kontrastwerte sind gerechnet (WCAG 2.2, relative Luminanz). Volle Begründung und Mapping: <code>docs/design/FOCUS_V5.md</code>.</p>
+  <div class="controls"><button class="btn gold" onclick="replay()">↻ Motion abspielen</button></div>
+
+  <div class="sec"><h2>Farbe</h2>
+    <div class="grid g3">
+      <div class="panel"><h4>Flächen</h4><div class="d">Kontrast von Text Primary darauf.</div>
+        <div class="sw"><span class="c" style="background:#060A09"></span><div class="n"><b>background</b><span>#060A09</span></div><div class="cr">17,6 : 1</div></div>
+        <div class="sw"><span class="c" style="background:#09100D"></span><div class="n"><b>backgroundSecondary</b><span>#09100D</span></div><div class="cr">17,0 : 1</div></div>
+        <div class="sw"><span class="c" style="background:#0C1311"></span><div class="n"><b>surface</b><span>#0C1311 → top #101916</span></div><div class="cr">16,7 : 1</div></div>
+        <div class="sw"><span class="c" style="background:#131C19"></span><div class="n"><b>surfaceElevated</b><span>#131C19</span></div><div class="cr">15,4 : 1</div></div>
+        <div class="sw"><span class="c" style="background:#1C2B25"></span><div class="n"><b>surfaceSelected</b><span>#1C2B25</span></div><div class="cr">13,1 : 1</div></div>
+        <div class="sw"><span class="c" style="background:linear-gradient(90deg,rgba(255,255,255,.07),rgba(255,255,255,.12)),#0C1311"></span><div class="n"><b>hairline / hairlineStrong</b><span>white 7 % / 12 %</span></div><div class="cr"><em>Deko</em></div></div>
+      </div>
+      <div class="panel"><h4>Neural Green · Training, Aktion, Daten</h4><div class="d">Kontrast auf background / surface.</div>
+        <div class="sw"><span class="c" style="background:#6AB98D"></span><div class="n"><b>green</b> (= sageGreen)<span>#6AB98D</span></div><div class="cr">8,5 / 8,0</div></div>
+        <div class="sw"><span class="c" style="background:#8FD1AC"></span><div class="n"><b>greenBright</b><span>#8FD1AC</span></div><div class="cr">11,3 / 10,6</div></div>
+        <div class="sw"><span class="c" style="background:#A9E3C4"></span><div class="n"><b>greenText</b><span>#A9E3C4</span></div><div class="cr">13,7 / 13,0</div></div>
+        <div class="sw"><span class="c" style="background:#5B7065"></span><div class="n"><b>chartBarRest</b><span>#5B7065</span></div><div class="cr">3,7 / 3,5 <em>Grafik ≥ 3</em></div></div>
+        <div class="sw"><span class="c" style="background:#2F5E47"></span><div class="n"><b>greenDeep</b><span>#2F5E47 · nur Flächen-Tönung</span></div><div class="cr"><em>kein Text</em></div></div>
+      </div>
+      <div class="panel"><h4>Champagne Gold · zweiter Akzent</h4><div class="d">Kontrast auf background / surface.</div>
+        <div class="sw"><span class="c" style="background:#D9C49C"></span><div class="n"><b>gold</b> · Labels, Icons<span>#D9C49C</span></div><div class="cr">11,7 / 11,0</div></div>
+        <div class="sw"><span class="c" style="background:#B59A6B"></span><div class="n"><b>goldLine</b> · Hairlines, Ringe<span>#B59A6B</span></div><div class="cr">7,4 / 7,0</div></div>
+        <div class="sw"><span class="c" style="background:linear-gradient(#EADCBE,#CBB487)"></span><div class="n"><b>goldFill</b> · Primär-Button<span>#EADCBE → #CBB487</span></div><div class="cr"><em>Fläche</em></div></div>
+        <div class="sw"><span class="c" style="background:#17140D"></span><div class="n"><b>textOnGold</b><span>#17140D</span></div><div class="cr">13,6 / 9,1 <em>auf Fill</em></div></div>
+      </div>
+      <div class="panel"><h4>Text</h4><div class="d">Kontrast auf background / surface / surfaceSelected.</div>
+        <div class="sw"><span class="c" style="background:#F3F1EC"></span><div class="n"><b>textPrimary</b> · warmes Off-White<span>#F3F1EC</span></div><div class="cr">17,6 / 16,7 / 13,1</div></div>
+        <div class="sw"><span class="c" style="background:#C3CAC6"></span><div class="n"><b>textSecondary</b><span>#C3CAC6</span></div><div class="cr">11,9 / 11,3 / 8,9</div></div>
+        <div class="sw"><span class="c" style="background:#8F9994"></span><div class="n"><b>textMuted</b><span>#8F9994</span></div><div class="cr">6,8 / 6,4 / 5,0</div></div>
+        <div class="sw"><span class="c" style="background:#5E6863"></span><div class="n"><b>textFaint</b> · nur Chevrons/Deko<span>#5E6863</span></div><div class="cr">3,5 / 3,3 <em>kein Fließtext</em></div></div>
+      </div>
+      <div class="panel"><h4>Status</h4><div class="d">Immer mit Symbol + Text, nie nur Farbe.</div>
+        <div class="sw"><span class="c" style="background:#E2A15A"></span><div class="n"><b>warning</b> · neu, orangestichiger<span>#E2A15A (alt #D9B36B)</span></div><div class="cr">9,0 / 8,5</div></div>
+        <div class="sw"><span class="c" style="background:#E07F6E"></span><div class="n"><b>error</b><span>#E07F6E (alt #D97B6B)</span></div><div class="cr">7,0 / 6,7</div></div>
+        <div class="sw"><span class="c" style="background:#8FD1AC"></span><div class="n"><b>success</b> = greenBright<span>#8FD1AC</span></div><div class="cr">11,3 / 10,6</div></div>
+        <p class="d" style="margin:10px 0 0">Gold vs. alte Warnfarbe #D9B36B wären verwechselbar – daher Warnung Richtung Orange verschoben (Abstand zu Gold 1,3 : 1 Helligkeit, klar anderer Farbton).</p>
+      </div>
+      <div class="panel"><h4>Entfällt (Mapping in FOCUS_V5.md)</h4><div class="d">Werden durch Gold bzw. Neutral ersetzt.</div>
+        <div class="sw"><span class="c" style="background:#78A9D1;opacity:.45"></span><div class="n"><b>neuralBlue</b> → Neutral + gold-Bezugspunkt<span>#78A9D1</span></div></div>
+        <div class="sw"><span class="c" style="background:#9988C2;opacity:.45"></span><div class="n"><b>deepViolet</b> → Neutral (Linien-Gehirn)<span>#9988C2</span></div></div>
+        <div class="sw"><span class="c" style="background:#C9A66B;opacity:.45"></span><div class="n"><b>warmGold</b> → gold<span>#C9A66B</span></div></div>
+      </div>
+    </div>
+    <div class="do" style="margin-top:16px">
+      <div class="ok"><div class="h">Gold – ja</div><ul><li>Ein Abschnitts-Label pro Screen („Heute im Fokus", „Session gespeichert", „Messung")</li><li>Der eine Primär-Button</li><li>Hairline oben an der Hero-Karte, Bezugspunkt „heute" in Charts</li><li>Icon-Details (Fixationsring im Logo/App-Icon)</li></ul></div>
+      <div class="no"><div class="h">Gold – nein</div><ul><li>Große Flächen, Hintergründe, Verläufe über ganze Karten</li><li>Leistung, Rang, „besser/schlechter" (Gold ≠ Medaille)</li><li>Glow, Bloom, Lichtpunkte, Glitzer</li><li>Irgendetwas im Training (EXECUTE)</li></ul></div>
+    </div>
+  </div>
+
+  <div class="sec"><h2>Material, Licht, Tiefe</h2>
+    <div class="mat">
+      <div class="card"><b>card</b>surface-Verlauf top→base, Hairline 7 %, Innenkante 3,5 % Weiß</div>
+      <div class="hero"><b>hero</b>Innenlicht Radial Sage 13 % links oben, Champagner-Hairline oben (55 %), Radius 28</div>
+      <div class="glass" style="border-radius:22px"><b>glass</b>nur funktionale Ebene: Tab-Bar, Segment, Back-Button. Blur 24, Sättigung 140 %</div>
+    </div>
+    <p class="note" style="max-width:none;margin-top:10px">Tiefe entsteht über drei Stufen (bg → card → glass) und Licht von oben links – keine Schlagschatten auf Schwarz, kein Neon. Glas nie auf Inhalt, nur auf Navigation (HIG Liquid Glass).</p>
+  </div>
+
+  <div class="sec"><h2>Typografie · SF Pro (System), Dynamic Type</h2>
+    <div class="panel typo">
+      <div class="r"><span class="k">hero</span><span class="t-hero">18<span class="t-unit" style="font-size:24px">min</span>15<span class="t-unit" style="font-size:24px">s</span></span><span class="m">SF Pro Display Light 56 · −1,6 · tabular · .largeTitle</span></div>
+      <div class="r"><span class="k">metric</span><span class="t-metric">642<span class="t-unit">ms</span></span><span class="m">Display Light 34 · −0,8 · tabular · .largeTitle</span></div>
+      <div class="r"><span class="k">largeTitle</span><span class="t-large">Fortschritt</span><span class="m">Display Semibold 34 · −0,6 · .largeTitle</span></div>
+      <div class="r"><span class="k">title</span><span class="t-title">Konvergenz &amp; Divergenz</span><span class="m">Display Semibold 24 · −0,4 · .title2</span></div>
+      <div class="r"><span class="k">headline</span><span class="t-head">Präzise Sakkaden</span><span class="m">Text Semibold 17 · −0,2 · .headline</span></div>
+      <div class="r"><span class="k">body</span><span class="t-body">Gezielte horizontale Blickwechsel zwischen zwei Zielen.</span><span class="m">Text Regular 16 / 1,45 · .callout</span></div>
+      <div class="r"><span class="k">secondary</span><span class="t-sec">Visuelle Kontrolle · 30 s · 1 Modus</span><span class="m">Text Regular 14 · .subheadline</span></div>
+      <div class="r"><span class="k">eyebrow</span><span class="t-eyebrow gold">Heute im Fokus</span><span class="m">Text Semibold 11 · +2,2 · Versalien · .caption2</span></div>
+      <div class="r"><span class="k">caption / axis</span><span class="t-cap num">aktive Trainingszeit · 20.–26. Oktober · 10 min</span><span class="m">Text Regular 12 / 11 · .caption1</span></div>
+      <div class="r"><span class="k">button</span><span style="font:600 17px var(--sans);color:var(--v5-text)">Training starten</span><span class="m">Text Semibold 17 · Satzschreibung · .headline</span></div>
+    </div>
+    <p class="note" style="max-width:none;margin-top:10px">Große Zahlen leicht (Light), Überschriften kräftig (Semibold) – der Kontrast der Gewichte ersetzt Farbe. Keine neue Schrift als Asset: SF Pro / SF Pro Display sind System. Versalien-Tracking nur noch für das kleine Label, nicht mehr für Buttons und Nav-Titel.</p>
+  </div>
+
+  <div class="sec"><h2>Raster · Abstände · Radien</h2>
+    <div class="grid g2">
+      <div class="panel"><h4>Spacing · 4-pt-Raster</h4><div class="d">Seitenrand 20 (heute 14), Kartenpadding 20 (heute 18), Abstand zwischen Karten 14–16.</div>
+        <div class="sp"><div><i style="width:4px;height:4px"></i>4</div><div><i style="width:8px;height:8px"></i>8</div><div><i style="width:12px;height:12px"></i>12</div><div><i style="width:16px;height:16px"></i>16</div><div><i style="width:20px;height:20px"></i>20</div><div><i style="width:24px;height:24px"></i>24</div><div><i style="width:32px;height:32px"></i>32</div><div><i style="width:40px;height:40px"></i>40</div><div><i style="width:48px;height:48px"></i>48</div></div></div>
+      <div class="panel"><h4>Radien · continuous</h4><div class="d">Innen-Radius = Außen-Radius − Abstand (konzentrisch).</div>
+        <div class="rd"><div style="border-radius:28px">hero<br>28</div><div style="border-radius:22px">card<br>22</div><div style="border-radius:16px">row<br>16</div><div style="border-radius:14px">tile<br>14</div><div style="border-radius:12px">control<br>12</div><div style="border-radius:999px">pill<br>∞</div></div></div>
+    </div>
+  </div>
+
+  <div class="sec"><h2>Komponenten</h2>
+    <div class="flex" style="align-items:flex-start">
+      <div class="comp">
+        <div class="cta">Training starten <span class="ic i-arrow" style="width:18px;height:18px"></span></div>
+        <div class="cta secondary">Verlauf ansehen</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap"><span class="chip"><span class="ic i-clock"></span>30 s</span><span class="chip"><span class="ic i-layers"></span>2 Modi</span><span class="chip"><span class="fix" style="width:9px;height:9px"></span>Zuletzt gestern</span><span class="chip" style="color:var(--v5-text2)">vorläufig</span></div>
+        <div class="seg glass"><span class="on">Woche</span><span>Monat</span><span>3 Monate</span><span>Jahr</span></div>
+      </div>
+      <div class="phone" style="height:240px;width:393px;border-radius:28px">
+        <div class="tabbar glass" style="bottom:20px"><span class="ti on"><span class="ic i-home"></span>Home</span><span class="ti"><span class="ic i-train"></span>Training</span><span class="ti"><span class="ic i-chart"></span>Fortschritt</span><span class="ti"><span class="ic i-person"></span>Profil</span></div>
+        <div style="padding:22px 20px"><div class="card" style="padding:0">
+          <div style="display:flex;gap:14px;align-items:center;padding:12px 16px"><span style="width:56px;height:56px;border-radius:14px;background:#0A110F;border:1px solid var(--v5-hairline);display:grid;place-items:center"><svg width="40" height="40" viewBox="0 0 60 64" fill="none" stroke="#6AB98D" stroke-width="1.6"><circle cx="30" cy="6" r="3.5" fill="#6AB98D"/><path d="M30 6 14 48M30 6l16 42"/><circle cx="14" cy="50" r="9"/><circle cx="46" cy="50" r="9"/></svg></span><div style="flex:1"><div class="t-eyebrow" style="font-size:10.5px;letter-spacing:1.6px">Visuelle Kontrolle</div><div class="t-head">Konvergenz &amp; Divergenz</div><div class="t-cap" style="font-size:13px"><span style="color:var(--v5-text2)">gestern</span> · 30 s · 1 Modus</div></div><span class="ic i-chev chev"></span></div>
+        </div></div>
+      </div>
+    </div>
+    <p class="note" style="max-width:none;margin-top:12px">Primär-Button: 54 pt hoch, Kapsel, Champagner-Verlauf mit 1-px-Lichtkante oben; Touch-Ziele ≥ 44 pt (HIG). Schwebende Glas-Tab-Bar = D-015 Variante A (System-<code>TabView</code> ab iOS 26) → Freigabe nötig.</p>
+  </div>
+
+  <div class="sec"><h2>Motion · Haptik</h2>
+    <div class="motion anim">
+      <div><div class="stage"><div class="card rise" style="width:200px;height:84px;--d:0"></div></div><p class="cap"><b>Erscheinen</b> – 10 pt Steigen + Fade, Spring ohne Überschwingen ≈ <code>.spring(duration: 0.5, bounce: 0)</code>, 60 ms versetzt, max. 6 Elemente.</p></div>
+      <div><div class="stage"><div style="display:flex;gap:10px;align-items:flex-end;height:90px"><i class="bar" style="display:block;width:12px;height:30px;border-radius:5px 5px 2px 2px;background:#5B7065;--d:0"></i><i class="bar" style="display:block;width:12px;height:52px;border-radius:5px 5px 2px 2px;background:#5B7065;--d:1"></i><i class="bar" style="display:block;width:12px;height:88px;border-radius:5px 5px 2px 2px;background:#6AB98D;--d:2"></i><i class="bar" style="display:block;width:12px;height:40px;border-radius:5px 5px 2px 2px;background:#5B7065;--d:3"></i></div></div><p class="cap"><b>Daten zeigen</b> – Balken wachsen 0,6 s ease-out, 40 ms versetzt; nur beim ersten Erscheinen (<code>FocusMotion.reveal</code> → 0,6 s).</p></div>
+      <div><div class="stage"><svg width="72" height="72" viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="30" stroke="rgba(255,255,255,.1)" stroke-width="1.5"/><circle class="draw" cx="32" cy="32" r="30" stroke="#6AB98D" stroke-width="1.5" stroke-linecap="round" transform="rotate(-90 32 32)" style="--len:189;--dd:150ms"/><path class="draw" d="M22 33l7 7 13-15" stroke="#A9E3C4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="--len:32;--dd:760ms"/></svg></div><p class="cap"><b>Ankommen</b> – Ring 0,6 s (<code>arrivalRing</code>), Haken 0,36 s; dabei genau eine <code>.success</code>-Haptik.</p></div>
+    </div>
+    <div class="panel" style="margin-top:16px"><table class="h">
+      <tr><th>Moment</th><th>Haptik (<code>sensoryFeedback</code>)</th><th>Regel</th></tr>
+      <tr><td>Training starten</td><td><code>.impact(weight: .light)</code></td><td>Einmal beim Tippen; danach Ruhe.</td></tr>
+      <tr><td>Session abgeschlossen</td><td><code>.success</code></td><td>Synchron zum Ring-Schluss; nie für Leistung.</td></tr>
+      <tr><td>Segment / Zeitraum wechseln</td><td><code>.selection</code></td><td>Nur bei echter Wertänderung.</td></tr>
+      <tr><td>Löschen / Papierkorb</td><td><code>.warning</code></td><td>Nur bei destruktiver Bestätigung.</td></tr>
+      <tr><td>Während des Trainings (EXECUTE)</td><td>– unverändert –</td><td>V5 fügt dort keine Haptik hinzu.</td></tr>
+    </table></div>
+    <p class="note" style="max-width:none;margin-top:10px">Reduce Motion: alles wird zum 150-ms-Crossfade (<code>FocusMotion.resolved</code>); in diesem Dokument per <code>prefers-reduced-motion</code> nachgebildet.</p>
+  </div>
+
+  <div class="sec"><h2>Bildsprache</h2>
+    <div class="grid g3">
+      <div class="panel"><h4>Gehirn – ruhig</h4><div class="d">Anatomische Linien mit versetzten Tiefen-Schalen. Keine Licht-/Aktivierungspunkte, keine Areal-Färbung, kein Glow. Nur Hero (Home) und Wissenschafts-Seite.</div>
+        <div style="background:var(--v5-bg);border-radius:16px;padding:10px;border:1px solid var(--v5-hairline)"><img src="assets/v5-brain.svg" alt="" style="width:100%;display:block"></div></div>
+      <div class="panel"><h4>Natur – Kontrast</h4><div class="d">Ruhige Landschaft (Dunst, Bergkämme, Wasser), entsättigt, dunkel. Nur außerhalb des Trainings: Ergebnis, Erst-Start. Hier: Platzhalter-Grafik.</div>
+        <div style="border-radius:16px;overflow:hidden;border:1px solid var(--v5-hairline)"><img src="assets/v5-nature-ridge.svg" alt="" style="width:100%;display:block;height:190px;object-fit:cover"></div></div>
+      <div class="panel"><h4>App-Icon – Fixationspunkt (D-019 A)</h4><div class="d">Bleibt beim Punkt; V5 fließt ein: Champagner-Ring als Icon-Detail, Grün nur im Punkt.</div>
+        <div style="display:grid;place-items:center;padding:6px 0"><div class="icon"><span class="r1"></span><span class="r2"></span><span class="dot"></span></div></div></div>
+    </div>
+  </div>
+
+  <div class="sec"><h2>Grenze: Training (EXECUTE) bleibt unverändert</h2>
+    <div class="flex">
+      <div class="exec"><span class="x"></span><span class="t"></span></div>
+      <div style="max-width:620px">
+        <p class="t-body" style="color:var(--v5-text2);line-height:1.6">Stimulus-Screens (<code>StimulusCanvas*</code>, <code>StimulusPresenter</code>, <code>DisplayLinkTrialRunner</code>) behalten ihre eigenen Task-Farben (<code>fixationColorHex</code>, <code>targetColorHex</code>) und ihren reinen Hintergrund. V5-Tokens wirken dort <b style="color:var(--v5-text)">nicht</b>: kein Gold, kein Glas, keine Verläufe, keine neue Haptik oder Motion.</p>
+        <p class="t-sec" style="margin-top:12px;line-height:1.6"><b style="color:var(--v5-text)">Zu prüfen bei der Umsetzung:</b> (1) Ändert sich <code>FocusColor.backgroundPrimary</code> (#070C0A → #060A09), darf das nicht über geteilte Tokens in Vorbereitungs-/Countdown-Ansichten der Drills durchschlagen, falls diese Teil der Timing-Messung sind. (2) Die Glas-Tab-Bar muss während EXECUTE vollständig ausgeblendet bleiben (heute Vollbild). (3) Kein <code>backdrop-filter</code>/Blur über laufenden Stimuli – Blur kostet GPU-Zeit und kann Frame-Intervalle verlängern.</p>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="assets/focus-v5.js"></script>
+</body>
+</html>

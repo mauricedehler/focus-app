@@ -27,7 +27,8 @@ struct SectionLabel: View {
     var color: Color = FocusColor.textSecondary
     var body: some View {
         Text(text.uppercased()).focusFont(.cardLabel).foregroundStyle(color)
-            .lineLimit(2).minimumScaleFactor(0.9)
+            // Long single words ("TRAININGSAKTIVITÄT") shrink slightly at the largest sizes instead of being truncated (D-020).
+            .lineLimit(2).minimumScaleFactor(0.75).allowsTightening(true)
             .fixedSize(horizontal: false, vertical: true)
     }
 }
@@ -75,7 +76,7 @@ struct PrimaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         HStack(spacing: FocusSpacing.s) {
             configuration.label.textCase(.uppercase)
-            if showsArrow { Image(systemName: "arrow.right").font(.system(size: 15, weight: .semibold)) }
+            if showsArrow { Image(systemName: "arrow.right").font(.system(size: FocusIconSize.regular, weight: .semibold)) }
         }
         .focusFont(.button)
         .foregroundStyle(FocusColor.textOnAccent)
@@ -153,8 +154,34 @@ extension ActivityRange {
 struct TimeRangeSelector: View {
     @Binding var selection: ActivityRange
     var ranges: [ActivityRange] = ActivityRange.allCases
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
+        if dynamicTypeSize.isAccessibilitySize { compactMenu } else { segments }
+    }
+
+    /// Accessibility text sizes: four segments no longer fit without splitting words, so the range becomes a menu (D-001).
+    private var compactMenu: some View {
+        Menu {
+            Picker("Zeitraum", selection: $selection) {
+                ForEach(ranges, id: \.self) { Text($0.displayName).tag($0) }
+            }
+        } label: {
+            HStack(spacing: FocusSpacing.xs) {
+                Text(selection.displayName).focusFont(.secondary).foregroundStyle(FocusColor.textPrimary)
+                Spacer(minLength: FocusSpacing.xs)
+                Image(systemName: "chevron.up.chevron.down").font(.system(size: FocusIconSize.small, weight: .semibold))
+                    .foregroundStyle(FocusColor.textSecondary)
+            }
+            .padding(.horizontal, FocusSpacing.m)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .background(FocusColor.surfacePrimary, in: Capsule())
+            .overlay(Capsule().strokeBorder(FocusColor.borderDefault, lineWidth: 1))
+        }
+        .accessibilityLabel("Zeitraum: \(selection.displayName)")
+    }
+
+    private var segments: some View {
         HStack(spacing: 0) {
             ForEach(ranges, id: \.self) { range in
                 Button { selection = range } label: {
@@ -172,6 +199,7 @@ struct TimeRangeSelector: View {
         .padding(3)
         .background(FocusColor.surfacePrimary, in: Capsule())
         .overlay(Capsule().strokeBorder(FocusColor.borderDefault, lineWidth: 1))
+        .sensoryFeedback(.selection, trigger: selection)
     }
 }
 
@@ -236,13 +264,39 @@ struct SkillRadarWeb: View {
 
 // MARK: Brand and decoration
 
-/// "‹○›" brand mark next to the FOCUS wordmark.
+/// The fixation mark (D-010): a small Sage Green dot inside a fine ring – the one recurring brand element (logo, active
+/// tab, newest session, today in the chart, status chip). Never used on training (EXECUTE) screens, so it can never be
+/// mistaken for a drill target.
+struct FixationMark: View {
+    enum Size { case regular, small, logo }
+    var size: Size = .regular
+    var color: Color = FocusColor.sageGreen
+
+    private var metrics: (ring: CGFloat, dot: CGFloat) {
+        switch size {
+        case .regular: (14, 6)
+        case .small: (10, 4)
+        case .logo: (11, 4.5)
+        }
+    }
+
+    var body: some View {
+        ZStack {
+            Circle().strokeBorder(color.opacity(0.45), lineWidth: 1)
+            Circle().fill(color).frame(width: metrics.dot, height: metrics.dot)
+        }
+        .frame(width: metrics.ring, height: metrics.ring)
+        .accessibilityHidden(true)
+    }
+}
+
+/// "‹◉›" brand mark next to the FOCUS wordmark: the open circle of the reference now holds the fixation dot (D-010).
 struct FocusLogo: View {
     var body: some View {
         HStack(spacing: FocusSpacing.s) {
-            HStack(spacing: 1) {
+            HStack(spacing: 2) {
                 Image(systemName: "chevron.left")
-                Circle().strokeBorder(lineWidth: 1.6).frame(width: 8, height: 8)
+                FixationMark(size: .logo, color: FocusColor.accentText)
                 Image(systemName: "chevron.right")
             }
             .font(.system(size: 12, weight: .semibold))
@@ -254,14 +308,33 @@ struct FocusLogo: View {
     }
 }
 
-/// Dark, photographic mountain landscape behind the greeting (decorative, static). Taken from the design reference
-/// (Drafts/design-reference.png), upscaled for Retina and faded to transparent on the left, top and bottom so it
-/// dissolves into the app background and never competes with the greeting.
-struct MountainBackdrop: View {
+/// Home background (D-010, variant A "Blickfeld"): five static isopter-like ellipses (0.5 pt hairlines, Sage Green
+/// 22 % → 8 %) around a fixation point, fading out to the left and to the bottom so the greeting stays calm. Replaces
+/// the photographic mountain backdrop. No motion, no glow.
+struct GazeFieldBackdrop: View {
+    /// Fixation point relative to the view.
+    var focus = UnitPoint(x: 0.72, y: 0.52)
+
     var body: some View {
-        Group {
-            if let image = UIImage(named: "home-mountains", in: .module, with: nil) {
-                Image(uiImage: image).resizable().interpolation(.high).aspectRatio(contentMode: .fill)
+        GeometryReader { g in
+            let c = CGPoint(x: g.size.width * focus.x, y: g.size.height * focus.y)
+            ZStack {
+                Canvas { ctx, _ in
+                    for (i, r) in [16.0, 34, 56, 82, 112].enumerated() {
+                        let rect = CGRect(x: c.x - r * 1.25 - r * 0.08, y: c.y - r + r * 0.04, width: r * 2.5, height: r * 2)
+                        ctx.stroke(Path(ellipseIn: rect), with: .color(FocusColor.sageGreen.opacity(0.22 - Double(i) * 0.035)),
+                                   lineWidth: 0.5)
+                    }
+                    var axes = Path()
+                    axes.move(to: CGPoint(x: c.x - 160, y: c.y)); axes.addLine(to: CGPoint(x: g.size.width, y: c.y))
+                    axes.move(to: CGPoint(x: c.x, y: 0)); axes.addLine(to: CGPoint(x: c.x, y: g.size.height))
+                    ctx.stroke(axes, with: .color(FocusColor.sageGreen.opacity(0.08)), lineWidth: 0.5)
+                }
+                .mask(LinearGradient(stops: [.init(color: .clear, location: 0.15), .init(color: .white, location: 0.65)],
+                                     startPoint: .leading, endPoint: .trailing))
+                .mask(LinearGradient(stops: [.init(color: .white, location: 0.55), .init(color: .clear, location: 1)],
+                                     startPoint: .top, endPoint: .bottom))
+                FixationMark().position(c)
             }
         }
         .allowsHitTesting(false)
@@ -280,7 +353,7 @@ struct FocusTabBar: View {
             item(.home, "Home", "house", "house.fill")
             item(.training, "Training", NeuroTabGlyph.name, NeuroTabGlyph.name)
             item(.breathwork, "Breathwork", "wind", "wind")
-            item(.progress, "Progress", "chart.bar", "chart.bar.fill")
+            item(.progress, "Fortschritt", "chart.bar", "chart.bar.fill")
             item(.profile, "Profil", "person", "person.fill")
         }
         .padding(.top, FocusSpacing.xs)
@@ -296,15 +369,22 @@ struct FocusTabBar: View {
                 if icon == NeuroTabGlyph.name {
                     NeuroTabGlyph().frame(width: 26, height: 24)
                 } else {
-                    Image(systemName: active ? activeIcon : icon).font(.system(size: 19, weight: .light)).frame(height: 24)
+                    Image(systemName: active ? activeIcon : icon).font(.system(size: FocusIconSize.large, weight: .light)).frame(height: 24)
                 }
-                Text(title).focusFont(.tab)
+                Text(title).focusFont(.tab).lineLimit(1)
             }
             .foregroundStyle(active ? FocusColor.accentText : FocusColor.textMuted)
             .frame(maxWidth: .infinity, minHeight: 44)
+            // Active tab: the fixation dot above the icon – state is shown by shape, not by colour alone (D-010).
+            .overlay(alignment: .top) {
+                if active { Circle().fill(FocusColor.sageGreen).frame(width: 4, height: 4).offset(y: -6) }
+            }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        // Like the system tab bar: labels stop growing at xLarge; larger sizes use the Large Content Viewer (D-001).
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+        .accessibilityShowsLargeContentViewer { Label(title, systemImage: activeIcon == NeuroTabGlyph.name ? "eye" : activeIcon) }
         .accessibilityAddTraits(active ? [.isSelected, .isButton] : .isButton)
     }
 }

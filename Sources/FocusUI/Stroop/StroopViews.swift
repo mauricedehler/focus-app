@@ -300,12 +300,12 @@ struct StroopCompletionView: View {
         let record = session.stroopClap
         ScrollView {
             VStack(alignment: .leading, spacing: FocusSpacing.screen) {
-                ResultHeader(completed: session.phase == .completed,
+                ResultHeader(arrival: true, activeSeconds: TrainingActivity.activeSeconds(session), completed: session.phase == .completed,
                              title: session.phase == .completed ? "Training abgeschlossen" : "Training beendet",
                              subtitle: "\(StroopClap.name) · \(record.map { StroopHistory.title($0.modeId) } ?? "")")
                     .padding(.top, FocusSpacing.s)
-                FactsCard(facts: [("Trainingsmodus", record?.modeId.displayName ?? "–"),
-                                  ("Absolvierte Trainingszeit", "\(Int(((record?.activeTrainingMs ?? 0) / 1000).rounded())) Sekunden")])
+                FactsCard(facts: ArrivalFacts.trimmed([("Trainingsmodus", record?.modeId.displayName ?? "–"),
+                                  ("Absolvierte Trainingszeit", "\(Int(((record?.activeTrainingMs ?? 0) / 1000).rounded())) Sekunden")], completed: session.phase == .completed))
                 if let record, let d = record.display {
                     let m = StroopDisplayMetrics(trials: d.trials, anticipationThresholdMs: record.configuration.display?.anticipationThresholdMs ?? 100)
                     FactsCard(facts: StroopResultText.displayTask(m), valueColor: FocusAccentRole.measurement.color)
@@ -374,7 +374,7 @@ struct StroopHistoryView: View {
                                         ? "Andere Konfiguration – nicht direkt vergleichbar"
                                         : e.feedback?.rule.map { "Regel umgesetzt laut Selbstauskunft: \(StroopTexts.name($0))" },
                                      flagged: false)
-                    })
+                    }, chart: Self.strip(entries).map { AnyView($0) })
                 }
                 Text("Display- und Realitätsmodus werden getrennt geführt und nicht miteinander verglichen.")
                     .focusFont(.statLabel).foregroundStyle(FocusColor.textMuted).fixedSize(horizontal: false, vertical: true)
@@ -385,6 +385,32 @@ struct StroopHistoryView: View {
         .background(FocusColor.backgroundPrimary.ignoresSafeArea())
         .navigationTitle("Verlauf")
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    /// Measurement strip of one mode (D-008), from the values the history already shows: share of correct answers
+    /// (display) or of completely shown stimuli (real world). Nothing new is computed; n is always shown.
+    static func strip(_ entries: [StroopHistory.Entry]) -> MeasurementStrip? {
+        let percent: (Double) -> String = { "\(Int($0.rounded()))\u{00A0}%" }
+        if entries.first?.mode == .display {
+            let measured = entries.filter { $0.accuracy != nil }
+            guard let latest = measured.first, let acc = latest.accuracy else { return nil }
+            let n = latest.answered ?? 0
+            return MeasurementStrip(
+                headline: percent(acc * 100),
+                headlineDetail: "richtig · letzte Session · \(n) \(n == 1 ? "Antwort" : "Antworten")",
+                caption: "Anteil richtiger Antworten je Session",
+                points: measured.map { MeasurementPoint(id: $0.id, date: $0.date, value: ($0.accuracy ?? 0) * 100, configuration: $0.comparabilityKey) },
+                domain: 0...100, ticks: [0, 50, 100], tickText: percent, valueText: percent)
+        }
+        let shown = entries.filter { ($0.planned ?? 0) > 0 && $0.presented != nil }
+        guard let latest = shown.first, let presented = latest.presented, let planned = latest.planned else { return nil }
+        return MeasurementStrip(
+            headline: "\(presented) / \(planned)",
+            headlineDetail: "vollständig gezeigt · letzte Session",
+            caption: "Anteil vollständig gezeigter Reize je Session (technisch)",
+            points: shown.map { MeasurementPoint(id: $0.id, date: $0.date, value: Double($0.presented ?? 0) / Double($0.planned ?? 1) * 100,
+                                                 configuration: $0.comparabilityKey) },
+            domain: 0...100, ticks: [0, 50, 100], tickText: percent, valueText: percent)
     }
 }
 #endif

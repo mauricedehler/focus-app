@@ -22,6 +22,17 @@ struct AboutView: View {
                 }
             }.listRowBackground(FocusColor.surfacePrimary)
 
+            #if canImport(UIKit)
+            // The model of the seven skills (moved from Progress, D-009): an empty web – no values until validated
+            // measures exist.
+            Section("Das Fähigkeitsmodell") {
+                SkillRadarWeb(labels: AttentionSkill.allCases.map(\.radarLabel))
+                    .frame(height: 250)
+                Text("Die Leistungsdarstellung wird verfügbar, sobald wissenschaftlich fundierte Werte vorliegen.")
+                    .foregroundStyle(.secondary)
+            }.listRowBackground(FocusColor.surfacePrimary)
+            #endif
+
             Section("Daten") {
                 Text("Alle Daten bleiben lokal auf diesem Gerät. Kein Konto, keine Inhalte aus Nachrichten oder Dokumenten.")
                 LabeledContent("Datenformat", value: "v\(focusSchemaVersion)")

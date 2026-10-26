@@ -32,8 +32,9 @@ public struct RootView: View {
                     root(tab)
                         .safeAreaInset(edge: .bottom, spacing: 0) { FocusTabBar(selection: $router.selectedTab) }
                         .toolbar(.hidden, for: .navigationBar)
-                        .navigationDestination(for: AppRoute.self) { destination($0) }
+                        .navigationDestination(for: AppRoute.self) { destination($0).drillZoomDestination(for: $0) }
                 }
+                .modifier(DrillZoomScope())
                 .toolbar(.hidden, for: .tabBar)
                 .tag(tab)
             }
@@ -136,7 +137,7 @@ public struct RootView: View {
 /// Debug-only visual QC entry: `FOCUS_QC_TAB` (home/training/breathwork/progress/profile) and `FOCUS_QC_PATH` (comma-separated:
 /// drill:<id>, modes, steps:<display|real-world>, ready:<display|real-world>, history:<id>, smodes, ssteps:<mode>,
 /// sready:<mode>, sstart:<mode>, vmodes, vsteps:<mode>, vready:<mode>, imodes, isteps:<mode>,
-/// iready:<mode>) open a screen directly, so
+/// iready:<mode>, bmodes, bsteps:<quick-reset|daily-regulation>) open a screen directly, so
 /// screenshots are reproducible on every device size. Not part of release builds; no data is touched.
 enum QCLaunch {
     @MainActor static func apply(to router: AppRouter) {

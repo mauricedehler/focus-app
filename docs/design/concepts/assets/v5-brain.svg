@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <!-- FOCUS V5 · ruhiges anatomisches Linien-Gehirn (linke Hemisphäre, lateral). Atmosphäre, kein Funktionsbild:
+       keine Areal-Färbung, keine Licht-/Aktivierungspunkte, kein Glow. Platzhalter bis zum 3D-Asset (docs/neuro-hero-assets.md). -->
+  <defs>
+    <path id="cortex" d="M70 170C55 120 85 70 140 52C185 36 245 38 290 58C330 76 352 108 350 145C349 168 338 182 322 190C312 196 300 200 288 200C262 204 240 214 214 222C186 230 158 230 140 222C120 214 104 206 92 200C78 192 72 182 70 170Z"/>
+  </defs>
+  <!-- Tiefen-Schalen: versetzte Konturen ergeben die räumliche Anmutung -->
+  <g stroke="#6AB98D" stroke-width=".7" opacity=".22">
+    <use href="#cortex" transform="translate(14 -8) scale(.965) translate(7 5)"/>
+    <use href="#cortex" transform="translate(26 -14) scale(.93) translate(14 10)"/>
+  </g>
+  <!-- Kortex-Kontur -->
+  <use href="#cortex" stroke="#F3F1EC" stroke-width="1.1" opacity=".55"/>
+  <!-- Sulci / Gyri -->
+  <g stroke="#F3F1EC" stroke-width=".8" opacity=".32">
+    <path d="M150 172C180 160 215 152 262 150"/>
+    <path d="M205 44C200 70 214 90 204 112C196 128 206 140 200 154"/>
+    <path d="M182 50C176 72 190 92 180 114C174 128 182 140 176 158"/>
+    <path d="M232 46C228 66 242 84 236 102C230 120 240 132 236 150"/>
+    <path d="M100 118C114 104 130 112 142 96C152 84 166 88 172 76"/>
+    <path d="M92 150C108 140 124 148 138 134C150 122 164 128 172 118"/>
+    <path d="M118 76C126 90 140 86 148 100"/>
+    <path d="M86 178C104 176 120 182 136 172"/>
+    <path d="M262 70C270 86 286 84 292 100C298 116 314 116 320 130"/>
+    <path d="M256 112C270 118 280 132 298 132C312 132 322 146 336 150"/>
+    <path d="M268 160C284 160 296 170 316 170"/>
+    <path d="M160 196C180 188 204 190 224 184C240 180 252 186 266 180"/>
+    <path d="M150 210C170 206 186 212 206 206"/>
+  </g>
+  <!-- Kleinhirn mit Folia -->
+  <path d="M262 206C280 200 318 196 334 206C346 214 342 234 322 240C300 246 276 240 264 230C256 222 254 212 262 206Z" stroke="#F3F1EC" stroke-width="1" opacity=".45"/>
+  <g stroke="#F3F1EC" stroke-width=".6" opacity=".25">
+    <path d="M266 214C284 208 316 206 334 214"/>
+    <path d="M266 222C286 216 316 216 336 224"/>
+    <path d="M272 231C290 226 314 226 330 232"/>
+  </g>
+  <!-- Hirnstamm -->
+  <g stroke="#F3F1EC" stroke-width=".9" opacity=".35">
+    <path d="M236 222C240 242 236 264 232 288"/>
+    <path d="M256 228C254 248 252 268 254 288"/>
+  </g>
+</svg>

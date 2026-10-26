@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>V5 Bibliothek</title>
+<link rel="stylesheet" href="assets/focus-v5.css">
+<style>
+.lt{margin:10px 0 2px}
+.lsub{font-size:14px;color:var(--v5-muted);margin-bottom:18px}
+.grp{padding:6px 0}
+.dr{position:relative;display:flex;align-items:center;gap:14px;padding:12px 16px}
+.dr + .dr::before{content:"";position:absolute;left:86px;right:0;top:0;height:1px;background:var(--v5-hairline)}
+.th{flex:none;width:56px;height:56px;border-radius:var(--r-tile);display:grid;place-items:center;
+  background:radial-gradient(90% 90% at 30% 20%,rgba(106,185,141,.10),transparent 70%),#0A110F;border:1px solid var(--v5-hairline)}
+.th svg{width:40px;height:40px}
+.tx{flex:1;min-width:0}
+.tx .cat{font-size:11px;font-weight:600;letter-spacing:1.6px;text-transform:uppercase;color:var(--v5-muted);margin-bottom:3px}
+.tx .mt{font-size:13px;color:var(--v5-muted);margin-top:3px}
+.tx .mt .last{color:var(--v5-text2)}
+.sci{margin-top:16px;overflow:hidden;padding:0}
+.sci .inner{position:relative;padding:20px;min-height:150px}
+.sci img{position:absolute;right:-30px;bottom:-26px;width:220px;opacity:.7}
+.sci .t-head{max-width:200px;margin-top:8px}
+.sci .t-cap{max-width:190px;margin-top:6px}
+.sci .lnk{display:inline-flex;align-items:center;gap:6px;margin-top:14px;font-size:14px;font-weight:600;color:var(--v5-gold)}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="eyebrow">FOCUS V5 · Konzept · Training-Tab</div>
+  <h1>Bibliothek – alle sechs Übungen auf einen Blick</h1>
+  <p class="lede">Baut auf D-018 auf, aber in der V5-Sprache: <b>großer Titel links</b> statt zentrierter Versalien, eine gruppierte Liste mit 56-pt-Kacheln (Linienkunst bleibt Sage), Kategorie als ruhiges Label in Grau statt Grün. Unten die Wissenschafts-Seite mit dem ruhigen Linien-Gehirn – dort, wo das Motiv inhaltlich hingehört. Alle sechs Übungen passen auf den ersten Bildschirm (heute: zwei).</p>
+  <div class="controls"><button class="btn gold" onclick="replay()">↻ Erscheinen abspielen</button></div>
+  <div class="row">
+    <div class="col">
+      <div class="label"><b>Vorher</b> · heute (Screenshot 03)</div>
+      <div class="phone shot"><img src="../screenshots/current/03-training.png" alt="Training heute"></div>
+      <p class="note">2 von 6 Übungen sichtbar; „Verlauf" als eigene Zeile in jeder Karte.</p>
+    </div>
+    <div class="col">
+      <div class="label"><b>V5</b> <span class="rec">· empfohlen</span></div>
+      <div class="phone anim" id="v5-library">
+        <div class="island"></div><div class="status">9:41 <span class="sb"></span></div>
+        <div class="vp"><div class="sc">
+          <div class="t-large lt rise" style="--d:0">Training</div>
+          <div class="lsub rise" style="--d:0">6 Übungen · je 30–45 Sekunden</div>
+          <div class="card grp rise" style="--d:1;padding:6px 0">
+            <div class="dr"><span class="th"><svg viewBox="0 0 84 40" fill="none" stroke="#6AB98D" stroke-width="1.6"><circle cx="6" cy="20" r="3.5" fill="#6AB98D"/><circle cx="78" cy="20" r="3.5"/><path d="M22 20c6-9 16-9 22 0-6 9-16 9-22 0zM44 20c6-9 16-9 22 0-6 9-16 9-22 0z"/></svg></span>
+              <div class="tx"><div class="cat">Okulomotorik</div><div class="t-head">Präzise Sakkaden</div><div class="mt num"><span class="last">heute</span> · 30 s · 2 Modi</div></div><span class="ic i-chev chev"></span></div>
+            <div class="dr"><span class="th"><svg viewBox="0 0 60 64" fill="none" stroke="#6AB98D" stroke-width="1.6"><circle cx="30" cy="6" r="3.5" fill="#6AB98D"/><path d="M30 6 14 48M30 6l16 42"/><circle cx="14" cy="50" r="9"/><circle cx="46" cy="50" r="9"/></svg></span>
+              <div class="tx"><div class="cat">Visuelle Kontrolle</div><div class="t-head">Konvergenz &amp; Divergenz</div><div class="mt num"><span class="last">gestern</span> · 30 s · 1 Modus</div></div><span class="ic i-chev chev"></span></div>
+            <div class="dr"><span class="th"><svg viewBox="0 0 90 50" fill="none" stroke="#6AB98D" stroke-width="1.6"><ellipse cx="45" cy="25" rx="42" ry="20" stroke-opacity=".6"/><ellipse cx="45" cy="25" rx="22" ry="10"/><path d="M45 20v10M40 25h10"/><circle cx="78" cy="10" r="3.5" fill="#6AB98D"/></svg></span>
+              <div class="tx"><div class="cat">Visuelle Aufmerksamkeit</div><div class="t-head">Peripheres Sehen &amp; Tippen</div><div class="mt num"><span class="last">gestern</span> · 40 s · 2 Modi</div></div><span class="ic i-chev chev"></span></div>
+            <div class="dr"><span class="th"><svg viewBox="0 0 70 56" fill="none" stroke="#6AB98D" stroke-width="1.6"><rect x="24" y="4" width="22" height="46" rx="5"/><path d="M4 14h12M54 14h12M4 40h12M54 40h12" stroke-opacity=".5"/></svg></span>
+              <div class="tx"><div class="cat">Selektive Aufmerksamkeit</div><div class="t-head">Stroop-Klatschen</div><div class="mt num"><span class="last">gestern</span> · 45 s · 2 Modi</div></div><span class="ic i-chev chev"></span></div>
+            <div class="dr"><span class="th"><svg viewBox="0 0 60 60" fill="none" stroke="#6AB98D" stroke-width="1.6"><rect x="22" y="4" width="16" height="9" rx="2"/><circle cx="30" cy="8.5" r="1.8" fill="#6AB98D"/><circle cx="30" cy="42" r="13"/><path d="M14 22 8 34M46 22l6 12" stroke-dasharray="2 2" stroke-opacity=".6"/></svg></span>
+              <div class="tx"><div class="cat">Vestibulookulär</div><div class="t-head">VOR-Unterdrückung</div><div class="mt num"><span class="last">vor 3 Tagen</span> · 40 s · 2 Modi</div></div><span class="ic i-chev chev"></span></div>
+            <div class="dr"><span class="th"><svg viewBox="0 0 84 40" fill="none" stroke="#6AB98D" stroke-width="1.6"><path d="M42 20C34 6 8 6 8 20s26 14 34 0 34-14 34 0-26 14-34 0z" stroke-dasharray="3 2.5"/><circle cx="72" cy="27" r="3.5" fill="#6AB98D"/></svg></span>
+              <div class="tx"><div class="cat">Okulomotorik</div><div class="t-head">Unendlicher Daumen-Kreis</div><div class="mt num"><span class="last">gestern</span> · 40 s · 2 Modi</div></div><span class="ic i-chev chev"></span></div>
+          </div>
+          <div class="card sci rise" style="--d:2"><div class="inner">
+            <img src="assets/v5-brain.svg" alt="">
+            <span class="t-eyebrow gold">Wissenschaft</span>
+            <div class="t-head">Was hinter den Übungen steht</div>
+            <div class="t-cap">Evidenzlage, Grenzen und Quellen – ohne Versprechen.</div>
+            <span class="lnk">Ansehen <span class="ic i-arrow" style="width:15px;height:15px"></span></span>
+          </div></div>
+        </div></div>
+        <div class="edge"></div>
+        <div class="fade-bottom"></div>
+        <div class="tabbar glass"><span class="ti"><span class="ic i-home"></span>Home</span><span class="ti on"><span class="ic i-train"></span>Training</span><span class="ti"><span class="ic i-chart"></span>Fortschritt</span><span class="ti"><span class="ic i-person"></span>Profil</span></div>
+        <div class="home-ind"></div>
+      </div>
+      <p class="note">„Verlauf" wandert ins Kontextmenü der Zeile (wie D-018). Kategorie-Label grau, damit Gold auf diesem Screen nur einmal vorkommt (Wissenschaft).</p>
+    </div>
+  </div>
+
+  <div class="spec">
+    <div class="box"><h3>Was sich ändert</h3><ul>
+      <li>Großer Titel 34 pt links (HIG Large Title) statt „T R A I N I N G" zentriert.</li>
+      <li>Eine gruppierte Liste, Zeilen 80 pt, Hairline-Trenner eingerückt (wie iOS-Listen).</li>
+      <li>„zuletzt …" (aus <code>SessionJournal</code>) hell, Dauer/Modi gedämpft – das Neue zuerst.</li>
+      <li>Wissenschafts-Karte mit Linien-Gehirn öffnet die bestehende <code>ScienceLayerPreview</code>.</li>
+    </ul></div>
+    <div class="box"><h3>Bewusst nicht übernommen</h3><ul>
+      <li><b>Filter-Chips „All / Attention / Visual / Auditory"</b> – bei sechs Einträgen kostet ein Filter mehr als er spart (Hick-Hyman). Erst ab ≈ 12 Übungen sinnvoll.</li>
+      <li><b>Leuchtende Gehirn-Thumbnails pro Übung</b> – jede Übung behält ihre eigene, sachliche Linienkunst; kein Aktivierungsbild.</li>
+      <li><b>„Dual Task / Cognitive Flexibility"</b> – gibt es nicht in der App.</li>
+    </ul></div>
+    <div class="box"><h3>Grundlage</h3><ul>
+      <li>Wiedererkennen statt Erinnern: alle Optionen sichtbar (Nielsen #6). <span class="ev b">belegt</span></li>
+      <li>Gestalt (gemeinsame Region): eine Gruppe statt sechs Karten. <span class="ev b">belegt</span></li>
+      <li>Grau 8F9994 auf #0C1311: 6,4 : 1 – Kategorie-Label bleibt AA-konform. <span class="ev k">WCAG 2.2</span></li>
+    </ul></div>
+    <div class="box"><h3>Motion · Haptik</h3><ul>
+      <li>Gruppe erscheint einmal (Rise, 0,55 s). Zeilen-Tap → Zoom-Transition in die Einführung (<code>DrillZoomTransition</code>, besteht).</li>
+      <li>Keine Haptik beim Scrollen oder Antippen; Kontextmenü nutzt die System-Haptik.</li>
+    </ul></div>
+  </div>
+</div>
+<script src="assets/focus-v5.js"></script>
+</body>
+</html>

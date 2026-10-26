@@ -210,13 +210,13 @@ struct VORCompletionView: View {
         let record = session.vorCancellation
         ScrollView {
             VStack(alignment: .leading, spacing: FocusSpacing.screen) {
-                ResultHeader(completed: session.phase == .completed,
+                ResultHeader(arrival: true, activeSeconds: TrainingActivity.activeSeconds(session), completed: session.phase == .completed,
                              title: session.phase == .completed ? VORTexts.resultTitle : "Training beendet",
                              subtitle: record.map { VORHistory.title($0.modeId) } ?? VORCancellation.name)
                     .padding(.top, FocusSpacing.s)
-                FactsCard(facts: [("Trainingsmodus", record?.modeId.displayName ?? "–"),
+                FactsCard(facts: ArrivalFacts.trimmed([("Trainingsmodus", record?.modeId.displayName ?? "–"),
                                   ("Aktive Trainingszeit", "\(Int(((record?.activeTrainingMs ?? 0) / 1000).rounded())) Sekunden"),
-                                  ("Ausführung", "Selbstgesteuert, sitzend")])
+                                  ("Ausführung", "Selbstgesteuert, sitzend")], completed: session.phase == .completed))
                 if let record, record.modeId == .display {
                     VORMotionSection(record: record)
                 } else {

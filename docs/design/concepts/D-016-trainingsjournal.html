@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>D-016 Trainingsjournal</title>
+<link rel="stylesheet" href="assets/focus-mockup.css">
+<style>
+.lt{padding:4px 18px 0;font-size:34px;font-weight:700;color:var(--text);letter-spacing:-.4px}
+.sub{padding:2px 18px 12px;font-size:14px;color:var(--muted)}
+.filters{display:flex;gap:8px;padding:0 var(--sp-screen) 14px;overflow:hidden;white-space:nowrap}
+.fc{height:34px;display:inline-flex;align-items:center;padding:0 14px;border-radius:999px;font-size:14px;color:var(--text2);background:var(--bg);border:1px solid var(--border);flex:none}
+.fc.on{background:var(--selected);border-color:rgba(106,185,141,.6);color:var(--text)}
+.day{padding:0 var(--sp-screen);margin-bottom:16px}
+.dh{display:flex;justify-content:space-between;align-items:baseline;padding:0 4px 8px}
+.dh .n{font-size:13px;font-weight:600;color:var(--text);letter-spacing:.2px}
+.dh .s{font-size:12px;color:var(--muted)}
+/* Tagesband: 0–24 h, ein Strich pro Session – zeigt wann, nicht wie gut */
+.band{position:relative;height:22px;margin:0 4px 6px}
+.band::before{content:"";position:absolute;left:0;right:0;top:7px;height:1px;background:var(--border)}
+.band i{position:absolute;top:2px;width:1.5px;height:11px;border-radius:1px;background:var(--sage)}
+.band i.x{background:none;border:1px solid var(--muted);width:5px;height:5px;border-radius:50%;top:4.5px}
+.band b{position:absolute;top:12px;font:400 9px var(--sans);color:var(--decoration);transform:translateX(-50%)}
+.list{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-card);overflow:hidden}
+.it{display:flex;align-items:center;gap:12px;padding:11px 14px 11px 12px;position:relative}
+.it+.it::before{content:"";position:absolute;left:56px;right:0;top:0;height:1px;background:var(--border)}
+.gl{flex:none;width:32px;height:32px;border-radius:50%;background:var(--icon-disc);border:1px solid var(--border);display:grid;place-items:center}
+.tx{flex:1;min-width:0}
+.tx .a{font-size:16px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tx .b{font-size:12.5px;color:var(--muted);margin-top:1px}
+.tx .b em{font-style:normal;color:var(--warning)}
+.vl{text-align:right;flex:none}
+.vl .a{font-size:16px;color:var(--text2);font-variant-numeric:tabular-nums}
+.vl .b{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;margin-top:1px}
+.anim .day{animation:rise .45s var(--ease-spring) both}
+.anim .day:nth-of-type(2){animation-delay:.08s}.anim .day:nth-of-type(3){animation-delay:.16s}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="eyebrow">Konzept · D-016 · Profil › Alle Sessions</div>
+  <h1>Trainingsjournal statt „Training, Training, Training"</h1>
+  <p class="lede">„Alle Sessions" (auch über das Kalender-Symbol im Home erreichbar) zeigt heute in jeder Zeile nur „Training" – welche Übung, welcher Modus, wie lange, bleibt verborgen (Screenshot 23). Der Vorschlag macht daraus ein ruhiges Journal: nach Tagen gruppiert, jede Zeile mit dem Linien-Glyph ihrer Übung, rechts die aktive Zeit. Ein <b style="color:#fff">Tagesband</b> zeigt, wann trainiert wurde – rein deskriptiv, ohne Ziel und ohne Serie.</p>
+  <div class="controls"><button class="btn primary" onclick="replay()">↻ Erscheinen abspielen</button></div>
+
+  <div class="row">
+    <div class="col">
+      <div class="label"><b>Vorher</b> · heute (Screenshot 23)</div>
+      <div class="phone shot"><img src="../screenshots/current/23-all-sessions.png" alt="Alle Sessions heute"></div>
+      <p class="note">30 identische Zeilen „Training · Datum · Abgeschlossen". Der Name kommt aus <code style="color:#B3EED8">SessionKind.displayName</code> statt aus der Übung.</p>
+    </div>
+
+    <div class="col">
+      <div class="label"><b>Nachher</b> <span class="rec">· empfohlen</span></div>
+      <div class="phone anim">
+        <div class="island"></div>
+        <div class="status">9:41 <span class="sb"></span></div>
+        <div class="nav"><span class="back glass" style="border-radius:50%">‹</span></div>
+        <div class="lt">Alle Sessions</div>
+        <div class="sub">30 Sessions · 18 min 15 s aktive Zeit</div>
+        <div class="filters"><span class="fc on">Alle</span><span class="fc">Sakkaden</span><span class="fc">Konvergenz</span><span class="fc">Peripher</span><span class="fc">Stroop</span></div>
+
+        <div class="day">
+          <div class="dh"><span class="n">Heute</span><span class="s num">2 Sessions · 1 min</span></div>
+          <div class="band"><b style="left:0">0</b><b style="left:50%">12</b><b style="left:100%">24</b><i style="left:46.5%"></i><i style="left:48.8%"></i></div>
+          <div class="list">
+            <div class="it"><span class="gl"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#6AB98D" stroke-width="1.2"><circle cx="9" cy="3" r="1.6" fill="#6AB98D"/><path d="M9 3 4.5 13M9 3l4.5 10"/><circle cx="4.5" cy="14" r="2.6"/><circle cx="13.5" cy="14" r="2.6"/></svg></span>
+              <div class="tx"><div class="a">Konvergenz &amp; Divergenz</div><div class="b">Realität · Abgeschlossen</div></div>
+              <div class="vl"><div class="a">0:30</div><div class="b">11:45</div></div></div>
+            <div class="it"><span class="gl"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#6AB98D" stroke-width="1.2"><circle cx="9" cy="3" r="1.6" fill="#6AB98D"/><path d="M9 3 4.5 13M9 3l4.5 10"/><circle cx="4.5" cy="14" r="2.6"/><circle cx="13.5" cy="14" r="2.6"/></svg></span>
+              <div class="tx"><div class="a">Konvergenz &amp; Divergenz</div><div class="b">Realität · Abgeschlossen</div></div>
+              <div class="vl"><div class="a">0:30</div><div class="b">11:13</div></div></div>
+          </div>
+        </div>
+
+        <div class="day">
+          <div class="dh"><span class="n">Sonntag, 25. Oktober</span><span class="s num">9 Sessions · 6 min 10 s</span></div>
+          <div class="band"><b style="left:0">0</b><b style="left:50%">12</b><b style="left:100%">24</b>
+            <i style="left:.9%"></i><i style="left:1%"></i><i style="left:1.3%"></i><i style="left:1.6%"></i><i class="x" style="left:2%"></i><i style="left:36%"></i><i style="left:39.6%"></i><i style="left:40%"></i><i style="left:78.4%"></i><i style="left:78.6%"></i></div>
+          <div class="list">
+            <div class="it"><span class="gl"><svg width="20" height="14" viewBox="0 0 20 14" fill="none" stroke="#6AB98D" stroke-width="1.2"><path d="M10 7c-2.5-4-7-4-7 0s4.5 4 7 0 7-4 7 0-4.5 4-7 0z" stroke-dasharray="2 1.6"/><circle cx="16.4" cy="9" r="1.6" fill="#6AB98D" stroke="none"/></svg></span>
+              <div class="tx"><div class="a">Unendlicher Daumen-Kreis</div><div class="b">Realität · Selbstgesteuert</div></div>
+              <div class="vl"><div class="a">0:40</div><div class="b">18:52</div></div></div>
+            <div class="it"><span class="gl"><svg width="20" height="14" viewBox="0 0 20 14" fill="none" stroke="#6AB98D" stroke-width="1.2"><path d="M10 7c-2.5-4-7-4-7 0s4.5 4 7 0 7-4 7 0-4.5 4-7 0z" stroke-dasharray="2 1.6"/><circle cx="16.4" cy="9" r="1.6" fill="#6AB98D" stroke="none"/></svg></span>
+              <div class="tx"><div class="a">Unendlicher Daumen-Kreis</div><div class="b">Display · 5 von 5 Achten</div></div>
+              <div class="vl"><div class="a">0:40</div><div class="b">18:50</div></div></div>
+            <div class="it"><span class="gl"><svg width="20" height="14" viewBox="0 0 20 14" fill="none" stroke="#6AB98D" stroke-width="1.2"><rect x="7" y="1" width="6" height="12" rx="1.6"/><path d="M1.5 4h3M15.5 4h3M1.5 10h3M15.5 10h3" stroke-opacity=".55"/></svg></span>
+              <div class="tx"><div class="a">Stroop-Klatschen</div><div class="b">Decision · 4 Antworten</div></div>
+              <div class="vl"><div class="a">0:45</div><div class="b">09:34</div></div></div>
+            <div class="it"><span class="gl"><svg width="20" height="14" viewBox="0 0 20 14" fill="none" stroke="#6AB98D" stroke-width="1.2"><ellipse cx="10" cy="7" rx="8.5" ry="5"/><path d="M10 4.5v5M7.5 7h5" stroke-opacity=".7"/><circle cx="16" cy="3" r="1.3" fill="#6AB98D" stroke="none"/></svg></span>
+              <div class="tx"><div class="a">Peripheres Sehen</div><div class="b">Display · 18 Treffer</div></div>
+              <div class="vl"><div class="a">0:40</div><div class="b">09:32</div></div></div>
+            <div class="it"><span class="gl"><svg width="20" height="14" viewBox="0 0 20 14" fill="none" stroke="#6AB98D" stroke-width="1.2"><circle cx="3" cy="7" r="1.6" fill="#6AB98D" stroke="none"/><circle cx="17" cy="7" r="1.6"/><path d="M5 7h10" stroke-dasharray="1.5 2" stroke-opacity=".6"/></svg></span>
+              <div class="tx"><div class="a">Präzise Sakkaden</div><div class="b">Display · Abgeschlossen</div></div>
+              <div class="vl"><div class="a">0:30</div><div class="b">08:43</div></div></div>
+            <div class="it"><span class="gl" style="border-style:dashed"><svg width="20" height="14" viewBox="0 0 20 14" fill="none" stroke="#959BA0" stroke-width="1.2"><circle cx="10" cy="9" r="4"/><rect x="7.5" y="1" width="5" height="3" rx="1"/></svg></span>
+              <div class="tx"><div class="a" style="color:var(--text2)">VOR-Unterdrückung</div><div class="b"><em>Nicht abgeschlossen</em> · gespeichert</div></div>
+              <div class="vl"><div class="a">0:12</div><div class="b">00:31</div></div></div>
+          </div>
+        </div>
+        <div class="home-ind"></div>
+      </div>
+      <p class="note">Beispieldaten. Werte rechts: aktive Zeit (gleiche Regel wie die Wochenübersicht). Messwerte erscheinen nur als Text in der zweiten Zeile, ohne Wertung. Nicht abgeschlossene Sessions: gestrichelter Rand + Warnton im Text (nicht nur Farbe).</p>
+    </div>
+
+    <div class="col">
+      <div class="label"><b>Anatomie</b> · eine Zeile, ein Tag</div>
+      <div class="card" style="width:393px">
+        <p class="t-secondary" style="line-height:1.6">
+        <b style="color:#fff">Kopf</b> – Tag (13 pt semibold) links, Summe rechts (12 pt, <code style="color:#B3EED8">monospacedDigit</code>). „Heute"/„Gestern" relativ, ältere Tage absolut.<br><br>
+        <b style="color:#fff">Tagesband</b> – 0–24 h als 1-px-Linie, ein 1,5-pt-Strich pro Session in Sage, nicht abgeschlossene als Ring. Höhe 14 pt, keine Achsenbeschriftung außer 0 · 12 · 24 in <code style="color:#B3EED8">decoration</code>. VoiceOver: „9 Sessions zwischen 0 und 19 Uhr".<br><br>
+        <b style="color:#fff">Zeile</b> – Glyph 32 pt (Linienkunst der Übung im Kleinformat aus <code style="color:#B3EED8">NeuroLineArt</code>), Name 16 pt, Modus · Status 12,5 pt <code style="color:#B3EED8">textMuted</code>, rechts aktive Zeit „0:40" + Uhrzeit. Ganze Zeile tippbar (≥ 54 pt Höhe).<br><br>
+        <b style="color:#fff">Filter</b> – <code style="color:#B3EED8">ChoiceChip</code>-Reihe (D-003-Haptik <code style="color:#B3EED8">.selection</code>), horizontal scrollbar, „Alle" vorausgewählt.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <div class="spec">
+    <div class="card"><h3>Umsetzung (SwiftUI)</h3><ul>
+      <li><code>Screens/SessionHistoryView.swift:37</code> (<code>SessionRow</code>): Titel aus der Drill-Definition (<code>model.drills</code> über die Drill-ID der Session) statt <code>session.kind.displayName</code>; Fallback „Training".</li>
+      <li>Gruppierung: <code>Dictionary(grouping:)</code> nach <code>Calendar.startOfDay</code>, <code>Section</code> mit eigenem Header-View.</li>
+      <li>Tagesband: neue Komponente <code>DayBand</code> in <code>Design/</code> (Canvas, 1-px-Hairline, Token <code>chartGrid</code>/<code>sageGreen</code>).</li>
+      <li>Glyph: <code>NeuroIllustration(visual:, size: .glyph)</code> – eine neue Größe der bestehenden Linienkunst, keine neuen Assets.</li>
+      <li><code>.navigationTitle("Alle Sessions")</code> + <code>.navigationBarTitleDisplayMode(.large)</code>: unterscheidet sich vom drill-bezogenen „Verlauf".</li>
+    </ul></div>
+    <div class="card"><h3>Grundlage</h3><ul>
+      <li>Nielsen H6 „Wiedererkennen statt Erinnern": der Name der Übung steht in der Zeile, nicht erst im Detail. <span class="tag k">Konvention</span></li>
+      <li>Gestalt – Nähe/gemeinsame Region: Gruppierung nach Tag. <span class="tag b">belegt</span></li>
+      <li>Cleveland &amp; McGill: Position auf gemeinsamer Skala (Tagesband 0–24 h) ist die präziseste Kodierung für „wann". <span class="tag b">belegt</span></li>
+      <li>HIG <code>lists-and-tables.md</code>: konsistente Zeilen, Inhalt vor Chrome. <span class="tag k">Konvention</span></li>
+    </ul></div>
+    <div class="card"><h3>Leitplanken</h3><ul>
+      <li>Kein Kalender-Raster mit leeren Tagen, keine Serien-Zählung („5 Tage in Folge" bleibt verboten).</li>
+      <li>Messwerte rein deskriptiv; Display- und Realitätsmodus nicht verglichen.</li>
+      <li>RT-Werte – falls später in Zeilen – mit „vorläufig".</li>
+    </ul></div>
+    <div class="card"><h3>Aufwand · Risiko</h3><p><b style="color:#fff">S–M</b>. Risiko <b style="color:#fff">gering</b> – reine Darstellung vorhandener Daten. Größter Wow pro Aufwand dieses Laufs, weil der Screen heute am unfertigsten wirkt.</p></div>
+  </div>
+</div>
+<script>
+if(location.hash.includes('still'))document.documentElement.classList.add('still');
+function replay(){document.querySelectorAll('.anim').forEach(e=>{e.classList.remove('anim');void e.offsetWidth;e.classList.add('anim')})}
+</script>
+</body>
+</html>

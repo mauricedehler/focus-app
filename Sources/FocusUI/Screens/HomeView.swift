@@ -61,12 +61,12 @@ struct HomeView: View {
             FocusLogo()
             Spacer()
             Button { router.show(.history) } label: {
-                Image(systemName: "calendar").font(.system(size: 19, weight: .light)).foregroundStyle(FocusColor.textPrimary)
+                Image(systemName: "calendar").font(.system(size: FocusIconSize.large, weight: .light)).foregroundStyle(FocusColor.textPrimary)
                     .frame(width: 36, height: 36)
             }
             .accessibilityLabel("Alle Sessions")
             Button { router.selectedTab = .profile } label: {
-                Image(systemName: "person.fill").font(.system(size: 15)).foregroundStyle(FocusColor.textSecondary)
+                Image(systemName: "person.fill").font(.system(size: FocusIconSize.regular)).foregroundStyle(FocusColor.textSecondary)
                     .frame(width: 36, height: 36)
                     .background(FocusColor.surfaceElevated, in: Circle())
             }
@@ -89,8 +89,8 @@ struct HomeView: View {
         .padding(.horizontal, 4)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(alignment: .topTrailing) {
-            // Fixed size like the reference (≈ 45 % of the width, from below the header to above the first card).
-            MountainBackdrop().frame(width: 180, height: 144).offset(x: FocusSpacing.screen, y: -22)
+            // Gaze field (D-010): from the header down to the card, right half, bleeding to the screen edge.
+            GazeFieldBackdrop().frame(width: 300, height: 230).offset(x: FocusSpacing.screen, y: -64)
         }
     }
 
@@ -129,30 +129,31 @@ struct HomeView: View {
         let total = TrainingActivity.total(buckets)
         let summary = TrainingActivity.summary(model.sessions, range: range, now: .now)
         return FocusCard {
-            HStack {
-                SectionLabel(text: "Deine Trainingsaktivität")
-                Spacer(minLength: FocusSpacing.xs)
-                Menu {
-                    Picker("Zeitraum", selection: $range) {
-                        Text(ActivityRange.week.displayName).tag(ActivityRange.week)
-                        Text(ActivityRange.month.displayName).tag(ActivityRange.month)
-                    }
-                } label: {
-                    HStack(spacing: 6) {
-                        Text(range.displayName).focusFont(.secondary)
-                        Image(systemName: "chevron.down").font(.system(size: 11, weight: .semibold))
-                    }
-                    .foregroundStyle(FocusColor.textSecondary)
-                    .frame(minHeight: 44)
+            // D-020: at accessibility sizes the long label ("TRAININGSAKTIVITÄT") gets its own line instead of being
+            // truncated next to the range menu.
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 0) {
+                    SectionLabel(text: "Deine Trainingsaktivität")
+                    rangeMenu
                 }
-                .accessibilityLabel("Zeitraum: \(range.displayName)")
+            } else {
+                HStack {
+                    SectionLabel(text: "Deine Trainingsaktivität")
+                    Spacer(minLength: FocusSpacing.xs)
+                    rangeMenu
+                }
             }
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(ProgressOverviewView.totalNumber(total)).focusFont(.metric).foregroundStyle(FocusColor.textPrimary)
-                Text(ProgressOverviewView.totalUnit(total)).focusFont(.metricUnit).foregroundStyle(FocusColor.textMuted)
-                Spacer(minLength: FocusSpacing.xs)
-                Text("\(summary.sessions) \(summary.sessions == 1 ? "Session" : "Sessions") · \(summary.activeDays) \(summary.activeDays == 1 ? "Tag" : "Tage")")
-                    .focusFont(.statLabel).foregroundStyle(FocusColor.textSecondary)
+            // D-020: side by side when it fits, otherwise the summary goes below the number (never squeezed or split).
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    DurationMetric(seconds: total)
+                    Spacer(minLength: FocusSpacing.xs)
+                    activitySummary(summary).fixedSize()
+                }
+                VStack(alignment: .leading, spacing: FocusSpacing.xxs) {
+                    DurationMetric(seconds: total)
+                    activitySummary(summary)
+                }
             }
             .accessibilityElement(children: .combine)
             FocusChart(buckets: buckets, range: range)
@@ -162,6 +163,28 @@ struct HomeView: View {
                     .focusFont(.statLabel).foregroundStyle(FocusColor.textMuted).padding(.top, FocusSpacing.xs)
             }
         }
+    }
+
+    private var rangeMenu: some View {
+        Menu {
+            Picker("Zeitraum", selection: $range) {
+                Text(ActivityRange.week.displayName).tag(ActivityRange.week)
+                Text(ActivityRange.month.displayName).tag(ActivityRange.month)
+            }
+        } label: {
+            HStack(spacing: 6) {
+                Text(range.displayName).focusFont(.secondary)
+                Image(systemName: "chevron.down").font(.system(size: FocusIconSize.caption, weight: .semibold))
+            }
+            .foregroundStyle(FocusColor.textSecondary)
+            .frame(minHeight: 44)
+        }
+        .accessibilityLabel("Zeitraum: \(range.displayName)")
+    }
+
+    private func activitySummary(_ summary: (sessions: Int, activeDays: Int)) -> some View {
+        Text("\(summary.sessions) \(summary.sessions == 1 ? "Session" : "Sessions") · \(summary.activeDays) \(summary.activeDays == 1 ? "Tag" : "Tage")")
+            .focusFont(.statLabel).foregroundStyle(FocusColor.textSecondary)
     }
 
     /// Compact notice for unfinished sessions (still accessible: tap to end or discard).
@@ -184,8 +207,8 @@ struct HomeView: View {
                     }
                     .padding(.horizontal, FocusSpacing.m)
                     .frame(minHeight: 56)
-                    .background(FocusColor.surfacePrimary, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(FocusColor.warning.opacity(0.35), lineWidth: 1))
+                    .background(FocusColor.surfacePrimary, in: RoundedRectangle(cornerRadius: FocusRadius.row, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: FocusRadius.row, style: .continuous).strokeBorder(FocusColor.warning.opacity(0.35), lineWidth: 1))
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -217,7 +240,7 @@ struct LastTrainedCard: View {
             if let drill { router.show(.neuroDrillHistory(drill.id)) }
         } label: {
             HStack(spacing: FocusSpacing.m) {
-                Image(systemName: "clock.arrow.circlepath").font(.system(size: 17, weight: .light))
+                Image(systemName: "clock.arrow.circlepath").font(.system(size: FocusIconSize.medium, weight: .light))
                     .foregroundStyle(FocusColor.sageGreen)
                     .frame(width: 40, height: 40)
                     .background(FocusColor.surfaceElevated.opacity(0.6), in: Circle())
@@ -266,7 +289,7 @@ struct InsightCard: View {
             }
             Spacer(minLength: 0)
             Button(action: onInfo) {
-                Image(systemName: "info.circle").font(.system(size: 15)).foregroundStyle(FocusColor.textSecondary)
+                Image(systemName: "info.circle").font(.system(size: FocusIconSize.regular)).foregroundStyle(FocusColor.textSecondary)
                     .frame(width: 44, height: 44)
             }
             .buttonStyle(.plain)
@@ -274,18 +297,22 @@ struct InsightCard: View {
         }
         .padding(.leading, FocusSpacing.m)
         .padding(.vertical, FocusSpacing.xs)
-        .background(FocusColor.surfacePrimary.opacity(0.6), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(FocusColor.borderSubtle, lineWidth: 1))
+        .background(FocusColor.surfacePrimary.opacity(0.6), in: RoundedRectangle(cornerRadius: FocusRadius.row, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: FocusRadius.row, style: .continuous).strokeBorder(FocusColor.borderSubtle, lineWidth: 1))
     }
 }
 
 /// Uniform drill metadata: category, duration, modes, equipment (line icons).
 struct DrillMetaRow: View {
     let drill: DrillDefinition
+    /// False where the category is already shown as the eyebrow (training library).
+    var showsCategory = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(drill.category.shortDisplayName).focusFont(.secondary).foregroundStyle(FocusColor.textSecondary)
+            if showsCategory {
+                Text(drill.category.shortDisplayName).focusFont(.secondary).foregroundStyle(FocusColor.textSecondary)
+            }
             HStack(spacing: FocusSpacing.s) {
                 meta("clock", "\(Int(drill.nominalDurationSeconds)) s")
                 if let modes = drill.modeCount { meta("square.split.2x1", modes == 1 ? "1 Modus" : "\(modes) Modi") }
@@ -298,7 +325,7 @@ struct DrillMetaRow: View {
 
     private func meta(_ icon: String, _ text: String) -> some View {
         HStack(spacing: 4) {
-            Image(systemName: icon).font(.system(size: 11, weight: .light)).accessibilityHidden(true)
+            Image(systemName: icon).font(.system(size: FocusIconSize.caption, weight: .light)).accessibilityHidden(true)
             Text(text).lineLimit(1).minimumScaleFactor(0.85)
         }
     }
@@ -312,7 +339,7 @@ struct DrillIcon: View {
             .font(.system(size: size * 0.42, weight: .light))
             .foregroundStyle(FocusColor.accentPrimary)
             .frame(width: size, height: size)
-            .background(Color(hex: 0x0F1614), in: Circle())
+            .background(FocusColor.iconDisc, in: Circle())
             .overlay(Circle().strokeBorder(FocusColor.borderDefault, lineWidth: 1))
             .accessibilityHidden(true)
     }
