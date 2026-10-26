@@ -99,7 +99,7 @@ struct VORSessionView: View {
         VStack {
             HStack {
                 Text(timerText(c)).focusFont(.statLabel).monospacedDigit()
-                    .foregroundStyle(FocusColor.textSecondary.opacity(0.6))
+                    .foregroundStyle(TrainingChrome.textSecondary.opacity(0.6))
                 Spacer()
                 if !c.isPaused {
                     Button("Pause") { c.pause() }.buttonStyle(TrainingControlLabelStyle())

@@ -266,7 +266,7 @@ struct PeripheralSessionView: View {
         VStack(spacing: 0) {
             Text(timerText(c))
                 .focusFont(.statLabel)
-                .foregroundStyle(FocusColor.textSecondary.opacity(0.6))
+                .foregroundStyle(TrainingChrome.textSecondary.opacity(0.6))
                 .frame(width: PeripheralLayout.timerArea.width, height: PeripheralLayout.timerArea.height)
             Spacer()
             if !c.isPaused {

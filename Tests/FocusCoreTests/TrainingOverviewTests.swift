@@ -142,12 +142,17 @@ import Testing
             return (max(x, y) + 0.05) / (min(x, y) + 0.05)
         }
         let background: UInt32 = 0x070C0A, card: UInt32 = 0x0D1412, selected: UInt32 = 0x23392F, tab: UInt32 = 0x060C0A
+        let cardTop: UInt32 = 0x111A17, elevated: UInt32 = 0x14201B              // V5 card light, elevated surface
         let pairs: [(String, UInt32, UInt32)] = [
-            ("text primary / card", 0xFFFFFF, card), ("text secondary / card", 0xC9D1D5, card),
-            ("text secondary / background", 0xC9D1D5, background), ("text muted / card", 0x959BA0, card),
-            ("text muted / background", 0x959BA0, background), ("text muted / tab bar", 0x959BA0, tab),
+            ("text primary / card", 0xF1F3EF, card), ("text secondary / card", 0xA6B1AA, card),
+            ("text secondary / background", 0xA6B1AA, background), ("text muted / card", 0x86928B, card),
+            ("text muted / background", 0x86928B, background), ("text muted / tab bar", 0x86928B, tab),
+            ("text muted / card top", 0x86928B, cardTop), ("text muted / elevated", 0x86928B, elevated),
+            ("text secondary / elevated", 0xA6B1AA, elevated),
             ("accent text / card", 0xB3EED8, card), ("accent text / tab bar", 0xB3EED8, tab),
-            ("text primary / selected segment", 0xFFFFFF, selected),
+            ("text primary / selected segment", 0xF1F3EF, selected),
+            // Frozen training chrome (EXECUTE) on black.
+            ("training text / black", 0xFFFFFF, 0x000000), ("training secondary / black", 0xC9D1D5, 0x000000),
             ("sage label / card", 0x6AB98D, card), ("sage label / background", 0x6AB98D, background),
             ("deep violet label / card", 0x9988C2, card), ("neural blue icon / card", 0x78A9D1, card),
             ("warm gold / card", 0xC9A66B, card),

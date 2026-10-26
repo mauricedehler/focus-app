@@ -3,6 +3,7 @@ import SwiftUI
 
 // Training screen layouts (reference: middle screen). Presentation only: the controllers, engines, timing and stimuli
 // of the drills are untouched. Nothing here moves or animates; values change at most once per second.
+// EXECUTE chrome: uses only the frozen `TrainingChrome` values and styles below, never the evolving design tokens.
 
 /// Screen-free drills (real-world modes, Konvergenz & Divergenz): header with close and "TRAINING", time progress,
 /// title, one line of instruction, the countdown in the centre and the round pause button. No rings or fixation
@@ -22,10 +23,10 @@ struct CountdownTrainingLayout: View {
     var body: some View {
         VStack(spacing: 0) {
             ZStack {
-                Text("TRAINING").focusFont(.screenLabel).foregroundStyle(FocusColor.textSecondary)
+                Text("TRAINING").focusFont(.screenLabel).foregroundStyle(TrainingChrome.textSecondary)
                 HStack {
                     Button(action: onClose) {
-                        Image(systemName: "xmark").font(.system(size: 19, weight: .light)).foregroundStyle(FocusColor.textPrimary)
+                        Image(systemName: "xmark").font(.system(size: 19, weight: .light)).foregroundStyle(TrainingChrome.textPrimary)
                             .frame(width: 44, height: 44)
                     }
                     .buttonStyle(.plain)
@@ -39,18 +40,18 @@ struct CountdownTrainingLayout: View {
                 .frame(width: 240)
                 .padding(.top, FocusSpacing.l)
             VStack(spacing: FocusSpacing.xs) {
-                Text(title).focusFont(.trainingTitle).foregroundStyle(FocusColor.textPrimary).multilineTextAlignment(.center)
-                Text(instruction).focusFont(.body).foregroundStyle(FocusColor.textSecondary).multilineTextAlignment(.center)
+                Text(title).focusFont(.trainingScreenTitle).foregroundStyle(TrainingChrome.textPrimary).multilineTextAlignment(.center)
+                Text(instruction).focusFont(.body).foregroundStyle(TrainingChrome.textSecondary).multilineTextAlignment(.center)
             }
             .padding(.horizontal, FocusSpacing.l)
             .padding(.top, FocusSpacing.xl + 12)
             Spacer()
             VStack(spacing: FocusSpacing.xs) {
                 Label(isPreparation ? "Vorbereitung" : "Zeit", systemImage: "stopwatch")
-                    .focusFont(.statLabel).foregroundStyle(FocusColor.textSecondary)
+                    .focusFont(.statLabel).foregroundStyle(TrainingChrome.textSecondary)
                 Text(timerText)
                     .font(.system(size: 64, weight: .light).monospacedDigit())
-                    .foregroundStyle(FocusColor.textPrimary.opacity(0.9))
+                    .foregroundStyle(TrainingChrome.textPrimary.opacity(0.9))
             }
             Spacer()
             RoundPauseButton(action: onPause)
@@ -72,18 +73,42 @@ struct TrainingPausedOverlay: View {
 
     var body: some View {
         VStack(spacing: FocusSpacing.m) {
-            Text("Pausiert").focusFont(.trainingTitle).foregroundStyle(FocusColor.textPrimary)
+            Text("Pausiert").focusFont(.trainingScreenTitle).foregroundStyle(TrainingChrome.textPrimary)
             if backgrounded {
                 Text("Die App war im Hintergrund. Die Übungszeit ist angehalten.")
-                    .focusFont(.secondary).foregroundStyle(FocusColor.textSecondary).multilineTextAlignment(.center)
+                    .focusFont(.secondary).foregroundStyle(TrainingChrome.textSecondary).multilineTextAlignment(.center)
             }
-            Button("Fortsetzen", action: onResume).buttonStyle(PrimaryButtonStyle(showsArrow: false)).frame(maxWidth: 260)
+            Button("Fortsetzen", action: onResume).buttonStyle(TrainingPrimaryButtonStyle()).frame(maxWidth: 260)
                 .padding(.top, FocusSpacing.xs)
-            Button("Training beenden", action: onEnd).buttonStyle(SecondaryButtonStyle()).frame(maxWidth: 260)
+            Button("Training beenden", action: onEnd).buttonStyle(TrainingSecondaryButtonStyle()).frame(maxWidth: 260)
         }
         .padding(FocusSpacing.xl)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(FocusColor.backgroundPrimary.opacity(0.94).ignoresSafeArea())
+    }
+}
+
+/// Pause overlay buttons with the frozen pre-V5 look (capsule, capitals, 44 pt).
+struct TrainingPrimaryButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.textCase(.uppercase)
+            .focusFont(.trainingButton)
+            .foregroundStyle(FocusColor.textOnAccent)
+            .frame(maxWidth: .infinity, minHeight: TrainingChrome.buttonHeight)
+            .background(FocusColor.primaryGradient, in: Capsule())
+            .opacity(configuration.isPressed ? 0.85 : 1)
+    }
+}
+
+struct TrainingSecondaryButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.textCase(.uppercase)
+            .focusFont(.trainingButton)
+            .foregroundStyle(TrainingChrome.textPrimary)
+            .frame(maxWidth: .infinity, minHeight: TrainingChrome.buttonHeight)
+            .background(FocusColor.surfacePrimary, in: Capsule())
+            .overlay(Capsule().strokeBorder(FocusColor.accentMuted.opacity(0.6), lineWidth: 1))
+            .opacity(configuration.isPressed ? 0.8 : 1)
     }
 }
 
@@ -92,7 +117,7 @@ struct TrainingControlLabelStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .focusFont(.statLabel)
-            .foregroundStyle(FocusColor.textSecondary.opacity(configuration.isPressed ? 0.5 : 0.75))
+            .foregroundStyle(TrainingChrome.textSecondary.opacity(configuration.isPressed ? 0.5 : 0.75))
     }
 }
 #endif

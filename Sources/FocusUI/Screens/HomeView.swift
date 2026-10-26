@@ -2,8 +2,9 @@
 import SwiftUI
 import FocusCore
 
-/// Home dashboard (reference: left screen). Calm: no streaks, badges or scores. Shows the provisional Today's Focus
-/// suggestion, an empty Focus Readiness card (no validated measure exists yet) and the real training activity.
+/// Home dashboard (V5 reference: first screen). Calm: no streaks, badges or scores. Compact header (date, greeting, two
+/// round actions), the Today's Focus hero, the real training activity, the last session and an empty Focus Readiness
+/// note (no validated measure exists yet).
 struct HomeView: View {
     @Environment(AppModel.self) private var model
     @Environment(AppRouter.self) private var router
@@ -15,12 +16,11 @@ struct HomeView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: FocusSpacing.screen) {
-                header
+            VStack(alignment: .leading, spacing: FocusSpacing.s) {
                 greeting
                 if !model.recoverableSessions.isEmpty { recoveryCard }
                 if let drill = TodaysFocus.suggestion(drills: model.drills, sessions: model.sessions) {
-                    TodaysFocusCard(drill: drill).padding(.bottom, FocusSpacing.xs)
+                    TodaysFocusCard(drill: drill)
                 }
                 activityCard
                 LastTrainedCard()
@@ -56,42 +56,39 @@ struct HomeView: View {
 
     // MARK: Header and greeting
 
-    private var header: some View {
-        HStack(spacing: FocusSpacing.m) {
-            FocusLogo()
-            Spacer()
-            Button { router.show(.history) } label: {
-                Image(systemName: "calendar").font(.system(size: FocusIconSize.large, weight: .light)).foregroundStyle(FocusColor.textPrimary)
-                    .frame(width: 36, height: 36)
+    /// Compact header: date line and time-of-day greeting on the left, history and profile as round buttons on the right.
+    private var greeting: some View {
+        HStack(alignment: .top, spacing: FocusSpacing.s) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(Date.now.formatted(.dateTime.weekday(.wide).day().month(.wide)))
+                    .focusFont(.secondary).foregroundStyle(FocusColor.textMuted)
+                Text(Self.greeting(for: .now)).focusFont(.greeting).foregroundStyle(FocusColor.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
             }
-            .accessibilityLabel("Alle Sessions")
-            Button { router.selectedTab = .profile } label: {
-                Image(systemName: "person.fill").font(.system(size: FocusIconSize.regular)).foregroundStyle(FocusColor.textSecondary)
-                    .frame(width: 36, height: 36)
-                    .background(FocusColor.surfaceElevated, in: Circle())
+            Spacer(minLength: FocusSpacing.xs)
+            HStack(spacing: FocusSpacing.xs) {
+                headerButton("calendar", label: "Alle Sessions") { router.show(.history) }
+                headerButton("person", label: "Profil") { router.selectedTab = .profile }
             }
-            .accessibilityLabel("Profil")
         }
-        .buttonStyle(.plain)
-        .padding(.top, FocusSpacing.xs)
+        .padding(.horizontal, 4)
+        .padding(.top, FocusSpacing.s)
+        .padding(.bottom, FocusSpacing.xxs)
     }
 
-    private var greeting: some View {
-        VStack(alignment: .leading, spacing: FocusSpacing.xs) {
-            Text(Date.now.formatted(.dateTime.weekday(.wide).day().month(.wide)))
-                .focusFont(.secondary).foregroundStyle(FocusColor.textMuted)
-            Text(Self.greeting(for: .now)).focusFont(.greeting).foregroundStyle(FocusColor.textPrimary)
-                .accessibilityAddTraits(.isHeader)
-            Text("Zeit, deinen Fokus zu stärken.").focusFont(.body).foregroundStyle(FocusColor.textSecondary)
+    private func headerButton(_ icon: String, label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: icon).font(.system(size: FocusIconSize.regular, weight: .regular))
+                .foregroundStyle(FocusColor.textSecondary)
+                .frame(width: 38, height: 38)
+                .background(FocusColor.surfaceElevated.opacity(0.7), in: Circle())
+                .overlay(Circle().strokeBorder(FocusColor.hairline, lineWidth: 1))
+                .frame(width: 44, height: 44)
+                .contentShape(Circle())
         }
-        .padding(.top, FocusSpacing.xs)
-        .padding(.bottom, FocusSpacing.s)
-        .padding(.horizontal, 4)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(alignment: .topTrailing) {
-            // Gaze field (D-010): from the header down to the card, right half, bleeding to the screen edge.
-            GazeFieldBackdrop().frame(width: 300, height: 230).offset(x: FocusSpacing.screen, y: -64)
-        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
     }
 
     /// Dialog text for an unfinished session. Sessions without training time are named as such: saving keeps them,
@@ -156,8 +153,8 @@ struct HomeView: View {
                 }
             }
             .accessibilityElement(children: .combine)
-            FocusChart(buckets: buckets, range: range)
-                .padding(.top, FocusSpacing.s)
+            FocusChart(buckets: buckets, range: range, height: 60, overlaysReadout: true)
+                .padding(.top, FocusSpacing.xxs)
             if total == 0 {
                 Text("Noch keine Trainingszeit in diesem Zeitraum.")
                     .focusFont(.statLabel).foregroundStyle(FocusColor.textMuted).padding(.top, FocusSpacing.xs)
@@ -240,10 +237,11 @@ struct LastTrainedCard: View {
             if let drill { router.show(.neuroDrillHistory(drill.id)) }
         } label: {
             HStack(spacing: FocusSpacing.m) {
-                Image(systemName: "clock.arrow.circlepath").font(.system(size: FocusIconSize.medium, weight: .light))
+                Image(systemName: "clock.arrow.circlepath").font(.system(size: FocusIconSize.regular, weight: .light))
                     .foregroundStyle(FocusColor.sageGreen)
-                    .frame(width: 40, height: 40)
-                    .background(FocusColor.surfaceElevated.opacity(0.6), in: Circle())
+                    .frame(width: 36, height: 36)
+                    .background(FocusColor.surfaceElevated, in: Circle())
+                    .overlay(Circle().strokeBorder(FocusColor.hairline, lineWidth: 1))
                 VStack(alignment: .leading, spacing: 2) {
                     SectionLabel(text: "Zuletzt trainiert")
                     if let last, let drill {
@@ -258,10 +256,9 @@ struct LastTrainedCard: View {
                 Spacer(minLength: 0)
                 if drill != nil { Image(systemName: "chevron.right").foregroundStyle(FocusColor.textMuted) }
             }
-            .padding(FocusSpacing.m)
+            .padding(.horizontal, FocusSpacing.m).padding(.vertical, FocusSpacing.s)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(FocusColor.surfacePrimary, in: RoundedRectangle(cornerRadius: FocusSpacing.cardRadius, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: FocusSpacing.cardRadius, style: .continuous).strokeBorder(FocusColor.borderDefault, lineWidth: 1))
+            .focusCardSurface(cornerRadius: FocusRadius.row)
             .contentShape(Rectangle())
         }
         .buttonStyle(PressableCardStyle())
@@ -297,8 +294,7 @@ struct InsightCard: View {
         }
         .padding(.leading, FocusSpacing.m)
         .padding(.vertical, FocusSpacing.xs)
-        .background(FocusColor.surfacePrimary.opacity(0.6), in: RoundedRectangle(cornerRadius: FocusRadius.row, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: FocusRadius.row, style: .continuous).strokeBorder(FocusColor.borderSubtle, lineWidth: 1))
+        .focusCardSurface(cornerRadius: FocusRadius.row)
     }
 }
 

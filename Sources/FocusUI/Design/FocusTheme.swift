@@ -1,20 +1,27 @@
 import SwiftUI
 
-// Design tokens of the "Dark Performance × Neuro Future" look, measured from Drafts/design-reference.png
-// (1 pt ≈ 1.15 px of the mockup). Values marked ≈ are approximations of the rendered mockup.
-// Drill stimuli (target dots, fixation cross) keep their own task colours and never use these tokens.
+// Design tokens. FOCUS V5 (Drafts/design-reference-v5.webp, docs/design/FOCUS_V5_PHASE_A.md): Premium Neuroscience ×
+// Dark Luxury – quiet type in sentence case, compact cards with a fine hairline and soft top light, no glow.
+// Drill stimuli (target dots, fixation cross) keep their own task colours and never use these tokens; the chrome of the
+// running training (EXECUTE) uses the frozen `TrainingChrome` values, so V5 changes never reach it.
 
 enum FocusColor {
     static let backgroundPrimary = Color(hex: 0x070C0A)
     static let backgroundSecondary = Color(hex: 0x0A120F)
     static let surfacePrimary = Color(hex: 0x0D1412)
-    static let surfaceElevated = Color(hex: 0x202C28)
+    /// V5 card light: top of the card gradient (`focusCardSurface`) above `surfacePrimary`.
+    static let surfaceTop = Color(hex: 0x111A17)
+    static let surfaceElevated = Color(hex: 0x14201B)
     static let surfaceSelected = Color(hex: 0x23392F)
     static let tabBar = Color(hex: 0x060C0A)
 
     /// Card borders. Increased Contrast: clearly visible edge (D-006).
     static let borderDefault = Color(hex: 0x1B221F, increasedContrast: 0x3A4741)
     static let borderSubtle = Color(hex: 0x111916, increasedContrast: 0x2B3532)
+    /// V5 hairline: white 8 % (Increased Contrast 24 %) – card and bar edges.
+    static let hairline = Color(white: 1, opacity: 0.08, increasedContrastOpacity: 0.24)
+    /// Inner top edge of a card: light catching the rim.
+    static let rimLight = Color.white.opacity(0.05)
     /// Radar web lines (greenish) ≈.
     static let radarLine = Color(hex: 0x2B3A33)
 
@@ -34,10 +41,14 @@ enum FocusColor {
     static let chartGrid = Color(hex: 0x111916)
     static let track = Color(hex: 0x19231F)
 
-    static let textPrimary = Color.white
-    static let textSecondary = Color(hex: 0xC9D1D5)
-    /// 6.6 : 1 on `surfacePrimary`; Increased Contrast lifts it to the secondary text tone.
-    static let textMuted = Color(hex: 0x959BA0, increasedContrast: 0xC9D1D5)
+    /// V5 warm off-white (16.6 : 1 on `surfacePrimary`).
+    static let textPrimary = Color(hex: 0xF1F3EF)
+    /// 8.4 : 1 on `surfacePrimary`, 7.6 : 1 on `surfaceElevated`.
+    static let textSecondary = Color(hex: 0xA6B1AA)
+    /// Tertiary text. Brief value #76847C lifted to #86928B so small text stays ≥ 4.5 : 1 on every surface
+    /// (5.7 : 1 on `surfacePrimary`, 5.2 : 1 on `surfaceElevated`); Increased Contrast lifts it further.
+    static let textMuted = Color(hex: 0x86928B, increasedContrast: 0xC3CCC6)
+    static let textTertiary = textMuted
     /// Text on the green primary button ≈.
     static let textOnAccent = Color(hex: 0x0E2318)
     static let decoration = Color(hex: 0x3C4441)
@@ -75,18 +86,27 @@ enum FocusColor {
     static let cardGlowTop = Color(hex: 0x12201A)
 }
 
+/// Frozen chrome of the running training (EXECUTE: countdown layout, session top bars, pause overlay). These are the
+/// pre-V5 values and must not follow design changes – the training stays visually comparable across versions.
+enum TrainingChrome {
+    static let textPrimary = Color.white
+    static let textSecondary = Color(hex: 0xC9D1D5)
+    static let buttonHeight: CGFloat = 44
+}
+
 /// Corner radii (continuous corners everywhere). D-006: one scale instead of literal 24/18/14/12/10 in views.
+/// V5: slightly larger, concentric (inner = outer − padding).
 enum FocusRadius {
     /// Hero card (Today's Focus), large panels.
-    static let hero: CGFloat = 24
+    static let hero: CGFloat = 26
     /// Standard card.
     static let card: CGFloat = FocusSpacing.cardRadius
     /// Compact row cards (insight, recovery, trash rows).
-    static let row: CGFloat = 14
+    static let row: CGFloat = 16
     /// Fact tiles.
-    static let tile: CGFloat = 12
+    static let tile: CGFloat = 14
     /// Inset blocks inside a card.
-    static let inset: CGFloat = 10
+    static let inset: CGFloat = 12
 }
 
 /// SF Symbol point sizes used next to text (D-006).
@@ -154,21 +174,33 @@ extension Color {
         self.init(hex: hex)
         #endif
     }
+
+    /// Translucent white (hairlines) that becomes more opaque with "Increase Contrast".
+    init(white: Double, opacity: Double, increasedContrastOpacity: Double) {
+        #if canImport(UIKit)
+        self.init(uiColor: UIColor { traits in
+            UIColor(white: white, alpha: traits.accessibilityContrast == .high ? increasedContrastOpacity : opacity)
+        })
+        #else
+        self.init(white: white, opacity: opacity)
+        #endif
+    }
 }
 
 enum FocusSpacing {
     static let xxs: CGFloat = 4
     static let xs: CGFloat = 8
     static let s: CGFloat = 12
-    /// Screen side margin and gap between cards ≈ 14 pt.
-    static let screen: CGFloat = 14
+    /// Screen side margin and gap between cards (V5: 16 pt, the iOS standard margin).
+    static let screen: CGFloat = 16
     static let m: CGFloat = 16
     /// Card inner padding.
     static let card: CGFloat = 18
     static let l: CGFloat = 24
     static let xl: CGFloat = 32
-    static let cardRadius: CGFloat = 18
-    static let buttonHeight: CGFloat = 44
+    static let cardRadius: CGFloat = 22
+    /// V5 primary button height (touch target ≥ 44 pt).
+    static let buttonHeight: CGFloat = 50
 }
 
 extension View {
@@ -185,29 +217,40 @@ extension View {
 #if canImport(UIKit)
 import UIKit
 
-/// Text styles. Sizes follow the reference and scale with Dynamic Type relative to the given system style.
+/// Text styles. Sizes scale with Dynamic Type relative to the given system style.
+/// V5 scale: display 28–30 · screen title 28 · card title 18 · body 16 · secondary 14 · micro 12 / eyebrow 13 / tab 10.
+/// Sentence case everywhere; letter-spaced capitals only for the wordmark (`screenLabel`).
 enum FocusFont {
-    case greeting, screenLabel, cardLabel, cardTitle, trainingTitle, body, secondary, metric, metricUnit,
-         statValue, statLabel, axis, button, tab, arrivalMetric
+    case greeting, screenTitle, screenLabel, eyebrow, cardLabel, cardTitle, trainingTitle, body, secondary, metric,
+         metricUnit, statValue, statLabel, axis, button, tab, arrivalMetric
+    /// Frozen pre-V5 styles of the running training (EXECUTE) – see `TrainingChrome`.
+    case trainingScreenTitle, trainingButton
 
     var spec: (size: CGFloat, weight: Font.Weight, relativeTo: UIFont.TextStyle, tracking: CGFloat, monospaced: Bool) {
         switch self {
-        case .greeting: (30, .semibold, .largeTitle, 0, false)
+        case .greeting: (30, .semibold, .largeTitle, -0.5, false)
+        /// Left-aligned title of a tab root ("Training", "Fortschritt").
+        case .screenTitle: (28, .semibold, .title1, -0.4, false)
+        /// Letter-spaced capitals: wordmark and the frozen training header only.
         case .screenLabel: (13, .medium, .footnote, 3, false)
+        /// Card / section label in sentence case ("Heute im Fokus").
+        case .eyebrow: (13, .semibold, .footnote, 0, false)
         case .cardLabel: (12, .medium, .caption1, 2.5, false)
-        case .cardTitle: (19, .semibold, .title3, 0, false)
-        case .trainingTitle: (26, .semibold, .title1, 0, false)
+        case .cardTitle: (18, .semibold, .headline, -0.2, false)
+        case .trainingTitle: (24, .semibold, .title2, -0.4, false)
         case .body: (16, .regular, .callout, 0, false)
         case .secondary: (14, .regular, .subheadline, 0, false)
-        case .metric: (40, .regular, .largeTitle, 0, true)
-        case .metricUnit: (22, .light, .title2, 0, false)
+        case .metric: (40, .light, .largeTitle, -0.8, true)
+        case .metricUnit: (20, .light, .title3, 0, false)
         case .statValue: (21, .medium, .title3, 0, true)
         case .statLabel: (12, .regular, .caption1, 0, false)
         case .axis: (12, .regular, .caption1, 0, false)
-        case .button: (13, .semibold, .footnote, 1.3, false)
-        case .tab: (11, .medium, .caption2, 0, false)
+        case .button: (16, .semibold, .callout, -0.1, false)
+        case .tab: (10, .medium, .caption2, 0.1, false)
         /// The one number of the result arrival (D-007), SF Rounded.
         case .arrivalMetric: (44, .semibold, .largeTitle, -0.5, true)
+        case .trainingScreenTitle: (26, .semibold, .title1, 0, false)
+        case .trainingButton: (13, .semibold, .footnote, 1.3, false)
         }
     }
 }
@@ -290,9 +333,9 @@ public enum FocusAppearance {
         nav.configureWithOpaqueBackground()
         nav.backgroundColor = UIColor(FocusColor.backgroundPrimary)
         nav.shadowColor = UIColor(FocusColor.borderSubtle)
-        nav.titleTextAttributes = [.foregroundColor: UIColor.white, .kern: 1.5,
-                                   .font: UIFont.systemFont(ofSize: 15, weight: .semibold)]
-        nav.largeTitleTextAttributes = [.foregroundColor: UIColor.white]
+        nav.titleTextAttributes = [.foregroundColor: UIColor(FocusColor.textPrimary),
+                                   .font: UIFont.systemFont(ofSize: 17, weight: .semibold)]
+        nav.largeTitleTextAttributes = [.foregroundColor: UIColor(FocusColor.textPrimary)]
         UINavigationBar.appearance().standardAppearance = nav
         UINavigationBar.appearance().scrollEdgeAppearance = nav
         UINavigationBar.appearance().compactAppearance = nav

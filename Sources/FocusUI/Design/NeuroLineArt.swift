@@ -43,6 +43,17 @@ enum NeuroAsset {
         UIImage(named: "neuro-\(visual.rawValue)\(suffix)", in: .module, with: nil)
     }
 
+    /// A1 Home hero (docs/design/FOCUS_V5_ASSETS.md): the anatomical brain rendering of the Today's Focus card.
+    /// DEBUG only: `FOCUS_QC_HERO_IMAGE=<file path>` previews a candidate rendering from disk without bundling it.
+    static var homeHero: UIImage? {
+        #if DEBUG
+        if let path = ProcessInfo.processInfo.environment["FOCUS_QC_HERO_IMAGE"], let candidate = UIImage(contentsOfFile: path) {
+            return candidate
+        }
+        #endif
+        return UIImage(named: "neuro-home-hero", in: .module, with: nil)
+    }
+
     static func motionURL(_ visual: NeuroVisual) -> URL? {
         for ext in ["mov", "mp4"] {
             if let url = Bundle.module.url(forResource: "neuro-\(visual.rawValue)-motion", withExtension: ext) { return url }

@@ -2,9 +2,11 @@
 import SwiftUI
 import FocusCore
 
-// Home V4 – Today's Focus (approved: variant "Balanced Neuro" as the base, with the lighting, spatial composition and
-// surface treatment of "Immersive Performance"). About 305 pt at the default text size; grows with Dynamic Type and
-// never clips. Uses the anatomical line art (no rendered assets yet), brand tokens and only stored data.
+// Home V5 – Today's Focus. Composition of the V5 reference hero: text column on the left, the neuro visual on the
+// right bleeding into the card and fading out towards the text, the start button across the full width. Material:
+// dark surface with a soft green light from the top left, hairline rim; no drop shadow, no glow. Uses the drill's line
+// art until the reviewed 3D asset exists (slot: `NeuroAsset.image(visual, "-hero")`, docs/design/FOCUS_V5_ASSETS.md),
+// and only stored data. Grows with Dynamic Type; at accessibility sizes the visual moves above the text.
 
 /// Status of the suggested drill, from stored sessions only: "Neu für dich" strictly when the drill was never
 /// completed, otherwise when it was last completed. No other personalised statement.
@@ -29,49 +31,51 @@ enum TodaysFocusStatus: Equatable {
 struct TodaysFocusCard: View {
     @Environment(AppModel.self) private var model
     @Environment(AppRouter.self) private var router
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let drill: DrillDefinition
 
-    /// Height of the lit stage at the top; the light continues into the text area (one continuous surface).
-    static let stageHeight: CGFloat = 121
+    /// Height of the visual area (right half of the card; a band above the text at accessibility sizes).
+    static let stageHeight: CGFloat = 150
+    /// Width the text column leaves to the visual on the right (the visual fades out underneath the text).
+    static let visualReserve: CGFloat = 128
 
     private var status: TodaysFocusStatus { TodaysFocusStatus(drillId: drill.id, sessions: model.sessions) }
+    private var stacked: Bool { dynamicTypeSize.isAccessibilitySize }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ZStack(alignment: .topLeading) {
-                Color.clear.frame(height: Self.stageHeight)
-                HStack(alignment: .top) {
-                    VStack(alignment: .leading, spacing: 7) {
-                        SectionLabel(text: "Heute im Fokus", color: FocusColor.sageGreen)
-                        TodaysFocusStatusChip(status: status)
-                    }
-                    Spacer(minLength: FocusSpacing.s)
-                    optionsMenu
-                }
-                .padding(.leading, FocusSpacing.card).padding(.top, 14)
+            HStack(alignment: .center, spacing: FocusSpacing.xs) {
+                SectionLabel(text: "Heute im Fokus", color: FocusColor.accentText)
+                Spacer(minLength: FocusSpacing.xs)
+                optionsMenu
             }
+            if stacked { Color.clear.frame(height: Self.stageHeight * 0.75) }
             VStack(alignment: .leading, spacing: 6) {
                 Text(drill.name).focusFont(.trainingTitle).foregroundStyle(FocusColor.textPrimary)
                     .fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
                 Text(drill.category.shortDisplayName).focusFont(.secondary).foregroundStyle(FocusColor.textSecondary)
-                TodaysFocusMeta(drill: drill).padding(.top, 4)
-                Button("Training starten") { router.show(.neuroDrill(drill.id)) }
-                    .buttonStyle(HeroPrimaryButtonStyle())
-                    .padding(.top, 10)
+                    .fixedSize(horizontal: false, vertical: true)
+                TodaysFocusMeta(drill: drill).padding(.top, 2)
+                TodaysFocusStatusLine(status: status).padding(.top, 2)
             }
-            .padding(.horizontal, FocusSpacing.card).padding(.top, 10).padding(.bottom, FocusSpacing.card)
+            .padding(.top, stacked ? FocusSpacing.xs : 10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.trailing, stacked ? 0 : Self.visualReserve)
+            Button("Training starten") { router.show(.neuroDrill(drill.id)) }
+                .buttonStyle(HeroPrimaryButtonStyle())
+                .padding(.top, FocusSpacing.m)
         }
+        .padding(.horizontal, FocusSpacing.card).padding(.top, 12).padding(.bottom, FocusSpacing.card)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(alignment: .top) {
-            TodaysFocusSurface(visual: drill.neuroVisual ?? .brain, stageHeight: Self.stageHeight)
+            TodaysFocusSurface(visual: drill.neuroVisual ?? .brain, stageHeight: Self.stageHeight, stacked: stacked)
         }
         .clipShape(RoundedRectangle(cornerRadius: FocusRadius.hero, style: .continuous))
         .overlay(TodaysFocusRim())
         .drillZoomSource(drill.id, cornerRadius: FocusRadius.hero)
-        .shadow(color: .black.opacity(0.45), radius: 18, y: 10)
         .accessibilityElement(children: .contain)
         #if DEBUG
-        // QC: the rendered height, so the target (≈ 305 pt) can be checked on every device (unified log only).
+        // QC: the rendered height, so it can be checked on every device (unified log only).
         .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { NSLog("QC hero final height %.1f", $0) }
         #endif
     }
@@ -83,87 +87,105 @@ struct TodaysFocusCard: View {
         } label: {
             Image(systemName: "ellipsis").font(.system(size: FocusIconSize.small, weight: .semibold))
                 .foregroundStyle(FocusColor.textSecondary)
-                .frame(width: 32, height: 32)
-                .background(.ultraThinMaterial.opacity(0.6), in: Circle())
-                .overlay(Circle().strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
+                .frame(width: 30, height: 30)
+                .background(FocusColor.backgroundPrimary.opacity(0.45), in: Circle())
+                .overlay(Circle().strokeBorder(FocusColor.hairline, lineWidth: 1))
                 .frame(width: 44, height: 44)
         }
         .accessibilityLabel("Optionen")
-        .padding(.trailing, 6)
+        .padding(.trailing, -10)
     }
 }
 
-/// One continuous surface: deep green base, key light from the top left, a second soft light on the drawing, the
-/// drawing in three depth layers (faint echo, fading measurement grid with a horizon, crisp line art with a contact
-/// shadow) and a vignette towards the text. No glow on the drawing itself, nothing highlighted as "active".
+/// One continuous surface: dark base, a soft key light from the top left, the visual on the right (rendered asset or
+/// the drill's line art with a faint echo for depth), faded out towards the text and towards the button. Nothing is
+/// highlighted as "active", no glow.
 private struct TodaysFocusSurface: View {
     let visual: NeuroVisual
     let stageHeight: CGFloat
-    private let focus = UnitPoint(x: 0.72, y: 0.5)
+    let stacked: Bool
 
     var body: some View {
         GeometryReader { g in
-            let center = CGPoint(x: g.size.width * focus.x, y: stageHeight * focus.y + 6)
+            let w = g.size.width
+            // Centre of the visual: right part of the card (side by side) or the band below the label (stacked).
+            let center = stacked ? CGPoint(x: w * 0.5, y: 44 + stageHeight * 0.38)
+                                 : CGPoint(x: w * 0.8, y: 14 + stageHeight * 0.5)
             ZStack(alignment: .topLeading) {
                 LinearGradient(colors: [FocusColor.heroTop, FocusColor.heroMiddle, FocusColor.heroBase],
                                startPoint: .top, endPoint: .bottom)
-                RadialGradient(colors: [FocusColor.accentPrimary.opacity(0.11), .clear], center: UnitPoint(x: 0.12, y: 0),
-                               startRadius: 0, endRadius: g.size.width * 0.85)
-                RadialGradient(colors: [FocusColor.accentPrimary.opacity(0.17), .clear],
-                               center: UnitPoint(x: focus.x, y: center.y / max(g.size.height, 1)),
-                               startRadius: 0, endRadius: stageHeight * 1.15)
-                if let asset = NeuroAsset.image(visual, "-hero") {
-                    // Asset slot (docs/neuro-hero-assets.md): a reviewed rendering replaces the line-art composition.
-                    Image(uiImage: asset).resizable().interpolation(.high).scaledToFill()
-                        .frame(width: g.size.width, height: stageHeight * 1.25).clipped()
+                RadialGradient(colors: [FocusColor.accentPrimary.opacity(0.10), .clear], center: UnitPoint(x: 0.05, y: 0),
+                               startRadius: 0, endRadius: w * 0.8)
+                RadialGradient(colors: [FocusColor.accentPrimary.opacity(0.13), .clear],
+                               center: UnitPoint(x: center.x / max(w, 1), y: center.y / max(g.size.height, 1)),
+                               startRadius: 0, endRadius: stageHeight * 0.95)
+                if let hero = NeuroAsset.homeHero {
+                    // A1: the anatomical rendering sits right-aligned, slightly cut by the card edge, and fades into
+                    // the surface towards the text and the button – no frame, no separate stage.
+                    homeHero(hero, width: w, height: g.size.height)
                 } else {
-                    lineArtComposition(center: center, width: g.size.width)
+                Group {
+                    if let asset = NeuroAsset.image(visual, "-hero") {
+                        // Asset slot (docs/design/FOCUS_V5_ASSETS.md, A1/A3): a reviewed rendering replaces the line art.
+                        Image(uiImage: asset).resizable().interpolation(.high).scaledToFit()
+                            .frame(height: stageHeight * 1.15)
+                            .position(center)
+                    } else {
+                        NeuroIllustration(visual: visual, tint: FocusColor.accentPrimary.opacity(0.09))
+                            .frame(height: stageHeight * 1.2)
+                            .position(x: center.x + 18, y: center.y + 6)
+                        NeuroIllustration(visual: visual)
+                            .frame(height: stageHeight * 0.8)
+                            .position(center)
+                    }
                 }
-                // Vignette: the text area stays calm and readable.
-                LinearGradient(stops: [.init(color: .clear, location: 0),
-                                       .init(color: .clear, location: stageHeight / max(g.size.height, 1) * 0.75),
-                                       .init(color: FocusColor.heroBase.opacity(0.85), location: min(1, stageHeight / max(g.size.height, 1) * 1.25)),
-                                       .init(color: FocusColor.heroBase, location: 1)],
-                               startPoint: .top, endPoint: .bottom)
+                // Fade towards the text column (left) and towards the button (bottom); stacked: only towards the text.
+                .mask {
+                    if stacked {
+                        LinearGradient(stops: [.init(color: .white, location: 0.55), .init(color: .clear, location: 0.95)],
+                                       startPoint: .top, endPoint: UnitPoint(x: 0.5, y: (44 + stageHeight) / max(g.size.height, 1)))
+                    } else {
+                        LinearGradient(stops: [.init(color: .clear, location: 0.5), .init(color: .white, location: 0.74)],
+                                       startPoint: .leading, endPoint: .trailing)
+                            .mask(LinearGradient(stops: [.init(color: .white, location: 0.5),
+                                                         .init(color: .clear, location: min(0.95, (24 + stageHeight) / max(g.size.height, 1)))],
+                                                 startPoint: .top, endPoint: .bottom))
+                    }
+                }
+                }
             }
         }
         .accessibilityHidden(true)
     }
 
-    @ViewBuilder private func lineArtComposition(center: CGPoint, width: CGFloat) -> some View {
-                // Depth 1: a faint, larger echo of the drawing behind it.
-                NeuroIllustration(visual: visual, tint: FocusColor.accentPrimary.opacity(0.10))
-                    .frame(height: stageHeight * 1.5)
-                    .position(x: center.x + 24, y: center.y + 10)
-                // Depth 2: measurement grid with a horizon line, fading out from the drawing.
-                TodaysFocusGrid(horizon: center.y + stageHeight * 0.36)
-                    .mask(RadialGradient(colors: [.white.opacity(0.85), .clear], center: .topLeading,
-                                         startRadius: 0, endRadius: stageHeight * 1.2)
-                        .offset(x: center.x, y: center.y))
-                // Depth 3: contact shadow and the crisp drawing.
-                Ellipse().fill(Color.black.opacity(0.35)).frame(width: stageHeight * 0.95, height: 10).blur(radius: 6)
-                    .position(x: center.x, y: center.y + stageHeight * 0.38)
-                NeuroIllustration(visual: visual)
-                    .frame(height: stageHeight * 0.84)
-                    .position(x: center.x, y: center.y)
-    }
-}
-
-private struct TodaysFocusGrid: View {
-    let horizon: CGFloat
-    var body: some View {
-        Canvas { ctx, size in
-            let step: CGFloat = 18
-            var path = Path()
-            var x: CGFloat = 0
-            while x <= size.width { path.move(to: CGPoint(x: x, y: 0)); path.addLine(to: CGPoint(x: x, y: size.height)); x += step }
-            var y: CGFloat = 0
-            while y <= size.height { path.move(to: CGPoint(x: 0, y: y)); path.addLine(to: CGPoint(x: size.width, y: y)); y += step }
-            ctx.stroke(path, with: .color(FocusColor.accentPrimary.opacity(0.07)), lineWidth: 0.5)
-            var line = Path()
-            line.move(to: CGPoint(x: 0, y: horizon)); line.addLine(to: CGPoint(x: size.width, y: horizon))
-            ctx.stroke(line, with: .color(FocusColor.accentPrimary.opacity(0.18)), lineWidth: 0.5)
-        }
+    /// A1 composition: square rendering (600 × 600 px @3x), object right-aligned with ~8 % bleed over the card edge.
+    /// Side by side it fills the upper right of the card; stacked (accessibility sizes) it sits centred in the band.
+    @ViewBuilder private func homeHero(_ image: UIImage, width w: CGFloat, height h: CGFloat) -> some View {
+        let side = stacked ? min(stageHeight * 1.05, w * 0.6) : min(max(w * 0.56, 190), 236)
+        let center = stacked ? CGPoint(x: w * 0.5, y: 40 + side * 0.48)
+                             : CGPoint(x: w - side * 0.42, y: 8 + side * 0.5)
+        Image(uiImage: image).resizable().interpolation(.high).scaledToFit()
+            .frame(width: side, height: side)
+            .position(center)
+            .mask {
+                if stacked {
+                    RadialGradient(colors: [.white, .white, .clear], center: UnitPoint(x: 0.5, y: (40 + side * 0.48) / max(h, 1)),
+                                   startRadius: 0, endRadius: side * 0.62)
+                } else {
+                    // Towards the text column (left), the top edge and the button (bottom): even a rendering
+                    // without a perfect alpha edge never shows a rectangle.
+                    LinearGradient(stops: [.init(color: .clear, location: 0.3), .init(color: .white, location: 0.7)],
+                                   startPoint: .leading, endPoint: .trailing)
+                        .mask(LinearGradient(stops: [.init(color: .clear, location: 0),
+                                                     .init(color: .white, location: 0.14),
+                                                     .init(color: .white, location: 0.42),
+                                                     .init(color: .clear, location: min(0.98, (8 + side) / max(h, 1)))],
+                                             startPoint: .top, endPoint: .bottom))
+                }
+            }
+            // Outside the mask, so it blends with the card itself: dark background pixels of the rendering never
+            // darken the surface – no visible image box even without a perfect alpha edge.
+            .blendMode(.lighten)
     }
 }
 
@@ -171,70 +193,57 @@ private struct TodaysFocusGrid: View {
 private struct TodaysFocusRim: View {
     var body: some View {
         RoundedRectangle(cornerRadius: FocusRadius.hero, style: .continuous)
-            .strokeBorder(LinearGradient(colors: [Color.white.opacity(0.14), FocusColor.sageGreen.opacity(0.22), FocusColor.sageGreen.opacity(0.08)],
+            .strokeBorder(LinearGradient(colors: [Color.white.opacity(0.13), FocusColor.sageGreen.opacity(0.16), Color.white.opacity(0.05)],
                                          startPoint: .top, endPoint: .bottom), lineWidth: 1)
     }
 }
 
-/// Quiet status: small text on a translucent capsule; only "Neu für dich" gets a faint green outline.
-private struct TodaysFocusStatusChip: View {
+/// Quiet status line: the fixation mark and when the drill was last completed (or "Neu für dich" in green).
+private struct TodaysFocusStatusLine: View {
     let status: TodaysFocusStatus
     var body: some View {
         let isNew = status == .new
-        HStack(spacing: 5) {
+        HStack(spacing: 6) {
             FixationMark(size: .small, color: isNew ? FocusColor.accentPrimary : FocusColor.textMuted)
-            Text(status.text).focusFont(.statLabel).foregroundStyle(isNew ? FocusColor.accentText.opacity(0.9) : FocusColor.textMuted)
-                .lineLimit(1)
+            Text(status.text).focusFont(.statLabel).foregroundStyle(isNew ? FocusColor.accentText : FocusColor.textMuted)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(.horizontal, 9).frame(minHeight: 22)
-        .background(FocusColor.heroChip.opacity(0.55), in: Capsule())
-        .overlay(Capsule().strokeBorder(isNew ? FocusColor.sageGreen.opacity(0.3) : Color.white.opacity(0.05), lineWidth: 1))
     }
 }
 
-/// Duration, modes and equipment as quiet pills; one row when it fits, otherwise one pill per line.
+/// Duration, modes and equipment as one quiet line of facts; on one line when it fits, otherwise wrapping.
 struct TodaysFocusMeta: View {
     let drill: DrillDefinition
 
+    private var facts: String {
+        var items = ["\(Int(drill.nominalDurationSeconds)) s"]
+        if let modes = drill.modeCount { items.append(modes == 1 ? "1 Modus" : "\(modes) Modi") }
+        if let equipment = drill.equipment { items.append(equipment) }
+        return items.joined(separator: " · ")
+    }
+
     var body: some View {
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: 6) { pills }
-            VStack(alignment: .leading, spacing: 6) { pills }
-        }
-        .accessibilityElement(children: .combine)
-    }
-
-    @ViewBuilder private var pills: some View {
-        pill("clock", "\(Int(drill.nominalDurationSeconds)) s")
-        if let modes = drill.modeCount { pill("square.split.2x1", modes == 1 ? "1 Modus" : "\(modes) Modi") }
-        if let equipment = drill.equipment { pill("hand.raised", equipment) }
-    }
-
-    private func pill(_ icon: String, _ text: String) -> some View {
-        HStack(spacing: 5) {
-            Image(systemName: icon).font(.system(size: FocusIconSize.caption, weight: .light)).accessibilityHidden(true)
-            Text(text).lineLimit(1).fixedSize()
+            Text(facts).fixedSize()
+            Text(facts).fixedSize(horizontal: false, vertical: true)
         }
         .focusFont(.statLabel).foregroundStyle(FocusColor.textSecondary)
-        .padding(.horizontal, 9).frame(minHeight: 24)
-        .background(Color.white.opacity(0.045), in: Capsule())
-        .overlay(Capsule().strokeBorder(Color.white.opacity(0.07), lineWidth: 1))
     }
 }
 
-/// Prominent start: 52 pt, brand gradient, a faint inner top highlight.
+/// Prominent start (V5): 52 pt, brand gradient, sentence case, a faint inner top highlight, 120 ms press.
 struct HeroPrimaryButtonStyle: ButtonStyle {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: FocusSpacing.s) {
-            configuration.label.textCase(.uppercase)
+        HStack(spacing: FocusSpacing.xs) {
+            configuration.label
             Image(systemName: "arrow.right").font(.system(size: FocusIconSize.regular, weight: .semibold))
         }
         .focusFont(.button)
         .foregroundStyle(FocusColor.textOnAccent)
         .frame(maxWidth: .infinity, minHeight: 52)
         .background(FocusColor.primaryGradient, in: Capsule())
-        .overlay(Capsule().strokeBorder(LinearGradient(colors: [Color.white.opacity(0.35), .clear], startPoint: .top, endPoint: .center),
+        .overlay(Capsule().strokeBorder(LinearGradient(colors: [Color.white.opacity(0.32), .clear], startPoint: .top, endPoint: .center),
                                         lineWidth: 1))
         .scaleEffect(configuration.isPressed && !reduceMotion ? 0.985 : 1)
         .opacity(configuration.isPressed ? 0.9 : 1)

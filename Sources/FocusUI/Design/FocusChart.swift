@@ -25,6 +25,8 @@ struct FocusChart: View {
     /// Text of a scale tick; defaults to `valueText`.
     var tickText: ((Double) -> String)? = nil
     var accessibilityTitle = "Diagramm"
+    /// Compact cards (Home): the tapped value floats over the bar area instead of reserving its own line above it.
+    var overlaysReadout = false
 
     @State private var selected: Date?
     @State private var revealed = false
@@ -41,12 +43,21 @@ struct FocusChart: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: FocusSpacing.xs) {
-            readout
+            if !overlaysReadout { readout }
             HStack(alignment: .bottom, spacing: FocusSpacing.xs) {
                 bars
                 if scaleVisible { scale }
             }
             .frame(height: height)
+            .overlay(alignment: .topLeading) {
+                if overlaysReadout && selected != nil {
+                    readout.fixedSize()
+                        .padding(.horizontal, FocusSpacing.xs).padding(.vertical, 3)
+                        .background(FocusColor.surfaceElevated, in: Capsule())
+                        .overlay(Capsule().strokeBorder(FocusColor.hairline, lineWidth: 1))
+                        .allowsHitTesting(false)
+                }
+            }
             axis
         }
         .onAppear {
@@ -165,13 +176,14 @@ struct FocusChart: View {
 
 extension FocusChart {
     /// Training activity (active time per bucket).
-    init(buckets: [ActivityBucket], range: ActivityRange, height: CGFloat = 96, showsScale: Bool = false) {
+    init(buckets: [ActivityBucket], range: ActivityRange, height: CGFloat = 96, showsScale: Bool = false,
+         overlaysReadout: Bool = false) {
         self.init(points: buckets.map { FocusChartPoint(date: $0.start, value: $0.activeSeconds) },
                   tint: FocusColor.sageGreen, height: height, showsScale: showsScale,
                   valueText: { TrainingActivity.durationText($0) },
                   dateText: { range == .year ? $0.formatted(.dateTime.month(.abbreviated)) : $0.formatted(.dateTime.day().month(.abbreviated)) },
                   niceMaximum: Self.niceDuration, tickText: Self.tickDuration,
-                  accessibilityTitle: "Aktive Trainingszeit, \(range.displayName)")
+                  accessibilityTitle: "Aktive Trainingszeit, \(range.displayName)", overlaysReadout: overlaysReadout)
     }
 
     /// Round duration scale: the smallest step whose half is a round value too (10 s … 2 h).

@@ -72,7 +72,7 @@ import Testing
         let c = try text("Sources/FocusUI/Screens/TodaysFocusCard.swift")
         #expect(c.contains("$0.phase == .completed && $0.drill?.drillId == drillId"))
         #expect(c.contains("self = last.map { .lastCompleted($0) } ?? .new"))
-        #expect(c.contains("static let stageHeight: CGFloat = 121"))
+        #expect(c.contains("static let stageHeight: CGFloat = 150"))                       // V5 hero: visual area right
         #expect(!c.contains(".frame(height: 305") && !c.contains("lineLimit(1).minimumScaleFactor"))   // grows, never squeezes
         #expect(c.contains("ViewThatFits(in: .horizontal)"))
         // Asset slot only; no rendered hero asset is bundled yet (nothing unreviewed is integrated).

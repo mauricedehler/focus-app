@@ -72,8 +72,7 @@ struct MeasurementStrip: View {
         }
         .padding(FocusSpacing.m)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(FocusColor.surfacePrimary, in: RoundedRectangle(cornerRadius: FocusRadius.card, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: FocusRadius.card, style: .continuous).strokeBorder(FocusColor.borderDefault, lineWidth: 1))
+        .focusCardSurface()
     }
 
     private var chart: some View {

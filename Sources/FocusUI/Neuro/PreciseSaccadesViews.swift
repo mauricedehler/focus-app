@@ -334,7 +334,7 @@ struct SaccadeSessionView: View {
                 VStack {
                     Text(timerText(c))
                         .focusFont(.statLabel)
-                        .foregroundStyle(FocusColor.textSecondary.opacity(0.6))
+                        .foregroundStyle(TrainingChrome.textSecondary.opacity(0.6))
                         .padding(.top, 8)
                     Spacer()
                     if !c.isPaused {

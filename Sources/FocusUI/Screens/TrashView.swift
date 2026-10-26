@@ -93,7 +93,7 @@ struct TrashView: View {
 
     private func deleteButton(_ entry: TrashEntry) -> some View {
         Button { pendingDeletion = entry } label: {
-            Text("Endgültig löschen").textCase(.uppercase).focusFont(.button).foregroundStyle(FocusColor.error)
+            Text("Endgültig löschen").focusFont(.button).foregroundStyle(FocusColor.error)
                 .frame(maxWidth: .infinity, minHeight: FocusSpacing.buttonHeight)
                 .overlay(Capsule().strokeBorder(FocusColor.error.opacity(0.4), lineWidth: 1))
                 .contentShape(Capsule())

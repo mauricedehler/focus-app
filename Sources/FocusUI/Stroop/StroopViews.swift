@@ -78,7 +78,7 @@ struct StroopSessionView: View {
             topBar(c)
             if let n = c.countdown {
                 Text("\(n)").font(.system(size: 64, weight: .light).monospacedDigit())
-                    .foregroundStyle(FocusColor.textPrimary.opacity(0.85))
+                    .foregroundStyle(TrainingChrome.textPrimary.opacity(0.85))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .allowsHitTesting(false)
             }
@@ -103,7 +103,7 @@ struct StroopSessionView: View {
         HStack {
             Text(c.stage == .practice ? "Übung" : timerText(c))
                 .focusFont(.statLabel).monospacedDigit()
-                .foregroundStyle(FocusColor.textSecondary.opacity(0.6))
+                .foregroundStyle(TrainingChrome.textSecondary.opacity(0.6))
             Spacer()
             if c.stage == .practice {
                 Button("Abbrechen") { c.cancelPractice(); back() }.buttonStyle(TrainingControlLabelStyle())

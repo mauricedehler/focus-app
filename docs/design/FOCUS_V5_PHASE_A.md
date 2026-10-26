@@ -228,3 +228,39 @@ Performance, Konsistenz) + offene Abweichungen.
 
 **Reihenfolge-Empfehlung:** E3 (Commit) → B → C, parallel Asset-Beschaffung (E4) anstoßen, weil sie den längsten
 Vorlauf hat und über die „Wow"-Wirkung entscheidet.
+
+---
+
+## 7. Stand nach Phase B + C (26.10.2026, nicht committet, wartet auf visuelle Freigabe)
+
+**Sicherung vorab:** `eac31be` (Breathwork-Einführung, isoliert gebaut/getestet) und `1e1b49c` (Design-Stand vor V5).
+Screenshots (29 MB) bewusst nicht im Repo.
+
+**Phase B – Designsystem** (`FocusTheme.swift`, `FocusComponents.swift`)
+- Farben nach Brief: Text `#F1F3EF` / `#A6B1AA` / `#86928B` (Brief-Wert `#76847C` angehoben, sonst < 4,5 : 1 auf
+  `surfaceElevated`), `surfaceElevated #14201B`, `surfaceTop #111A17`, Hairline Weiß 8 % (Erhöhter Kontrast 24 %).
+- Typo: Satzschreibung für Labels, Seitentitel, Buttons; neue Stile `screenTitle` 28, `eyebrow` 13; Karte 18,
+  Trainingstitel 24, Zahlen Light, Button 16 Semibold, Tab 10.
+- Material `focusCardSurface` (Verlauf + Hairline + Innenkante), Radien 26/22/16/14/12, Rand 16 pt, Button 50/52 pt.
+- Seitentitel linksbündig (Training, Breathwork, Fortschritt, Profil); Tab-Leiste 5 Bereiche, leichter, transluzent.
+- **EXECUTE eingefroren:** `TrainingChrome` + `trainingScreenTitle`/`trainingButton` mit den alten Werten;
+  Session-Views/Pausen-Overlay nutzen nur diese (Test `FocusV5DesignTests`).
+
+**Phase C – Home:** kompakter Kopf (Datum, Begrüßung, zwei runde Buttons), Hero mit Text links und Visualisierung
+rechts (Asset-Slot A1/A3, bis dahin Line-Art), Fakten als eine Zeile, Aktivitätskarte kompakter. Reihenfolge und
+Empfehlungslogik unverändert.
+
+**Tests:** 462/462 grün; 2 Testzeilen bewusst an V5 angepasst (Kontrast-Paare auf neue Farben + zusätzliche Paare;
+Hero-Bühnenhöhe 121 → 150), 4 neue Tests (EXECUTE-Einfrierung, Satzschreibung, 5 Tabs, keine erfundenen Werte).
+Behobener Fund: Layout-Endlosschleife bei großer Schrift durch `containerRelativeFrame` → fester Freiraum.
+Vergleich: `screenshots/v5-home/vergleich.png`.
+
+**Nachschärfung (Freigabe-Runde 1):**
+- Aktivitätskarte: Der beim Antippen gezeigte Wert schwebt über den Balken statt eine eigene Zeile zu reservieren
+  (`FocusChart.overlaysReadout`, nur Home); Daten und Berechnung unverändert.
+- A1-Slot `NeuroAsset.homeHero` (`neuro-home-hero`): rechtsbündig, angeschnitten, nach links/oben/unten ausgeblendet,
+  `blendMode(.lighten)` → kein sichtbarer Bildkasten. DEBUG-Vorschau ohne Bundling: `FOCUS_QC_HERO_IMAGE=<Pfad>`.
+  Layout-Test mit einem Referenz-Ausschnitt (nur lokal, nicht im Repo; enthält Leuchtpunkte → keine Stilvorlage).
+- Tab-Label darf bei großer Schrift leicht schrumpfen („Breathwork" statt „Breathwo…").
+- Simulatoren nach den Aufnahmen zurückgesetzt (17e: App entfernt, Pro Max: Originaldaten, Statusleiste zurück);
+  Erscheinungsbild „Dunkel" bleibt gesetzt (Ausgangswert nicht protokolliert).

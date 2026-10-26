@@ -6,7 +6,30 @@ import FocusCore
 
 // MARK: Cards and labels
 
-/// Dark card with a 1 pt border (Performance / Training / Chart card base).
+/// V5 card material: a very dark green-black surface with a soft light from the top, a 1 pt hairline and a faint inner
+/// rim at the top edge. No drop shadow on black, no glass behind text.
+struct FocusCardSurface: ViewModifier {
+    var cornerRadius: CGFloat = FocusRadius.card
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+        content
+            .background(LinearGradient(stops: [.init(color: FocusColor.surfaceTop, location: 0),
+                                               .init(color: FocusColor.surfacePrimary, location: 0.6)],
+                                       startPoint: .top, endPoint: .bottom), in: shape)
+            .overlay(shape.strokeBorder(FocusColor.hairline, lineWidth: 1))
+            .overlay(shape.inset(by: 1).strokeBorder(
+                LinearGradient(colors: [FocusColor.rimLight, .clear], startPoint: .top, endPoint: .center), lineWidth: 1))
+    }
+}
+
+extension View {
+    func focusCardSurface(cornerRadius: CGFloat = FocusRadius.card) -> some View {
+        modifier(FocusCardSurface(cornerRadius: cornerRadius))
+    }
+}
+
+/// Standard card (Performance / Training / Chart card base) in the V5 material.
 struct FocusCard<Content: View>: View {
     var padding: CGFloat = FocusSpacing.card
     @ViewBuilder var content: Content
@@ -15,32 +38,32 @@ struct FocusCard<Content: View>: View {
         VStack(alignment: .leading, spacing: 0) { content }
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(FocusColor.surfacePrimary, in: RoundedRectangle(cornerRadius: FocusSpacing.cardRadius, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: FocusSpacing.cardRadius, style: .continuous)
-                .strokeBorder(FocusColor.borderDefault, lineWidth: 1))
+            .focusCardSurface()
     }
 }
 
-/// Uppercase, letter-spaced card or section label ("TODAY’S FOCUS").
+/// Card or section label in sentence case ("Heute im Fokus"). V5: no capitals, no letter spacing.
 struct SectionLabel: View {
     let text: String
     var color: Color = FocusColor.textSecondary
     var body: some View {
-        Text(text.uppercased()).focusFont(.cardLabel).foregroundStyle(color)
-            // Long single words ("TRAININGSAKTIVITÄT") shrink slightly at the largest sizes instead of being truncated (D-020).
+        Text(text).focusFont(.eyebrow).foregroundStyle(color)
+            // Long single words ("Trainingsaktivität") shrink slightly at the largest sizes instead of being truncated (D-020).
             .lineLimit(2).minimumScaleFactor(0.75).allowsTightening(true)
             .fixedSize(horizontal: false, vertical: true)
     }
 }
 
-/// Centered, letter-spaced screen title ("PROGRESS").
+/// Left-aligned title of a tab root ("Fortschritt"), like the V5 reference.
 struct ScreenHeader: View {
     let title: String
     var body: some View {
-        Text(title.uppercased()).focusFont(.screenLabel).foregroundStyle(FocusColor.textPrimary)
-            .frame(maxWidth: .infinity)
+        Text(title).focusFont(.screenTitle).foregroundStyle(FocusColor.textPrimary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, 4)
             .padding(.top, FocusSpacing.s)
-            .padding(.bottom, FocusSpacing.l)
+            .padding(.bottom, FocusSpacing.xs)
             .accessibilityAddTraits(.isHeader)
     }
 }
@@ -70,37 +93,42 @@ struct PressableCardStyle: ButtonStyle {
     }
 }
 
-/// Green gradient capsule with dark text (e.g. "TRAINING STARTEN →").
+/// Primary action (V5): green gradient capsule, sentence case, a faint inner top highlight, 120 ms press.
 struct PrimaryButtonStyle: ButtonStyle {
     var showsArrow = true
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: FocusSpacing.s) {
-            configuration.label.textCase(.uppercase)
+        HStack(spacing: FocusSpacing.xs) {
+            configuration.label
             if showsArrow { Image(systemName: "arrow.right").font(.system(size: FocusIconSize.regular, weight: .semibold)) }
         }
         .focusFont(.button)
         .foregroundStyle(FocusColor.textOnAccent)
         .frame(maxWidth: .infinity, minHeight: FocusSpacing.buttonHeight)
         .background(FocusColor.primaryGradient, in: Capsule())
-        .opacity(configuration.isPressed ? 0.85 : 1)
+        .overlay(Capsule().strokeBorder(LinearGradient(colors: [Color.white.opacity(0.3), .clear], startPoint: .top, endPoint: .center),
+                                        lineWidth: 1))
+        .scaleEffect(configuration.isPressed && !reduceMotion ? 0.985 : 1)
+        .opacity(configuration.isPressed ? 0.88 : 1)
+        .animation(FocusMotion.resolved(FocusMotion.press, reduceMotion: reduceMotion), value: configuration.isPressed)
     }
 }
 
-/// Dark capsule with a subtle green border.
+/// Secondary action (V5): dark capsule with a hairline, sentence case.
 struct SecondaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .textCase(.uppercase)
             .focusFont(.button)
             .foregroundStyle(FocusColor.textPrimary)
             .frame(maxWidth: .infinity, minHeight: FocusSpacing.buttonHeight)
-            .background(FocusColor.surfacePrimary, in: Capsule())
-            .overlay(Capsule().strokeBorder(FocusColor.accentMuted.opacity(0.6), lineWidth: 1))
+            .background(FocusColor.surfaceElevated.opacity(0.6), in: Capsule())
+            .overlay(Capsule().strokeBorder(FocusColor.hairline, lineWidth: 1))
             .opacity(configuration.isPressed ? 0.8 : 1)
     }
 }
 
 /// Round pause button of the training screens: dark fill, thin green ring, white icon. Static, no animation.
+/// EXECUTE chrome – frozen values (`TrainingChrome`).
 struct RoundPauseButton: View {
     var size: CGFloat = 86
     let action: () -> Void
@@ -108,7 +136,7 @@ struct RoundPauseButton: View {
         Button(action: action) {
             Image(systemName: "pause.fill")
                 .font(.system(size: size * 0.3, weight: .regular))
-                .foregroundStyle(FocusColor.textPrimary)
+                .foregroundStyle(TrainingChrome.textPrimary)
                 .frame(width: size, height: size)
                 .background(FocusColor.backgroundPrimary, in: Circle())
                 .overlay(Circle().strokeBorder(FocusColor.accentPrimary.opacity(0.85), lineWidth: 1.5))
@@ -344,7 +372,8 @@ struct GazeFieldBackdrop: View {
 
 // MARK: Tab bar
 
-/// Bottom navigation: very dark background, hairline on top, small icons with labels; active item green.
+/// Bottom navigation (V5, five areas): a light, translucent dark bar with a hairline on top, small line icons with
+/// 10 pt labels; active item in light green with the fixation dot.
 struct FocusTabBar: View {
     @Binding var selection: AppTab
 
@@ -356,28 +385,36 @@ struct FocusTabBar: View {
             item(.progress, "Fortschritt", "chart.bar", "chart.bar.fill")
             item(.profile, "Profil", "person", "person.fill")
         }
-        .padding(.top, FocusSpacing.xs)
-        .padding(.bottom, FocusSpacing.xxs)
-        .background(FocusColor.tabBar.ignoresSafeArea(edges: .bottom))
-        .overlay(alignment: .top) { Rectangle().fill(FocusColor.borderSubtle).frame(height: 1) }
+        .padding(.horizontal, FocusSpacing.xxs)
+        .padding(.top, 6)
+        .background {
+            // Content scrolls softly underneath; Reduce Transparency makes the material opaque automatically.
+            ZStack {
+                Rectangle().fill(.ultraThinMaterial)
+                FocusColor.tabBar.opacity(0.82)
+            }
+            .ignoresSafeArea(edges: .bottom)
+        }
+        .overlay(alignment: .top) { Rectangle().fill(FocusColor.hairline).frame(height: 0.5) }
     }
 
     private func item(_ tab: AppTab, _ title: String, _ icon: String, _ activeIcon: String) -> some View {
         let active = selection == tab
         return Button { selection = tab } label: {
-            VStack(spacing: 4) {
+            VStack(spacing: 3) {
                 if icon == NeuroTabGlyph.name {
-                    NeuroTabGlyph().frame(width: 26, height: 24)
+                    NeuroTabGlyph().frame(width: 23, height: 21)
                 } else {
-                    Image(systemName: active ? activeIcon : icon).font(.system(size: FocusIconSize.large, weight: .light)).frame(height: 24)
+                    Image(systemName: active ? activeIcon : icon).font(.system(size: 17, weight: .light)).frame(height: 21)
                 }
-                Text(title).focusFont(.tab).lineLimit(1)
+                // Five labels: the longest ("Breathwork") may shrink slightly instead of being truncated.
+                Text(title).focusFont(.tab).lineLimit(1).minimumScaleFactor(0.8)
             }
             .foregroundStyle(active ? FocusColor.accentText : FocusColor.textMuted)
             .frame(maxWidth: .infinity, minHeight: 44)
             // Active tab: the fixation dot above the icon – state is shown by shape, not by colour alone (D-010).
             .overlay(alignment: .top) {
-                if active { Circle().fill(FocusColor.sageGreen).frame(width: 4, height: 4).offset(y: -6) }
+                if active { Circle().fill(FocusColor.sageGreen).frame(width: 4, height: 4).offset(y: -5) }
             }
             .contentShape(Rectangle())
         }

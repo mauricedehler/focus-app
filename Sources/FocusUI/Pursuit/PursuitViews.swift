@@ -120,7 +120,7 @@ struct PursuitSessionView: View {
         ZStack {
             if let n = c.countdown {
                 Text("\(n)").font(.system(size: 15, weight: .medium).monospacedDigit())
-                    .foregroundStyle(FocusColor.textSecondary.opacity(0.6))
+                    .foregroundStyle(TrainingChrome.textSecondary.opacity(0.6))
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top).padding(.top, 10)
             }
             if !c.isPaused {

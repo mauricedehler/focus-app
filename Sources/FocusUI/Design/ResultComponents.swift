@@ -280,8 +280,7 @@ struct SessionTimeline: View {
                     }
                 }
                 .padding(FocusSpacing.m)
-                .background(FocusColor.surfacePrimary, in: RoundedRectangle(cornerRadius: FocusSpacing.cardRadius, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: FocusSpacing.cardRadius, style: .continuous).strokeBorder(FocusColor.borderDefault, lineWidth: 1))
+                .focusCardSurface()
             }
         }
     }
