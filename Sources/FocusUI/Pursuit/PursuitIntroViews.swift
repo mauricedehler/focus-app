@@ -129,7 +129,7 @@ struct PursuitDisplayReadyView: View {
             subtitle: PursuitTexts.displaySubtitle,
             instructionsRoute: InstructionGate.instructionsRoute(.pursuit(.display)),
             facts: [("Dauer", "\(Int(configuration.trainingDurationSeconds)) Sekunden"),
-                    ("Bahn", "\(configuration.plannedCycles) liegende Achten, je \(Int(configuration.cycleSeconds)) Sekunden")],
+                    ("Bahn", "\(configuration.plannedCycles) liegende Achten, je \(PursuitTexts.seconds(configuration.cycleSeconds)) Sekunden")],
             points: PursuitIntro.displayPoints,
             safety: PursuitTexts.displaySafetyItems,
             flowNote: "Das Training läuft im Querformat. Drehe dein Gerät nach dem Start waagerecht – die 3 Sekunden Vorbereitung beginnen erst im Querformat. Kein Ton während des Trainings, am Ende ein sanfter Gong. "

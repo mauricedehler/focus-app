@@ -291,7 +291,7 @@ final class PursuitSessionController {
     private func syncDisplay() {
         guard let d = configuration.display else { return }
         session?.smoothPursuit?.display?.presentedTrainingMs = presentedTrainingMs
-        session?.smoothPursuit?.display?.presentedCycles = Int((presentedTrainingMs / d.cycleMs).rounded(.down))
+        session?.smoothPursuit?.display?.presentedCycles = PursuitCycles.completed(presentedTrainingMs, cycleMs: d.cycleMs)
         session?.smoothPursuit?.display?.rendering = frames.stats(preferredFramesPerSecond: d.preferredFramesPerSecond)
     }
 

@@ -45,7 +45,7 @@ import Testing
     // 4, 5, 6, 7, 32
     @Test func preparationTrainingCyclesAndOneGong() {
         #expect(Self.display.preparationSeconds == 3 && Self.display.trainingDurationSeconds == 40)
-        #expect(Self.display.cycleSeconds == 8 && Self.display.plannedCycles == 5)
+        #expect(abs(Self.display.cycleMs - 40_000.0 / 6) < 1e-9 && Self.display.plannedCycles == 6)
         var e = PursuitSessionEngine(configuration: .display(Self.display))
         e.start(atMs: 0)
         let events = Self.runEngine(&e, until: 50_000)
@@ -55,9 +55,22 @@ import Testing
         #expect(events.filter { $0.1 == .audio(.completionGong) }.count == 1 && e.audioCues == [.completionGong])
         #expect(e.trainingActiveMs(atMs: 60_000) == 40_000)
         let tr = Self.trajectory()
-        #expect(tr.completedCycles(atTrainingMs: 40_000) == 5 && tr.completedCycles(atTrainingMs: 39_999) == 4)
-        // One loop (4 s) is not a full cycle.
-        #expect(tr.completedCycles(atTrainingMs: 4_000) == 0 && tr.completedCycles(atTrainingMs: 8_000) == 1)
+        #expect(tr.completedCycles(atTrainingMs: 40_000) == 6 && tr.completedCycles(atTrainingMs: 39_999) == 5)
+        // One loop (half a cycle) is not a full cycle; every multiple of T counts exactly.
+        let T = Self.display.cycleMs
+        #expect(tr.completedCycles(atTrainingMs: T / 2) == 0 && tr.completedCycles(atTrainingMs: T) == 1)
+        for n in 1...6 { #expect(tr.completedCycles(atTrainingMs: Double(n) * T) == n) }
+    }
+
+    @Test func fasterCycleIsVersionedAndFormatted() {
+        #expect(PursuitRecord.currentConfigurationVersion == 2)
+        #expect(PursuitRecord(configuration: .display(Self.display)).display?.plannedCycles == 6)
+        var v1 = Self.display
+        v1.cycleSeconds = 8
+        #expect(v1.plannedCycles == 5)
+        #expect(PursuitRecord(configuration: .display(v1)).comparabilityKey != PursuitRecord(configuration: .display(Self.display)).comparabilityKey)
+        #expect(PursuitTexts.seconds(Self.display.cycleSeconds) == "6,7" && PursuitTexts.seconds(8) == "8")
+        #expect(PursuitCycles.completed(.nan, cycleMs: 1000) == 0 && PursuitCycles.completed(-5, cycleMs: 1000) == 0)
     }
 
     // MARK: 8–16 Trajectory
@@ -65,26 +78,27 @@ import Testing
     // 8, 9, 10, 11, 12
     @Test func centreAtZeroFourEightAndFortySecondsAndClosedPath() {
         let tr = Self.trajectory()
-        for t in [0.0, 4_000, 8_000, 16_000, 40_000] {
+        let T = Self.display.cycleMs
+        for t in [0.0, T / 2, T, 2 * T, 40_000] {
             let p = tr.position(atTrainingMs: t)
             #expect(abs(p.x - tr.centerX) < 1e-9 && abs(p.y - tr.centerY) < 1e-9, "\(t)")
         }
         // Closed: one full cycle later every point repeats exactly.
-        for t in stride(from: 0.0, to: 8_000, by: 137) {
-            let a = tr.position(atTrainingMs: t), b = tr.position(atTrainingMs: t + 8_000)
+        for t in stride(from: 0.0, to: T, by: 137) {
+            let a = tr.position(atTrainingMs: t), b = tr.position(atTrainingMs: t + T)
             #expect(abs(a.x - b.x) < 1e-6 && abs(a.y - b.y) < 1e-6)
         }
         // Lying eight: x reaches ±A at T/4 and 3T/4; y has two lobes (sin 2φ) – one loop per half cycle.
-        let q = tr.position(atTrainingMs: 2_000), r = tr.position(atTrainingMs: 6_000)
+        let q = tr.position(atTrainingMs: T / 4), r = tr.position(atTrainingMs: 3 * T / 4)
         #expect(abs(q.x - (tr.centerX + tr.amplitudeX)) < 1e-9 && abs(r.x - (tr.centerX - tr.amplitudeX)) < 1e-9)
-        #expect(tr.position(atTrainingMs: 1_000).y > tr.centerY && tr.position(atTrainingMs: 3_000).y < tr.centerY)
+        #expect(tr.position(atTrainingMs: T / 8).y > tr.centerY && tr.position(atTrainingMs: 3 * T / 8).y < tr.centerY)
     }
 
     // 13, 14, 15
     @Test func positionIsContinuousAndFinite() {
         let tr = Self.trajectory()
         // Max speed: |dx/dt| ≤ 2πA/T, |dy/dt| ≤ 4πB/T → bounded step per 1 ms.
-        let maxStep = (2 * Double.pi * tr.amplitudeX / 8000) + (4 * Double.pi * tr.amplitudeY / 8000)
+        let maxStep = (2 * Double.pi * tr.amplitudeX / tr.cycleMs) + (4 * Double.pi * tr.amplitudeY / tr.cycleMs)
         var prev = tr.position(atTrainingMs: 0)
         for k in 1...40_000 {
             let p = tr.position(atTrainingMs: Double(k))
@@ -236,7 +250,7 @@ import Testing
         var r = PursuitRecord(configuration: .display(Self.display), trajectory: Self.trajectory())
         r.activeTrainingMs = 40_000
         r.display?.presentedTrainingMs = 40_000
-        r.display?.presentedCycles = 5
+        r.display?.presentedCycles = 6
         r.display?.rendering = PursuitFrameRecorder().stats(preferredFramesPerSecond: 120)
         s.smoothPursuit = r
         let back = try FocusJSON.decoder().decode(SessionRecord.self, from: FocusJSON.encoder().encode(s))
@@ -273,12 +287,12 @@ import Testing
         }
         var slow = Self.display
         slow.cycleSeconds = 10
-        let sessions = [try session(.display(Self.display), cycles: 5, at: 10), try session(.realWorld(.init()), cycles: nil, at: 20),
+        let sessions = [try session(.display(Self.display), cycles: 6, at: 10), try session(.realWorld(.init()), cycles: nil, at: 20),
                         try session(.display(slow), cycles: 4, at: 0)]
         let d = PursuitHistory.entries(sessions, mode: .display), r = PursuitHistory.entries(sessions, mode: .realWorld)
         #expect(d.count == 2 && r.count == 1)
         #expect(PursuitHistory.title(.display) == "Unendlicher Daumen-Kreis – Display" && PursuitHistory.title(.realWorld) == "Unendlicher Daumen-Kreis – Realität")
-        #expect(PursuitHistory.summary(d[0]) == "40 Sekunden · 5 vollständige Achten dargestellt")
+        #expect(PursuitHistory.summary(d[0]) == "40 Sekunden · 6 vollständige Achten dargestellt")
         #expect(PursuitHistory.summary(r[0]) == "40 Sekunden · Selbstgesteuert")
         #expect(PursuitHistory.differsFromLatest(d[1], in: d) && !PursuitHistory.differsFromLatest(d[0], in: d))
         #expect(!d.map(\.comparabilityKey).contains(r[0].comparabilityKey))

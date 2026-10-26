@@ -223,7 +223,7 @@ struct NeuroSessionDetail {
                 + Self.relaxation(r.relaxation)
             if let d = r.display {
                 var t = [("Dargestellte Bahn", "\(d.presentedCycles) von \(d.plannedCycles) liegenden Achten"),
-                         ("Zyklusdauer", "\(Int(d.cycleMs / 1000)) Sekunden")]
+                         ("Zyklusdauer", "\(PursuitTexts.seconds(d.cycleMs / 1000)) Sekunden")]
                 if let rate = d.rendering?.observedRateHz {
                     t.append(("Beobachtete Bildrate", "\(Int(rate.rounded())) Hz"))
                     t.append(("Verlängerte Frame-Intervalle", "\(d.rendering?.longIntervals ?? 0)"))

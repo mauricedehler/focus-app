@@ -1,7 +1,7 @@
 import Foundation
 
 // Neurodrill 06 — Unendlicher Daumen-Kreis (Infinity Thumb Pursuit), training family smooth pursuit. Two equal modes:
-// - Display mode: landscape, one green dot moves along a lying figure eight (Lissajous 1:2, 8 s per full eight); the user
+// - Display mode: landscape, one green dot moves along a lying figure eight (Lissajous 1:2, 40 s / 6 ≈ 6.67 s per full eight); the user
 //   follows it with the eyes. Its position is computed directly from the active training time.
 // - Real-world mode: the user draws a slow lying eight in the air with the own thumb and follows it with the eyes; the app
 //   only provides the time frame (silent – no audio guide asset exists yet).
@@ -83,7 +83,8 @@ public struct PursuitDisplayConfiguration: Codable, Sendable, Hashable {
     public var trainingDurationSeconds: Double
     public var preparationSeconds: Int
     public var relaxationSeconds: Int
-    /// One full lying eight (both loops).
+    /// One full lying eight (both loops). Configuration v2: 40 s / 6 ≈ 6.67 s (v1 was 8 s), so the 40 s end exactly
+    /// after six full eights, back in the centre.
     public var cycleSeconds: Double
     public var targetDiameterPoints: Double
     public var coreDiameterPoints: Double
@@ -95,7 +96,7 @@ public struct PursuitDisplayConfiguration: Codable, Sendable, Hashable {
     public var orientation: SaccadeOrientation
 
     public init(trainingDurationSeconds: Double = 40, preparationSeconds: Int = 3, relaxationSeconds: Int = 10,
-                cycleSeconds: Double = 8, targetDiameterPoints: Double = 24, coreDiameterPoints: Double = 4,
+                cycleSeconds: Double = 40.0 / 6.0, targetDiameterPoints: Double = 24, coreDiameterPoints: Double = 4,
                 targetColorHex: String = "#77DD77", coreColorHex: String = "#0B1A0E", geometry: PursuitGeometry = .init(),
                 preferredFramesPerSecond: Int = 120, orientation: SaccadeOrientation = .landscape) {
         self.trainingDurationSeconds = trainingDurationSeconds
@@ -112,7 +113,15 @@ public struct PursuitDisplayConfiguration: Codable, Sendable, Hashable {
     }
 
     public var cycleMs: Double { cycleSeconds * 1000 }
-    public var plannedCycles: Int { Int((trainingDurationSeconds / cycleSeconds).rounded(.down)) }
+    public var plannedCycles: Int { PursuitCycles.completed(trainingDurationSeconds * 1000, cycleMs: cycleMs) }
+}
+
+/// Counts full eights. Tolerant of floating point: 40 000 ms / (40 000 / 6) ms is exactly six, never 5.999….
+public enum PursuitCycles {
+    public static func completed(_ trainingMs: Double, cycleMs: Double) -> Int {
+        guard trainingMs.isFinite, cycleMs > 0 else { return 0 }
+        return Int((max(0, trainingMs) / cycleMs + 1e-9).rounded(.down))
+    }
 }
 
 public struct PursuitRealWorldConfiguration: Codable, Sendable, Hashable {
@@ -205,7 +214,7 @@ public struct PursuitTrajectory: Sendable, Hashable {
     }
 
     /// Completed full eights (both loops) after `t` ms.
-    public func completedCycles(atTrainingMs t: Double) -> Int { Int((max(0, t) / cycleMs).rounded(.down)) }
+    public func completedCycles(atTrainingMs t: Double) -> Int { PursuitCycles.completed(t, cycleMs: cycleMs) }
 }
 
 // MARK: Session timing engine
@@ -429,7 +438,8 @@ public struct PursuitRecord: Codable, Sendable, Hashable {
     /// Display mode only.
     public var display: PursuitDisplayData?
 
-    public static let currentConfigurationVersion = 1
+    /// 2: cycle 8 s → 40 s / 6 (six eights instead of five). Older sessions keep their stored version.
+    public static let currentConfigurationVersion = 2
 
     public init(configuration: PursuitModeConfiguration, trajectory: PursuitTrajectory? = nil) {
         modeId = configuration.mode
@@ -486,7 +496,7 @@ public enum PursuitHistory {
         mode == .display ? "Unendlicher Daumen-Kreis – Display" : "Unendlicher Daumen-Kreis – Realität"
     }
 
-    /// "40 Sekunden · 5 vollständige Achten dargestellt" / "40 Sekunden · Selbstgesteuert".
+    /// "40 Sekunden · 6 vollständige Achten dargestellt" / "40 Sekunden · Selbstgesteuert".
     public static func summary(_ e: Entry) -> String {
         let duration = "\(Int(e.activeSeconds.rounded())) Sekunden"
         if e.mode == .display, let n = e.presentedCycles {
@@ -560,6 +570,13 @@ public enum PursuitTexts {
     public static let strainQuestion = "Wie anstrengend war die Übung für deine Augen?"
     public static let complaintsQuestion = "Sind Beschwerden aufgetreten?"
     public static let noComplaints = "Keine"
+
+    /// Seconds for display, German decimal comma, at most one decimal: 8 → "8", 6.667 → "6,7".
+    public static func seconds(_ value: Double) -> String {
+        let rounded = (value * 10).rounded() / 10
+        if rounded == rounded.rounded() { return String(Int(rounded)) }
+        return String(format: "%.1f", rounded).replacingOccurrences(of: ".", with: ",")
+    }
 
     public static func name(_ a: PursuitTrackingAnswer) -> String {
         switch a {
