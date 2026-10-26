@@ -126,6 +126,8 @@ public struct SessionRecord: Codable, Sendable, Hashable, Identifiable {
     /// Unendlicher Daumen-Kreis: mode, time frame, presented figure-eight progress and rendering summary (display),
     /// relaxation and self-report. Optional.
     public var smoothPursuit: PursuitRecord?
+    /// BREATH-001 Physiologischer Seufzer: everything the session stores (optional; absent in older sessions).
+    public var breathwork: BreathRecord?
 
     public init(
         id: UUID = UUID(), userId: UUID, kind: SessionKind, drill: DrillReference? = nil,

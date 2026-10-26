@@ -44,7 +44,7 @@ public struct BreathworkExercise: Sendable, Codable, Hashable, Identifiable {
 }
 
 public enum BreathworkCatalog {
-    public static let physiologicalSighId = "breathwork.physiological-sigh"
+    public static let physiologicalSighId = PhysiologicalSigh.drillId
 
     public static let physiologicalSigh = BreathworkExercise(
         id: physiologicalSighId,

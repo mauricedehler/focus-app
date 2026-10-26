@@ -58,11 +58,15 @@ public final class AppModel {
         return model
     }
 
-    /// Catalog drills in catalog order (drills outside the catalog last, by id).
+    /// Training drills in catalog order (drills outside the catalog last, by id). Breathwork is not part of it.
     public var drills: [DrillDefinition] {
         let order = Dictionary(uniqueKeysWithValues: DrillCatalog.all.enumerated().map { ($1.id, $0) })
-        return drillRegistry.drills.values.sorted { (order[$0.id] ?? .max, $0.id) < (order[$1.id] ?? .max, $1.id) }
+        return drillRegistry.drills.values.filter { !DrillCatalog.breathworkDrillIds.contains($0.id) }
+            .sorted { (order[$0.id] ?? .max, $0.id) < (order[$1.id] ?? .max, $1.id) }
     }
+
+    /// Breathwork drills (Breathwork tab only).
+    public var breathworkDrills: [DrillDefinition] { DrillCatalog.breathworkDrills(in: drillRegistry) }
 
     public func load() {
         guard let repository else { return }

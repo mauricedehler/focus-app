@@ -26,6 +26,9 @@ public enum TaskParadigm: String, Codable, Sendable, CaseIterable {
     /// Smooth pursuit: following a continuously moving target (display: a dot on a lying figure eight; real world: the
     /// own thumb drawing a lying eight). No trial difficulty levels, no scoring.
     case smoothPursuit
+    /// Guided breathing pattern along a modelled breath curve (breathwork); self-paced, breathing is not measured.
+    /// No trials, no difficulty levels, no scoring.
+    case pacedBreathing
 
     public var isTrialBased: Bool { self == .simpleReaction || self == .goNoGo }
 }

@@ -17,11 +17,21 @@ public enum DrillCatalog {
     public static let all: [DrillDefinition] = [PreciseSaccades.drill, Convergence.drill, PeripheralAttention.drill, StroopClap.drill,
                                                    VORCancellation.drill, SmoothPursuit.drill]
 
+    /// Breathwork drills: active (registered, so their sessions are visible), but offered in the Breathwork tab only –
+    /// never in the neuro-athletic library above, the Training tab or Today's Focus.
+    public static let breathwork: [DrillDefinition] = [PhysiologicalSigh.drill]
+    public static var breathworkDrillIds: Set<String> { Set(breathwork.map(\.id)) }
+
     /// Registry with all active drills (each validated on registration).
     public static func registry() throws -> DrillRegistry {
         var registry = DrillRegistry()
-        for drill in all { try registry.register(drill) }
+        for drill in all + breathwork { try registry.register(drill) }
         return registry
+    }
+
+    /// Registered breathwork drills in breathwork catalog order.
+    public static func breathworkDrills(in registry: DrillRegistry) -> [DrillDefinition] {
+        breathwork.compactMap { registry.drill(id: $0.id) }
     }
 }
 

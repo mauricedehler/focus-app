@@ -35,6 +35,8 @@ public enum DrillCategory: String, Codable, Sendable, CaseIterable {
     case visualControl
     /// Neuro-athletic vestibulo-ocular coordination (e.g. VOR cancellation: target and head move together).
     case vestibuloOcularCoordination
+    /// Breathwork: guided breathing patterns for self-regulation (e.g. the physiological sigh). Breathwork tab only.
+    case breathRegulation
 }
 
 /// Role of a session in ASSESS -> PRIME -> TRAIN -> TRANSFER -> MEASURE.
