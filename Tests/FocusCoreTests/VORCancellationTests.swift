@@ -65,8 +65,8 @@ import Testing
         #expect(d.name == "VOR-Unterdrückung" && d.version == 1 && d.category == .vestibuloOcularCoordination)
         #expect(d.paradigm == .vorCancellation && !d.paradigm.isTrialBased && d.scoring == nil && d.validationIssues().isEmpty)
         #expect(d.safety.loadedModalities.contains(.vestibular))
-        #expect(DrillCatalog.all.map(\.id) == [PreciseSaccades.drillId, Convergence.drillId, PeripheralAttention.drillId,
-                                               StroopClap.drillId, VORCancellation.drillId])
+        #expect(Array(DrillCatalog.all.map(\.id).prefix(5)) == [PreciseSaccades.drillId, Convergence.drillId, PeripheralAttention.drillId,
+                                                               StroopClap.drillId, VORCancellation.drillId])
         #expect(VORMode.allCases.map(\.rawValue) == ["display", "real-world"])
         #expect(registry.drill(id: PreciseSaccades.drillId) == PreciseSaccades.drill && registry.drill(id: Convergence.drillId) == Convergence.drill)
         #expect(registry.drill(id: PeripheralAttention.drillId) == PeripheralAttention.drill && registry.drill(id: StroopClap.drillId) == StroopClap.drill)

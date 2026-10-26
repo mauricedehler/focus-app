@@ -40,9 +40,10 @@ import Testing
     @Test func appHasNoActiveDrillsOrAssessments() throws {
         // Since Neurodrill 02 the active catalog holds exactly the new neuro-athletic drills; no assessment yet.
         #expect(DrillCatalog.all.map(\.id) == [PreciseSaccades.drillId, Convergence.drillId, PeripheralAttention.drillId, StroopClap.drillId,
-                                               VORCancellation.drillId] && DrillCatalog.assessmentDrillIds.isEmpty)
+                                               VORCancellation.drillId, SmoothPursuit.drillId] && DrillCatalog.assessmentDrillIds.isEmpty)
         #expect(try DrillCatalog.registry().drills.keys.sorted()
-            == [Convergence.drillId, PeripheralAttention.drillId, PreciseSaccades.drillId, StroopClap.drillId, VORCancellation.drillId])
+            == [Convergence.drillId, SmoothPursuit.drillId, PeripheralAttention.drillId, PreciseSaccades.drillId,
+                StroopClap.drillId, VORCancellation.drillId])
         // Retired definitions stay readable (old data), but are not part of the active catalog.
         #expect(LegacyDrills.all.map(\.id) == ["central-fixation-stability", "stable-response", "continuous-shapes", "f-cpt"])
         for drill in LegacyDrills.all { #expect(try DrillCatalog.registry().drill(id: drill.id) == nil) }

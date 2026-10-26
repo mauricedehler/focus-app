@@ -23,6 +23,9 @@ public enum TaskParadigm: String, Codable, Sendable, CaseIterable {
     /// VOR cancellation: fixating a target that moves together with the head (head, trunk and target turn slowly
     /// together); self-paced. Display mode records the device motion only; no trial difficulty levels, no scoring.
     case vorCancellation
+    /// Smooth pursuit: following a continuously moving target (display: a dot on a lying figure eight; real world: the
+    /// own thumb drawing a lying eight). No trial difficulty levels, no scoring.
+    case smoothPursuit
 
     public var isTrialBased: Bool { self == .simpleReaction || self == .goNoGo }
 }

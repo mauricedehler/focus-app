@@ -1,0 +1,593 @@
+import Foundation
+
+// Neurodrill 06 — Unendlicher Daumen-Kreis (Infinity Thumb Pursuit), training family smooth pursuit. Two equal modes:
+// - Display mode: landscape, one green dot moves along a lying figure eight (Lissajous 1:2, 8 s per full eight); the user
+//   follows it with the eyes. Its position is computed directly from the active training time.
+// - Real-world mode: the user draws a slow lying eight in the air with the own thumb and follows it with the eyes; the app
+//   only provides the time frame (silent – no audio guide asset exists yet).
+//
+// Scientific limit: eye movements are not measured – no pursuit gain, no catch-up saccades, no measure of sustained
+// attention, no brain-area activation, no DMN reduction, no effect on digital eye strain, no medical efficacy.
+
+public enum SmoothPursuit {
+    public static let drillId = "neuro-infinity-thumb"
+    public static let version = 1
+    public static let name = "Unendlicher Daumen-Kreis"
+    public static let englishName = "Infinity Thumb Pursuit"
+
+    public static let drill = DrillDefinition(
+        id: drillId,
+        version: version,
+        name: name,
+        category: .oculomotorControl,
+        primarySkill: .sustainedAttention,
+        secondarySkills: [],
+        phase: .stabilize,
+        paradigm: .smoothPursuit,
+        evidence: EvidenceMetadata(
+            tier: .e1Mechanistic,
+            neuroRoles: [.neuroCore],
+            functionalTarget: "Continuous visual tracking of a smoothly moving target (smooth pursuit) and keeping the visual "
+                + "task binding over 40 s.",
+            rationale: "Neuro-athletic practice drill. Eye movements are not measured (no pursuit gain, no catch-up saccades); "
+                + "no effect on general sustained attention, brain-area activation, the DMN, digital eye strain or any "
+                + "medical outcome is claimed."
+        ),
+        safety: SafetyMetadata(loadedModalities: [.visual], stopCriteria: SafetyStopCriterion.allCases,
+                               neverDuring: UnsafeContext.allCases),
+        nominalDurationSeconds: 40,
+        difficultyLevels: [],
+        progression: ProgressionRules(allowedVariables: []),
+        scoring: nil,
+        transferTargets: []
+    )
+}
+
+// MARK: Modes and configuration
+
+public enum PursuitMode: String, Codable, Sendable, CaseIterable {
+    case display
+    case realWorld = "real-world"
+}
+
+/// Real-world audio. V1: only `silent` exists – a guide is offered only once a checked audio asset is part of the app.
+public enum PursuitAudio: String, Codable, Sendable, CaseIterable {
+    case silent
+    case guided
+}
+
+/// Geometry of the figure eight in the usable landscape training rect (safe areas excluded). Amplitudes are fractions of
+/// the rect's width / height, capped in points (no unlimited growth on tablets) and reduced so the whole target always
+/// stays inside the rect. Documented, versioned configuration.
+public struct PursuitGeometry: Codable, Sendable, Hashable {
+    public var version: Int
+    public var amplitudeXFraction: Double
+    public var amplitudeYFraction: Double
+    public var maxAmplitudeXPoints: Double
+    public var maxAmplitudeYPoints: Double
+    /// Free space between the target's edge and the rect's edge.
+    public var edgeMarginPoints: Double
+
+    public init(version: Int = 1, amplitudeXFraction: Double = 0.35, amplitudeYFraction: Double = 0.22,
+                maxAmplitudeXPoints: Double = 320, maxAmplitudeYPoints: Double = 200, edgeMarginPoints: Double = 8) {
+        self.version = version
+        self.amplitudeXFraction = amplitudeXFraction
+        self.amplitudeYFraction = amplitudeYFraction
+        self.maxAmplitudeXPoints = maxAmplitudeXPoints
+        self.maxAmplitudeYPoints = maxAmplitudeYPoints
+        self.edgeMarginPoints = edgeMarginPoints
+    }
+}
+
+public struct PursuitDisplayConfiguration: Codable, Sendable, Hashable {
+    public var trainingDurationSeconds: Double
+    public var preparationSeconds: Int
+    public var relaxationSeconds: Int
+    /// One full lying eight (both loops).
+    public var cycleSeconds: Double
+    public var targetDiameterPoints: Double
+    public var coreDiameterPoints: Double
+    public var targetColorHex: String
+    public var coreColorHex: String
+    public var geometry: PursuitGeometry
+    /// Requested display-link rate (the real rate depends on the device and is observed, not guaranteed).
+    public var preferredFramesPerSecond: Int
+    public var orientation: SaccadeOrientation
+
+    public init(trainingDurationSeconds: Double = 40, preparationSeconds: Int = 3, relaxationSeconds: Int = 10,
+                cycleSeconds: Double = 8, targetDiameterPoints: Double = 24, coreDiameterPoints: Double = 4,
+                targetColorHex: String = "#77DD77", coreColorHex: String = "#0B1A0E", geometry: PursuitGeometry = .init(),
+                preferredFramesPerSecond: Int = 120, orientation: SaccadeOrientation = .landscape) {
+        self.trainingDurationSeconds = trainingDurationSeconds
+        self.preparationSeconds = preparationSeconds
+        self.relaxationSeconds = relaxationSeconds
+        self.cycleSeconds = cycleSeconds
+        self.targetDiameterPoints = targetDiameterPoints
+        self.coreDiameterPoints = coreDiameterPoints
+        self.targetColorHex = targetColorHex
+        self.coreColorHex = coreColorHex
+        self.geometry = geometry
+        self.preferredFramesPerSecond = preferredFramesPerSecond
+        self.orientation = orientation
+    }
+
+    public var cycleMs: Double { cycleSeconds * 1000 }
+    public var plannedCycles: Int { Int((trainingDurationSeconds / cycleSeconds).rounded(.down)) }
+}
+
+public struct PursuitRealWorldConfiguration: Codable, Sendable, Hashable {
+    public var trainingDurationSeconds: Double
+    public var preparationSeconds: Int
+    public var relaxationSeconds: Int
+    public var audio: PursuitAudio
+
+    public init(trainingDurationSeconds: Double = 40, preparationSeconds: Int = 3, relaxationSeconds: Int = 10,
+                audio: PursuitAudio = .silent) {
+        self.trainingDurationSeconds = trainingDurationSeconds
+        self.preparationSeconds = preparationSeconds
+        self.relaxationSeconds = relaxationSeconds
+        self.audio = audio
+    }
+}
+
+public enum PursuitModeConfiguration: Codable, Sendable, Hashable {
+    case display(PursuitDisplayConfiguration)
+    case realWorld(PursuitRealWorldConfiguration)
+
+    public var mode: PursuitMode {
+        switch self {
+        case .display: .display
+        case .realWorld: .realWorld
+        }
+    }
+
+    public var trainingDurationMs: Double {
+        switch self {
+        case .display(let c): c.trainingDurationSeconds * 1000
+        case .realWorld(let c): c.trainingDurationSeconds * 1000
+        }
+    }
+
+    public var preparationMs: Double {
+        switch self {
+        case .display(let c): Double(c.preparationSeconds) * 1000
+        case .realWorld(let c): Double(c.preparationSeconds) * 1000
+        }
+    }
+
+    public var relaxationSeconds: Int {
+        switch self {
+        case .display(let c): c.relaxationSeconds
+        case .realWorld(let c): c.relaxationSeconds
+        }
+    }
+
+    public var display: PursuitDisplayConfiguration? {
+        if case .display(let c) = self { return c }
+        return nil
+    }
+}
+
+// MARK: Trajectory
+
+/// The figure eight laid out in a concrete rect (points). Pure and testable without UI.
+public struct PursuitTrajectory: Sendable, Hashable {
+    public let width: Double
+    public let height: Double
+    public let centerX: Double
+    public let centerY: Double
+    /// Horizontal and vertical amplitude in points (A, B).
+    public let amplitudeX: Double
+    public let amplitudeY: Double
+    public let cycleMs: Double
+
+    /// nil if the rect cannot hold the target at all.
+    public init?(width: Double, height: Double, configuration c: PursuitDisplayConfiguration) {
+        let radius = c.targetDiameterPoints / 2
+        let maxX = width / 2 - radius - c.geometry.edgeMarginPoints
+        let maxY = height / 2 - radius - c.geometry.edgeMarginPoints
+        guard width > 0, height > 0, maxX > 0, maxY > 0, c.cycleSeconds > 0 else { return nil }
+        self.width = width
+        self.height = height
+        centerX = width / 2
+        centerY = height / 2
+        amplitudeX = min(width * c.geometry.amplitudeXFraction, c.geometry.maxAmplitudeXPoints, maxX)
+        amplitudeY = min(height * c.geometry.amplitudeYFraction, c.geometry.maxAmplitudeYPoints, maxY)
+        cycleMs = c.cycleMs
+    }
+
+    /// Position (points, origin top left) at active training time `t` (ms):
+    /// phase = 2π·t/T, x = A·sin(phase), y = B·sin(2·phase). t = 0, T/2, T … → centre.
+    public func position(atTrainingMs t: Double) -> (x: Double, y: Double) {
+        let time = t.isFinite ? max(0, t) : 0
+        let phase = 2 * Double.pi * time / cycleMs
+        return (centerX + amplitudeX * sin(phase), centerY + amplitudeY * sin(2 * phase))
+    }
+
+    /// Completed full eights (both loops) after `t` ms.
+    public func completedCycles(atTrainingMs t: Double) -> Int { Int((max(0, t) / cycleMs).rounded(.down)) }
+}
+
+// MARK: Session timing engine
+
+public enum PursuitAudioCue: String, Codable, Sendable {
+    case completionGong
+}
+
+public enum PursuitEngineEvent: Equatable, Sendable {
+    case preparationCountdown(Int)
+    case trainingStarted
+    case finished
+    case audio(PursuitAudioCue)
+}
+
+public struct PursuitFrame: Equatable, Sendable {
+    public enum Phase: Equatable, Sendable { case notStarted, preparation, training, paused, finished, aborted }
+    public var phase: Phase
+    public var countdown: Int?
+    public var remainingSeconds: Int?
+    /// Active training time (0…duration): the single source of the target position, progress bar and end.
+    public var trainingMs: Double
+}
+
+/// Clock-free time frame of both modes: 3 s preparation, 40 s active training, end, one gong. Countdown, target
+/// position, progress, end and gong all derive from the same active time (`PausableTimeline`) – no second clock.
+public struct PursuitSessionEngine: Sendable {
+    public let preparationMs: Double
+    public let trainingDurationMs: Double
+    public private(set) var timeline = PausableTimeline()
+    public private(set) var isFinished = false
+    public private(set) var isAborted = false
+    public private(set) var trainingStarted = false
+    public private(set) var lastCountdown: Int?
+    public private(set) var audioCues: [PursuitAudioCue] = []
+
+    public init(configuration: PursuitModeConfiguration) {
+        preparationMs = configuration.preparationMs
+        trainingDurationMs = configuration.trainingDurationMs
+    }
+
+    public mutating func start(atMs ms: Double) { timeline.start(atMs: ms) }
+    public mutating func pause(atMs ms: Double) { if !isFinished && !isAborted { timeline.pause(atMs: ms) } }
+    public mutating func resume(atMs ms: Double) { timeline.resume(atMs: ms) }
+    public mutating func abort(atMs ms: Double) {
+        guard !isFinished, !isAborted else { return }
+        timeline.pause(atMs: ms)
+        isAborted = true
+    }
+
+    public func trainingActiveMs(atMs ms: Double) -> Double {
+        min(trainingDurationMs, max(0, timeline.activeMs(atMs: ms) - preparationMs))
+    }
+
+    public mutating func tick(atMs ms: Double) -> [PursuitEngineEvent] {
+        guard timeline.startedAtMs != nil, !isFinished, !isAborted, !timeline.isPaused else { return [] }
+        var events: [PursuitEngineEvent] = []
+        let active = timeline.activeMs(atMs: ms)
+        if active < preparationMs {
+            let n = Int(((preparationMs - active) / 1000).rounded(.up))
+            if n != lastCountdown { lastCountdown = n; events.append(.preparationCountdown(n)) }
+            return events
+        }
+        if !trainingStarted {
+            trainingStarted = true
+            events.append(.trainingStarted)
+        }
+        if active - preparationMs >= trainingDurationMs {
+            isFinished = true
+            events.append(.finished)
+            if !audioCues.contains(.completionGong) {
+                audioCues.append(.completionGong)
+                events.append(.audio(.completionGong))
+            }
+        }
+        return events
+    }
+
+    public func frame(atMs ms: Double) -> PursuitFrame {
+        let training = trainingActiveMs(atMs: ms)
+        if isAborted { return PursuitFrame(phase: .aborted, trainingMs: training) }
+        if isFinished { return PursuitFrame(phase: .finished, remainingSeconds: 0, trainingMs: training) }
+        guard timeline.startedAtMs != nil else { return PursuitFrame(phase: .notStarted, trainingMs: 0) }
+        let active = timeline.activeMs(atMs: ms)
+        let paused = timeline.isPaused
+        if active < preparationMs {
+            return PursuitFrame(phase: paused ? .paused : .preparation, countdown: Int(((preparationMs - active) / 1000).rounded(.up)),
+                                trainingMs: 0)
+        }
+        return PursuitFrame(phase: paused ? .paused : .training,
+                            remainingSeconds: Int(((trainingDurationMs - training) / 1000).rounded(.up)), trainingMs: training)
+    }
+}
+
+// MARK: Rendering diagnostics (summary only – no per-frame data in the session)
+
+/// Observed display-link behaviour of one session: frame intervals (target timestamps), late callbacks, variability.
+/// Descriptive diagnostics, never a performance value.
+public struct PursuitRenderingStats: Codable, Sendable, Hashable {
+    public var preferredFramesPerSecond: Int
+    public var frames: Int
+    /// Callback ran after its own target timestamp.
+    public var lateCallbacks: Int
+    /// Interval longer than 1.5 × the median interval (a frame was dropped).
+    public var longIntervals: Int
+    public var medianIntervalMs: Double?
+    public var p95IntervalMs: Double?
+    public var maxIntervalMs: Double?
+    public var intervalSDMs: Double?
+    public var observedRateHz: Double? { medianIntervalMs.map { 1000 / $0 } }
+
+    public init(preferredFramesPerSecond: Int, intervalsMs: [Double], lateCallbacks: Int) {
+        self.preferredFramesPerSecond = preferredFramesPerSecond
+        let valid = intervalsMs.filter { $0.isFinite && $0 > 0 }
+        frames = valid.count
+        self.lateCallbacks = lateCallbacks
+        medianIntervalMs = Statistics.median(valid)
+        p95IntervalMs = Statistics.percentile(valid, 0.95)
+        maxIntervalMs = valid.max()
+        intervalSDMs = valid.count >= 2 ? Statistics.standardDeviation(valid) : nil
+        longIntervals = medianIntervalMs.map { m in valid.filter { $0 > 1.5 * m }.count } ?? 0
+    }
+}
+
+/// Collects frame intervals during the training (pauses excluded: the first frame after a resume starts a new interval).
+public struct PursuitFrameRecorder: Sendable {
+    public private(set) var intervalsMs: [Double] = []
+    public private(set) var lateCallbacks = 0
+    private var lastTargetMs: Double?
+
+    public init() {}
+
+    public mutating func record(targetMs: Double, callbackMs: Double) {
+        if let last = lastTargetMs, targetMs > last { intervalsMs.append(targetMs - last) }
+        lastTargetMs = targetMs
+        if callbackMs > targetMs { lateCallbacks += 1 }
+    }
+
+    /// Call on pause: the gap across the pause is no frame interval.
+    public mutating func breakSequence() { lastTargetMs = nil }
+
+    public func stats(preferredFramesPerSecond: Int) -> PursuitRenderingStats {
+        PursuitRenderingStats(preferredFramesPerSecond: preferredFramesPerSecond, intervalsMs: intervalsMs, lateCallbacks: lateCallbacks)
+    }
+}
+
+// MARK: Feedback
+
+public enum PursuitTrackingAnswer: String, Codable, Sendable, CaseIterable {
+    case veryGood, good, partly, difficult
+}
+
+public enum PursuitComplaint: String, Codable, Sendable, CaseIterable {
+    case eyeFatigue, blurredVision, headache, dizziness, otherComplaints
+}
+
+/// Optional self-report. Unanswered questions stay nil – never stored as 0.
+public struct PursuitFeedback: Codable, Sendable, Hashable {
+    public var tracking: PursuitTrackingAnswer?
+    /// 0…10, nil = not answered.
+    public var eyeStrain: Int?
+    /// Empty with `complaintsAnswered` = "Keine".
+    public var complaints: [PursuitComplaint]
+    public var complaintsAnswered: Bool
+    public var recordedAt: Date
+    public var isSelfReport: Bool
+
+    public init(tracking: PursuitTrackingAnswer?, eyeStrain: Int?, complaints: [PursuitComplaint], complaintsAnswered: Bool,
+                recordedAt: Date) {
+        self.tracking = tracking
+        self.eyeStrain = eyeStrain.map { min(10, max(0, $0)) }
+        self.complaints = complaints
+        self.complaintsAnswered = complaintsAnswered
+        self.recordedAt = recordedAt
+        isSelfReport = true
+    }
+
+    public var reportedComplaints: Bool { !complaints.isEmpty }
+}
+
+// MARK: Records
+
+public struct PursuitDisplayData: Codable, Sendable, Hashable {
+    public var cycleMs: Double
+    public var plannedCycles: Int
+    /// Active training time up to the last frame actually drawn (the presented progress of the eight).
+    public var presentedTrainingMs: Double
+    /// Full eights actually presented.
+    public var presentedCycles: Int
+    public var rectWidthPoints: Double?
+    public var rectHeightPoints: Double?
+    public var amplitudeXPoints: Double?
+    public var amplitudeYPoints: Double?
+    public var rendering: PursuitRenderingStats?
+
+    public init(configuration c: PursuitDisplayConfiguration, trajectory: PursuitTrajectory?) {
+        cycleMs = c.cycleMs
+        plannedCycles = c.plannedCycles
+        presentedTrainingMs = 0
+        presentedCycles = 0
+        rectWidthPoints = trajectory?.width
+        rectHeightPoints = trajectory?.height
+        amplitudeXPoints = trajectory?.amplitudeX
+        amplitudeYPoints = trajectory?.amplitudeY
+    }
+}
+
+/// Everything a Unendlicher-Daumen-Kreis session stores (in `SessionRecord.smoothPursuit`). No eye or thumb measurement.
+public struct PursuitRecord: Codable, Sendable, Hashable {
+    public var modeId: PursuitMode
+    public var configuration: PursuitModeConfiguration
+    public var configurationVersion: Int
+    public var plannedDurationSeconds: Double
+    public var activeTrainingMs: Double
+    public var pauses: [ConvergencePause]
+    public var trainingStartedAtSessionMs: Double?
+    public var trainingEndedAtSessionMs: Double?
+    public var audioCues: [PursuitAudioCue]
+    public var relaxation: ConvergenceRelaxation?
+    public var feedback: PursuitFeedback?
+    /// Display mode only.
+    public var display: PursuitDisplayData?
+
+    public static let currentConfigurationVersion = 1
+
+    public init(configuration: PursuitModeConfiguration, trajectory: PursuitTrajectory? = nil) {
+        modeId = configuration.mode
+        self.configuration = configuration
+        configurationVersion = Self.currentConfigurationVersion
+        plannedDurationSeconds = configuration.trainingDurationMs / 1000
+        activeTrainingMs = 0
+        pauses = []
+        audioCues = []
+        if let d = configuration.display { display = PursuitDisplayData(configuration: d, trajectory: trajectory) }
+    }
+
+    /// Comparable only with the same key: drill, version, mode, configuration version and the full configuration
+    /// (cycle duration, geometry, training duration, audio).
+    public var comparabilityKey: String {
+        var key = "\(SmoothPursuit.drillId)|v\(SmoothPursuit.version)|\(modeId.rawValue)|c\(configurationVersion)"
+        if let data = try? FocusJSON.encoder().encode(configuration) {
+            var hash: UInt64 = 0xcbf2_9ce4_8422_2325 // FNV-1a 64
+            for byte in data {
+                hash ^= UInt64(byte)
+                hash = hash &* 0x0000_0100_0000_01b3
+            }
+            key += "|" + String(hash, radix: 16)
+        }
+        return key
+    }
+}
+
+// MARK: History
+
+public enum PursuitHistory {
+    public struct Entry: Sendable, Hashable, Identifiable {
+        public let id: UUID
+        public let date: Date
+        public let mode: PursuitMode
+        public let activeSeconds: Double
+        public let completed: Bool
+        public let presentedCycles: Int?
+        public let comparabilityKey: String
+        public let feedback: PursuitFeedback?
+    }
+
+    public static func entries(_ sessions: [SessionRecord], mode: PursuitMode) -> [Entry] {
+        sessions.compactMap { s -> Entry? in
+            guard s.drill?.drillId == SmoothPursuit.drillId, let r = s.smoothPursuit, r.modeId == mode else { return nil }
+            return Entry(id: s.id, date: s.createdAt, mode: r.modeId, activeSeconds: r.activeTrainingMs / 1000,
+                         completed: s.phase == .completed, presentedCycles: r.display?.presentedCycles,
+                         comparabilityKey: r.comparabilityKey, feedback: r.feedback)
+        }
+        .sorted { $0.date > $1.date }
+    }
+
+    public static func title(_ mode: PursuitMode) -> String {
+        mode == .display ? "Unendlicher Daumen-Kreis – Display" : "Unendlicher Daumen-Kreis – Realität"
+    }
+
+    /// "40 Sekunden · 5 vollständige Achten dargestellt" / "40 Sekunden · Selbstgesteuert".
+    public static func summary(_ e: Entry) -> String {
+        let duration = "\(Int(e.activeSeconds.rounded())) Sekunden"
+        if e.mode == .display, let n = e.presentedCycles {
+            return "\(duration) · \(n) \(n == 1 ? "vollständige Acht" : "vollständige Achten") dargestellt"
+        }
+        return duration + " · Selbstgesteuert"
+    }
+
+    public static func differsFromLatest(_ e: Entry, in entries: [Entry]) -> Bool {
+        guard let latest = entries.first(where: { $0.mode == e.mode }) else { return false }
+        return latest.comparabilityKey != e.comparabilityKey
+    }
+}
+
+// MARK: Texts (German UI copy)
+
+public enum PursuitTexts {
+    public static let displayTitle = "Display-Modus"
+    public static let realWorldTitle = "Realitätsmodus"
+    public static let displaySubtitle = "Display-Training"
+    public static let realWorldSubtitle = "Realitäts-Training"
+    /// New wording (mode cards / introduction).
+    public static let displayDescription = "Folge einem grünen Punkt, der eine liegende Acht auf dem Bildschirm zeichnet, möglichst fließend mit den Augen."
+    public static let realWorldDescription = "Zeichne mit deinem Daumen langsam eine liegende Acht in die Luft und folge ihm mit den Augen."
+    public static let introDescription = "Eine Übung zur kontinuierlichen visuellen Zielverfolgung (Smooth Pursuit): Du folgst einem langsam bewegten Ziel möglichst fließend mit den Augen."
+    public static let introNote = "Die App misst keine Augenbewegungen. Im Display-Modus wird nur gespeichert, wie lange die Bahn dargestellt wurde; im Realitätsmodus nur die Übungszeit."
+
+    /// Spec, verbatim.
+    public static let displaySteps = [
+        "Halte dein Smartphone bequem vor dein Gesicht.",
+        "Fixiere den grünen Punkt.",
+        "Folge seiner Bewegung möglichst fließend mit den Augen.",
+        "Halte deinen Kopf möglichst ruhig und entspannt.",
+        "Blinzle bei Bedarf ganz normal.",
+        "Bewege dich nur so weit, wie es angenehm bleibt.",
+        "Bei Schwindel, Doppelbildern oder anderen Beschwerden die Übung beenden.",
+    ]
+    /// Spec, verbatim.
+    public static let realWorldSteps = [
+        "Setze dich aufrecht und entspannt hin.",
+        "Halte einen Arm bequem vor dein Gesicht.",
+        "Richte den Daumen nach oben.",
+        "Fixiere einen Punkt auf dem Daumennagel.",
+        "Zeichne langsam eine liegende Acht in die Luft.",
+        "Folge deinem Daumen möglichst fließend mit den Augen.",
+        "Halte deinen Kopf möglichst ruhig und entspannt.",
+        "Wähle einen angenehmen Bewegungsumfang.",
+        "Bei Beschwerden sofort beenden.",
+    ]
+    /// New wording: the arm need not be fully extended (spec requirement).
+    public static let armNote = "Der Arm muss nicht vollständig durchgestreckt sein."
+
+    /// Safety notice: the spec's own safety steps plus the shared notices of all neurodrills.
+    public static var displaySafetyItems: [String] {
+        [displaySteps[3], displaySteps[5], displaySteps[6], NeuroSafety.recurringDoubleVision, NeuroSafety.urgent]
+    }
+    public static var realWorldSafetyItems: [String] {
+        [realWorldSteps[6], realWorldSteps[7], realWorldSteps[8], NeuroSafety.recurringDoubleVision, NeuroSafety.urgent]
+    }
+
+    /// Cool-down: title new, text spec verbatim.
+    public static let coolDownTitle = "Entspanne deinen Blick"
+    public static let coolDownText = """
+        Lass deinen Arm sinken und richte deinen Blick entspannt geradeaus.
+
+        Blinzle einige Male und entspanne dich.
+        """
+
+    /// Feedback (spec).
+    public static let trackingQuestion = "Wie gut konntest du dem Ziel folgen?"
+    public static let strainQuestion = "Wie anstrengend war die Übung für deine Augen?"
+    public static let complaintsQuestion = "Sind Beschwerden aufgetreten?"
+    public static let noComplaints = "Keine"
+
+    public static func name(_ a: PursuitTrackingAnswer) -> String {
+        switch a {
+        case .veryGood: "Sehr gut"
+        case .good: "Gut"
+        case .partly: "Teilweise"
+        case .difficult: "Schwierig"
+        }
+    }
+
+    public static func name(_ c: PursuitComplaint) -> String {
+        switch c {
+        case .eyeFatigue: "Augenmüdigkeit"
+        case .blurredVision: "Unscharfes Sehen"
+        case .headache: "Kopfschmerzen"
+        case .dizziness: "Schwindel"
+        case .otherComplaints: "Andere Beschwerden"
+        }
+    }
+
+    public static let complaintNotice = "Mach eine Pause und steigere das Training nicht. Lass wiederholt auftretende oder anhaltende Beschwerden fachlich abklären."
+    public static let displayNoMeasurement = "Gespeichert wird, wie lange die Bahn dargestellt wurde. Deine Augenbewegungen werden nicht gemessen."
+    public static let realWorldNoMeasurement = "Die App misst weder Augen- noch Daumenbewegungen. Gespeichert werden die Übungszeit und deine Rückmeldung."
+    public static let silentNote = "Ohne Ton: keine Ansagen, kein Takt – nur ein sanfter Gong am Ende. Eine Audioführung ist noch nicht verfügbar."
+
+    public static var allUserFacing: [String] {
+        [displayTitle, realWorldTitle, displaySubtitle, realWorldSubtitle, displayDescription, realWorldDescription, introDescription,
+         introNote, armNote, coolDownTitle, coolDownText, trackingQuestion, strainQuestion, complaintsQuestion, noComplaints,
+         complaintNotice, displayNoMeasurement, realWorldNoMeasurement, silentNote] + displaySteps + realWorldSteps
+    }
+}

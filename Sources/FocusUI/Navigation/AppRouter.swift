@@ -41,6 +41,11 @@ public enum AppRoute: Hashable, Sendable {
     case vorInstructions(VORMode)
     case vorReady(VORMode)
     case vorSession(VORModeConfiguration)
+    /// Unendlicher Daumen-Kreis: mode selection, instructions of a mode, ready screen, then the session.
+    case pursuitModeSelection
+    case pursuitInstructions(PursuitMode)
+    case pursuitReady(PursuitMode)
+    case pursuitSession(PursuitModeConfiguration)
     #if DEBUG && canImport(UIKit)
     /// Developer-only timing check. Not compiled into release builds.
     case timingDiagnostics

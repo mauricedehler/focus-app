@@ -31,6 +31,8 @@ enum NeuroVisual: String, CaseIterable {
     /// VOR-Unterdrückung: top view of head, trunk and phone turning together (gaze line to the dot fixed); the same with
     /// the hands and thumb in front of the face.
     case vor, vorThumb
+    /// Unendlicher Daumen-Kreis: the lying figure eight with the moving dot (display); the thumb drawing it (real world).
+    case infinity, infinityThumb
 }
 
 enum NeuroAsset {
@@ -227,6 +229,8 @@ struct NeuroLineArtCanvas: View {
             case .stroopClap: drawStroopClap(pen)
             case .vor: drawVOR(pen, thumb: false)
             case .vorThumb: drawVOR(pen, thumb: true)
+            case .infinity: drawInfinity(pen, thumb: false)
+            case .infinityThumb: drawInfinity(pen, thumb: true)
             }
         }
     }
@@ -617,6 +621,39 @@ struct NeuroLineArtCanvas: View {
         pen.dot(target, r: 3)
         // Gaze line stays on the target while everything turns.
         pen.line(CGPoint(x: head.x, y: head.y - 26), CGPoint(x: target.x, y: target.y + 9), opacity: 0.5, dash: [2, 3])
+    }
+
+    // MARK: Unendlicher Daumen-Kreis – lying figure eight (Lissajous 1:2), the path as faint guide in the illustration only
+
+    private func drawInfinity(_ pen: Pen, thumb: Bool) {
+        let c = CGPoint(x: 140, y: 70), a = 100.0, b = 42.0
+        let path = Path { p in
+            for k in 0...120 {
+                let ph = Double(k) / 120 * 2 * .pi
+                let pt = CGPoint(x: c.x + a * sin(ph), y: c.y + b * sin(2 * ph))
+                if k == 0 { p.move(to: pt) } else { p.addLine(to: pt) }
+            }
+        }
+        pen.stroke(path, opacity: 0.35, dash: [2, 4])
+        // Direction arrows on both loops.
+        for ph in [0.6, 3.75] {
+            let p0 = CGPoint(x: c.x + a * sin(ph), y: c.y + b * sin(2 * ph))
+            let p1 = CGPoint(x: c.x + a * sin(ph + 0.12), y: c.y + b * sin(2 * (ph + 0.12)))
+            let ang = atan2(p1.y - p0.y, p1.x - p0.x)
+            for s in [-1.0, 1.0] {
+                pen.line(p1, CGPoint(x: p1.x - 7 * cos(ang + s * 0.5), y: p1.y - 7 * sin(ang + s * 0.5)), opacity: 0.6)
+            }
+        }
+        let dot = CGPoint(x: c.x + a * sin(1.1), y: c.y + b * sin(2.2))
+        if thumb {
+            // Thumb (upright) with the nail as the fixation point.
+            pen.stroke(Path(roundedRect: CGRect(x: dot.x - 7, y: dot.y - 12, width: 14, height: 30), cornerRadius: 7))
+            pen.stroke(Path(roundedRect: CGRect(x: dot.x - 4.5, y: dot.y - 9, width: 9, height: 8), cornerRadius: 3), opacity: 0.7)
+            pen.glow(at: CGPoint(x: dot.x, y: dot.y - 5), radius: 12)
+        } else {
+            pen.glow(at: dot, radius: 16)
+            pen.dot(dot, r: 5)
+        }
     }
 
     // MARK: Lateral view of the brain (anatomical outline, main sulci, cerebellum, brainstem)

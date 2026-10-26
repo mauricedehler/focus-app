@@ -123,6 +123,9 @@ public struct SessionRecord: Codable, Sendable, Hashable, Identifiable {
     public var stroopClap: StroopClapRecord?
     /// VOR-Unterdrückung: mode, time frame, display-mode device motion (samples, analysis), relaxation, self-report. Optional.
     public var vorCancellation: VORCancellationRecord?
+    /// Unendlicher Daumen-Kreis: mode, time frame, presented figure-eight progress and rendering summary (display),
+    /// relaxation and self-report. Optional.
+    public var smoothPursuit: PursuitRecord?
 
     public init(
         id: UUID = UUID(), userId: UUID, kind: SessionKind, drill: DrillReference? = nil,

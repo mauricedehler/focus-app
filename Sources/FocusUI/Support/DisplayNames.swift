@@ -110,6 +110,7 @@ extension DrillDefinition {
         case PeripheralAttention.drillId: .peripheral
         case StroopClap.drillId: .stroop
         case VORCancellation.drillId: .vor
+        case SmoothPursuit.drillId: .infinity
         default: nil
         }
     }
@@ -122,6 +123,7 @@ extension DrillDefinition {
         case PeripheralAttention.drillId: PeripheralMode.allCases.count
         case StroopClap.drillId: StroopMode.allCases.count
         case VORCancellation.drillId: VORMode.allCases.count
+        case SmoothPursuit.drillId: PursuitMode.allCases.count
         default: nil
         }
     }
@@ -134,6 +136,7 @@ extension DrillDefinition {
         case PeripheralAttention.drillId: "iPhone oder Hände"
         case StroopClap.drillId: "iPhone, Hände"
         case VORCancellation.drillId: "iPhone oder Daumen"
+        case SmoothPursuit.drillId: "iPhone oder Daumen"
         default: nil
         }
     }

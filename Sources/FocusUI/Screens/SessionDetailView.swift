@@ -213,6 +213,35 @@ struct NeuroSessionDetail {
             safetyText = VORTexts.complaintNotice
             noMeasurement = r.modeId == .display ? VORTexts.motionOnly : VORTexts.realWorldNoMeasurement
             usesDisplay = r.modeId == .display
+        } else if let r = s.smoothPursuit {
+            drillName = PursuitHistory.title(r.modeId)
+            mode = r.modeId.displayName
+            training = [("Trainingsmodus", mode), ("Status", status),
+                        ("Aktive Trainingszeit", SessionDetailText.seconds(r.activeTrainingMs)),
+                        ("Geplante Dauer", SessionDetailText.seconds(r.plannedDurationSeconds * 1000)),
+                        ("Pausen", Self.pauses(r.pauses.count))]
+                + Self.relaxation(r.relaxation)
+            if let d = r.display {
+                var t = [("Dargestellte Bahn", "\(d.presentedCycles) von \(d.plannedCycles) liegenden Achten"),
+                         ("Zyklusdauer", "\(Int(d.cycleMs / 1000)) Sekunden")]
+                if let rate = d.rendering?.observedRateHz {
+                    t.append(("Beobachtete Bildrate", "\(Int(rate.rounded())) Hz"))
+                    t.append(("Verlängerte Frame-Intervalle", "\(d.rendering?.longIntervals ?? 0)"))
+                }
+                task = t
+                taskNote = PursuitTexts.displayNoMeasurement
+            } else {
+                task = nil
+            }
+            selfReport = r.feedback.map { f in
+                [("Dem Ziel gefolgt", f.tracking.map(PursuitTexts.name) ?? "Nicht beantwortet"),
+                 ("Augenbelastung (0–10)", f.eyeStrain.map(String.init) ?? "Nicht beantwortet"),
+                 ("Beschwerden", Self.symptoms(f.complaintsAnswered, f.complaints.map(PursuitTexts.name)))]
+            }
+            reportedSymptoms = r.feedback?.reportedComplaints ?? false
+            safetyText = PursuitTexts.complaintNotice
+            noMeasurement = r.modeId == .display ? PursuitTexts.displayNoMeasurement : PursuitTexts.realWorldNoMeasurement
+            usesDisplay = r.modeId == .display
         } else {
             return nil
         }
