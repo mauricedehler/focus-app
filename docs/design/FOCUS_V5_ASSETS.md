@@ -46,8 +46,8 @@ Konvergenz usw.).
 | Ort | Home › Karte „Heute im Fokus", rechte Kartenhälfte, läuft randlos in die Karte |
 | Motiv | Gehirn lateral links (V3-Kamera), Kleinhirn + Hirnstamm sichtbar; schwache Kopfsilhouette nach links auslaufend |
 | Komposition | Objekt rechtsbündig, 8 % über den rechten Rand angeschnitten; linke 45 % des Bildes leer (dort steht Text); unten 25 % weicher Alpha-Verlauf auf 0 |
-| Größe | Darstellung 200 × 200 pt → **@3x 600 × 600 px**, @2x 400 × 400 px |
-| Gewicht | ≤ 250 KB @3x |
+| Größe | Darstellung bis 236 pt (gemessen 200–228 pt) → **@3x 720 × 720 px**, @2x 480 × 480 px – Details: [`A1_HOME_HERO_BRIEF.md`](A1_HOME_HERO_BRIEF.md) |
+| Gewicht | ≤ 300 KB @3x |
 | Kleine Geräte | auf iPhone 17e bei 160 pt Höhe muss die Silhouette des Gehirns noch klar lesbar sein (Kontrast Randlicht ↔ Karte) |
 
 ### A2 · Bibliotheks-Kacheln (`neuro-<drill>-tile.png`, 6×)

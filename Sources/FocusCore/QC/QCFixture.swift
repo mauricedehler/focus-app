@@ -1,0 +1,131 @@
+#if DEBUG
+import Foundation
+
+// DEBUG-only synthetic data sets for visual QC (`FOCUS_QC_FIXTURE=<rawValue>`). Built from the real FocusCore types
+// (same records, same lifecycle, same schema version) – no hand-written JSON, so the session format can never drift.
+// Fully deterministic for a given reference day: fixed ids, fixed day/time offsets, no randomness, no device data.
+// The whole file is excluded from release builds.
+
+public enum QCFixture: String, CaseIterable, Sendable {
+    /// Home V5: one week of mixed training across five drills, last session yesterday evening, one ended early.
+    case v5Home = "v5-home"
+
+    /// Name requested via `FOCUS_QC_FIXTURE` (nil = normal app start with real data).
+    public static func requestedName(environment: [String: String] = ProcessInfo.processInfo.environment) -> String? {
+        environment["FOCUS_QC_FIXTURE"]
+    }
+
+    /// Separate preferences for fixture runs (e.g. completed instructions), cleared per run; `.standard` stays untouched.
+    public static func isolatedDefaults(for name: String) -> UserDefaults {
+        let suite = "focus.qc-fixture.\(name)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defaults.removePersistentDomain(forName: suite)
+        return defaults
+    }
+
+    /// Synthetic owner of every fixture session (never a real local user id).
+    public static let userId = UUID(uuidString: "0C0C0C0C-0000-4000-8000-0000000F1A5E")!
+    public static let device = DeviceContext(model: "qc-fixture", osVersion: "0", inputMethod: .touch, displayRefreshRateHz: 60)
+    public static let appVersion = "qc-fixture"
+
+    /// One planned session: day offset from the reference day (0 = that day), time of day, drill, trained seconds.
+    struct Entry {
+        let day: Int, hour: Int, minute: Int
+        let drillId: String
+        let activeSeconds: Double
+        let completed: Bool
+    }
+
+    var entries: [Entry] {
+        switch self {
+        case .v5Home: [
+            Entry(day: -5, hour: 8, minute: 10, drillId: PreciseSaccades.drillId, activeSeconds: 120, completed: true),
+            Entry(day: -5, hour: 8, minute: 15, drillId: Convergence.drillId, activeSeconds: 90, completed: true),
+            Entry(day: -4, hour: 19, minute: 30, drillId: PeripheralAttention.drillId, activeSeconds: 180, completed: true),
+            Entry(day: -3, hour: 7, minute: 45, drillId: VORCancellation.drillId, activeSeconds: 60, completed: true),
+            Entry(day: -3, hour: 7, minute: 50, drillId: PreciseSaccades.drillId, activeSeconds: 120, completed: true),
+            Entry(day: -2, hour: 12, minute: 0, drillId: SmoothPursuit.drillId, activeSeconds: 40, completed: true),
+            Entry(day: -2, hour: 12, minute: 5, drillId: PeripheralAttention.drillId, activeSeconds: 60, completed: false),
+            Entry(day: -1, hour: 20, minute: 15, drillId: PreciseSaccades.drillId, activeSeconds: 240, completed: true),
+            Entry(day: -1, hour: 20, minute: 25, drillId: SmoothPursuit.drillId, activeSeconds: 40, completed: true),
+        ]
+        }
+    }
+
+    /// Deterministic session id: the fixture prefix plus the entry index.
+    static func sessionId(_ index: Int) -> UUID {
+        UUID(uuidString: String(format: "0C0C0C0C-0000-4000-8000-%012d", index + 1))!
+    }
+
+    /// The sessions of this fixture, dated relative to the start of the calendar day containing `referenceDay`.
+    /// Same reference day → identical sessions (ids, dates, records).
+    public func sessions(referenceDay: Date, calendar: Calendar = .current) throws -> [SessionRecord] {
+        let start = calendar.startOfDay(for: referenceDay)
+        return try entries.enumerated().map { index, entry in
+            let date = calendar.date(byAdding: DateComponents(day: entry.day, hour: entry.hour, minute: entry.minute), to: start)!
+            let version = DrillCatalog.all.first { $0.id == entry.drillId }?.version ?? 1
+            var s = SessionRecord(id: Self.sessionId(index), userId: Self.userId, kind: .training,
+                                  drill: DrillReference(drillId: entry.drillId, drillVersion: version, difficultyLevel: nil, stimulusSeed: nil),
+                                  createdAt: date, appVersion: Self.appVersion, device: Self.device, timingClock: .machAbsoluteTime)
+            let activeMs = entry.activeSeconds * 1000
+            switch entry.drillId {
+            case PreciseSaccades.drillId:
+                var r = PreciseSaccadesRecord(configuration: .realWorld(RealWorldSaccadeConfiguration()))
+                r.activeTrainingMs = activeMs
+                s.preciseSaccades = r
+            case Convergence.drillId:
+                var r = ConvergenceRecord(configuration: ConvergenceConfiguration())
+                r.activeTrainingMs = activeMs
+                s.convergence = r
+            case PeripheralAttention.drillId:
+                var r = PeripheralAttentionRecord(configuration: .realWorld(.init()))
+                r.activeTrainingMs = activeMs
+                s.peripheralAttention = r
+            case VORCancellation.drillId:
+                var r = VORCancellationRecord(configuration: .realWorld(.init()))
+                r.activeTrainingMs = activeMs
+                s.vorCancellation = r
+            case SmoothPursuit.drillId:
+                var r = PursuitRecord(configuration: .realWorld(.init()))
+                r.activeTrainingMs = activeMs
+                s.smoothPursuit = r
+            default:
+                preconditionFailure("QC fixture without record builder: \(entry.drillId)")
+            }
+            let durationMs = entry.activeSeconds * 1000 + 10_000
+            try s.lifecycle.run(at: date, sessionTimeMs: 0)
+            if entry.completed {
+                try s.lifecycle.complete(at: date.addingTimeInterval(durationMs / 1000), sessionTimeMs: durationMs)
+            } else {
+                try s.lifecycle.abort(at: date.addingTimeInterval(durationMs / 1000), sessionTimeMs: durationMs, reason: .userCancelled)
+            }
+            return s
+        }
+    }
+
+    /// A fresh, isolated data directory for this fixture: `<temporary>/FocusQCFixture/<rawValue>/<run>/FocusData` –
+    /// never inside Application Support, so the real `FocusData` is neither read nor written. Every run gets a new,
+    /// empty directory (nothing is ever deleted; the system clears the temporary directory).
+    public static func isolatedDirectory(for fixture: QCFixture, temporaryRoot: URL = FileManager.default.temporaryDirectory) throws -> URL {
+        let directory = temporaryRoot.appendingPathComponent("FocusQCFixture", isDirectory: true)
+            .appendingPathComponent(fixture.rawValue, isDirectory: true)
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+            .appendingPathComponent("FocusData", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        return directory
+    }
+
+    /// Repository for the fixture: isolated directory, seeded with the synthetic sessions only.
+    public func seededRepository(referenceDay: Date, temporaryRoot: URL = FileManager.default.temporaryDirectory) throws -> FileSessionRepository {
+        let directory = try Self.isolatedDirectory(for: self, temporaryRoot: temporaryRoot)
+        let applicationSupport = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
+                                                             appropriateFor: nil, create: false)
+        // Hard guard: the fixture directory must never lie inside Application Support (the real data location).
+        precondition(!directory.standardizedFileURL.path.hasPrefix(applicationSupport.standardizedFileURL.path),
+                     "QC fixture directory inside Application Support")
+        let repository = FileSessionRepository(directory: directory)
+        for session in try sessions(referenceDay: referenceDay) { try repository.save(session) }
+        return repository
+    }
+}
+#endif

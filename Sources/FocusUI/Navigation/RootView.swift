@@ -15,7 +15,8 @@ public struct RootView: View {
             .task {
                 model.load()
                 #if DEBUG && canImport(UIKit)
-                if TimingDiagnosticsController.autorunConfiguration != nil, router.path.isEmpty {
+                // No timing diagnostics in QC fixture runs (they would write into the real diagnostics directory).
+                if TimingDiagnosticsController.autorunConfiguration != nil, router.path.isEmpty, QCFixture.requestedName() == nil {
                     router.show(.timingDiagnostics)
                 }
                 QCLaunch.apply(to: router)
@@ -126,7 +127,9 @@ public struct RootView: View {
             Text("Nur auf iOS verfügbar.")
         #endif
         #if DEBUG && canImport(UIKit)
-        case .timingDiagnostics: TimingDiagnosticsView()
+        case .timingDiagnostics:
+            if QCFixture.requestedName() == nil { TimingDiagnosticsView() }
+            else { Text("Timing-Diagnose ist im QC-Fixture-Modus deaktiviert.").padding() }
         case .scienceLayerPreview(let id): ScienceLayerPreview(drillId: id)
         #endif
         }

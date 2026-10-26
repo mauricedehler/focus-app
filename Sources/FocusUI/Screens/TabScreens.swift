@@ -274,8 +274,10 @@ struct ProfileView: View {
                 FocusCard(padding: 0) {
                     row("Über & Sicherheit", "info.circle") { router.show(.about) }
                     #if DEBUG
-                    divider
-                    row("Timing-Diagnose", "stopwatch") { router.show(.timingDiagnostics) }
+                    if QCFixture.requestedName() == nil {               // disabled in QC fixture runs (isolation)
+                        divider
+                        row("Timing-Diagnose", "stopwatch") { router.show(.timingDiagnostics) }
+                    }
                     #endif
                 }
                 #if DEBUG

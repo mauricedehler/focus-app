@@ -48,6 +48,21 @@ public final class AppModel {
             errors.append("Drill-Katalog ungültig: \(error)")
         }
         var repository: (any SessionRepository)?
+        #if DEBUG
+        // Visual QC only (`FOCUS_QC_FIXTURE=v5-home`): an isolated temporary data directory seeded with synthetic
+        // sessions. The real repository is never created in this mode, so real data is neither read nor written.
+        if let name = QCFixture.requestedName() {
+            do {
+                guard let fixture = QCFixture(rawValue: name) else { throw QCFixtureError.unknown(name) }
+                repository = try fixture.seededRepository(referenceDay: .now)
+            } catch {
+                errors.append("QC-Fixture: \(error)")
+            }
+            let model = AppModel(repository: repository, drillRegistry: registry)
+            model.loadError = errors.isEmpty ? nil : errors.joined(separator: "\n")
+            return model
+        }
+        #endif
         do {
             repository = try FileSessionRepository.applicationSupport()
         } catch {
@@ -229,3 +244,12 @@ public final class AppModel {
         sessions.first { $0.id == id }
     }
 }
+
+#if DEBUG
+/// A requested QC fixture that does not exist: the app starts without data (and says so) instead of touching real data.
+enum QCFixtureError: Error, CustomStringConvertible {
+    case unknown(String)
+    var description: String { "Unbekannte Fixture „\(self.name)“" }
+    private var name: String { switch self { case .unknown(let n): n } }
+}
+#endif

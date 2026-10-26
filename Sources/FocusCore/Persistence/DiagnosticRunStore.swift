@@ -9,7 +9,11 @@ public struct DiagnosticRunStore: Sendable {
         self.directory = directory
     }
 
-    public static func applicationSupport() throws -> DiagnosticRunStore {
+    public static func applicationSupport(environment: [String: String] = ProcessInfo.processInfo.environment) throws -> DiagnosticRunStore {
+        #if DEBUG
+        // QC fixture runs never touch the real diagnostics directory (isolation backstop; the UI hides the tool too).
+        if QCFixture.requestedName(environment: environment) != nil { throw DiagnosticRunStoreError.disabledInQCFixture }
+        #endif
         let base = try FileManager.default.url(
             for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true
         )
@@ -38,3 +42,10 @@ public struct DiagnosticRunStore: Sendable {
             .sorted { $0.lastPathComponent < $1.lastPathComponent }
     }
 }
+
+#if DEBUG
+public enum DiagnosticRunStoreError: Error, Equatable {
+    /// DEBUG QC fixture mode (`FOCUS_QC_FIXTURE`): timing diagnostics are disabled, nothing is written.
+    case disabledInQCFixture
+}
+#endif

@@ -9,7 +9,13 @@ enum InstructionGate {
         case saccades(SaccadeMode), convergence, peripheral(PeripheralMode), stroop(StroopMode), vor(VORMode), pursuit(PursuitMode)
     }
 
-    static let store = InstructionCompletionStore()
+    static let store: InstructionCompletionStore = {
+        #if DEBUG
+        // QC fixture runs keep their own preferences; the real "instructions completed" flags stay untouched.
+        if let name = QCFixture.requestedName() { return InstructionCompletionStore(defaults: QCFixture.isolatedDefaults(for: name)) }
+        #endif
+        return InstructionCompletionStore()
+    }()
 
     static func steps(_ flow: Flow) -> [InstructionStep] {
         switch flow {
