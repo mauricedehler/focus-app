@@ -1,0 +1,315 @@
+#if DEBUG && canImport(UIKit)
+import SwiftUI
+import FocusCore
+
+// BREATH-002 Box Breathing – B2: DISCOVER, mode selection with the Custom configuration, the mandatory instructions and
+// the ready screen, built from the shared drill-intro components. DEBUG only (QC paths `drill:breath-box-breathing`,
+// `xmodes`, `xsteps:<mode>`, `xready:<mode>`): not in the catalog, no session yet – the start stays disabled until the
+// session flow and the square animation exist (B3). Texts, limits and instructions come from FocusCore
+// (BoxBreathingContent.swift). Sage Green, no gold; the square is static.
+
+enum BoxIntro {
+    /// The instructions of a pattern with their visuals: the square, then one highlighted side per shown phase (a hold
+    /// of 0 s has no step and is drawn faint), the safety step last.
+    static func steps(_ pattern: BoxPattern) -> [InstructionStep] {
+        let phases = BoxBreathingInstructions.phases(pattern)
+        let skipped = skippedPhases(pattern)
+        return BoxBreathingInstructions.steps(pattern).enumerated().map { i, step in
+            let visual: InstructionStep.Visual = step.isSafety ? .safety
+                : .boxSquare(highlight: i == 0 ? nil : phases[i - 1], skipped: skipped)
+            return InstructionStep(id: i, title: step.title, paragraphs: step.paragraphs, visual: visual)
+        }
+    }
+
+    static func skippedPhases(_ p: BoxPattern) -> Set<BreathPhase> { Set(BoxBreathing.allPhases.filter { p.durationMs($0) == 0 }) }
+
+    static func pattern(_ c: BreathModeConfiguration) -> BoxPattern {
+        switch c {
+        case .classicBox(let b), .customBox(let b): b.pattern
+        case .quickReset, .dailyRegulation: .classic
+        }
+    }
+
+    /// Instructions of exactly this pattern (holds on/off) were worked through before.
+    static func isCompleted(_ c: BreathModeConfiguration) -> Bool {
+        InstructionGate.store.isCompleted(BoxBreathingInstructions.instructionProtocol(c))
+    }
+
+    static func markCompleted(_ c: BreathModeConfiguration) {
+        InstructionGate.store.markCompleted(BoxBreathingInstructions.instructionProtocol(c))
+    }
+}
+
+// MARK: DISCOVER
+
+struct BoxIntroductionView: View {
+    @Environment(AppRouter.self) private var router
+
+    var body: some View {
+        DrillDiscoverView(
+            number: "", title: BoxBreathing.name, category: BoxBreathing.drill.category.shortDisplayName, visual: .boxSquare,
+            tiles: [("Dauer", BoxBreathingTexts.durationTile), ("Trainingsziel", BoxBreathingTexts.goal),
+                    ("Möglicher Nutzen", BoxBreathingTexts.possibleBenefit)],
+            description: BoxBreathingTexts.coreStatement,
+            note: BoxBreathingTexts.introNote,
+            onPrepare: { router.show(.boxModeSelection) },
+            onHistory: { router.show(.neuroDrillHistory(BoxBreathing.drillId)) },
+            drillId: BoxBreathing.drillId,
+            subtitle: BoxBreathingTexts.subtitle,
+            details: AnyView(BoxPatternDetails()))
+    }
+}
+
+/// What Box Breathing is, the four phases, why four, conscious breathing, holds never forced, what is not shown.
+private struct BoxPatternDetails: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: FocusSpacing.screen) {
+            Text(BoxBreathingTexts.introDescription).focusFont(.secondary).foregroundStyle(FocusColor.textSecondary)
+                .fixedSize(horizontal: false, vertical: true).padding(.horizontal, 4)
+            FocusCard {
+                SectionLabel(text: "Das Atemmuster")
+                VStack(alignment: .leading, spacing: FocusSpacing.m) {
+                    ForEach(Array(BoxBreathing.allPhases.enumerated()), id: \.element) { index, phase in
+                        PhaseRow(number: index + 1, title: BoxBreathingTexts.phaseTitle(phase), text: BoxBreathingTexts.phaseInstruction(phase))
+                    }
+                }
+                .padding(.top, FocusSpacing.m)
+            }
+            textCard(BoxBreathingTexts.whyFourPhasesTitle, BoxBreathingTexts.whyFourPhases)
+            textCard(BoxBreathingTexts.selfRegulationTitle, BoxBreathingTexts.selfRegulation)
+            textCard(BoxBreathingTexts.holdsTitle, BoxBreathingTexts.holdsNote)
+            Label(BoxBreathingTexts.evidenceNote, systemImage: "info.circle")
+                .focusFont(.statLabel).foregroundStyle(FocusColor.textMuted)
+                .fixedSize(horizontal: false, vertical: true).padding(.horizontal, 4)
+        }
+    }
+
+    private func textCard(_ title: String, _ text: String) -> some View {
+        FocusCard {
+            SectionLabel(text: title)
+            Text(text).focusFont(.secondary).foregroundStyle(FocusColor.textPrimary)
+                .fixedSize(horizontal: false, vertical: true).padding(.top, FocusSpacing.s)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+// MARK: Mode selection
+
+/// Classic Box (full protocol shown) and Custom Box. Classic leads to the instructions the first time, Custom to its
+/// configuration first – the instructions follow the chosen holds.
+struct BoxModeSelectionView: View {
+    @Environment(AppRouter.self) private var router
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: FocusSpacing.screen) {
+                SectionLabel(text: BoxBreathingTexts.modeChoiceTitle).padding(.horizontal, 4).padding(.top, FocusSpacing.s)
+                ForEach(BreathMode.modes(forDrill: BoxBreathing.drillId), id: \.self) { mode in modeCard(mode) }
+                ForEach([BoxBreathingTexts.noScoreNote, BoxBreathingTexts.designParameterNote, BoxBreathingTexts.modesNote], id: \.self) { note in
+                    Text(note).focusFont(.statLabel).foregroundStyle(FocusColor.textMuted)
+                        .fixedSize(horizontal: false, vertical: true).padding(.horizontal, 4)
+                }
+            }
+            .padding(.horizontal, FocusSpacing.screen)
+            .padding(.bottom, FocusSpacing.l)
+        }
+        .background(FocusColor.backgroundPrimary.ignoresSafeArea())
+        .navigationTitle(BoxBreathing.name)
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private static func configuration(_ mode: BreathMode) -> BreathModeConfiguration {
+        mode == .customBox ? .customBox(.custom()) : .classicBox(.classic())
+    }
+
+    private func modeCard(_ mode: BreathMode) -> some View {
+        let c = Self.configuration(mode)
+        let classic = mode == .classicBox
+        let done = BoxIntro.isCompleted(c)
+        return Button {
+            router.show(classic && !done ? .boxInstructions(c) : .boxReady(c))
+        } label: {
+            FocusCard {
+                BoxSquareFigure().frame(maxWidth: .infinity).frame(height: 96)
+                Text(BoxBreathingTexts.modeTitle(mode)).focusFont(.cardTitle).foregroundStyle(FocusColor.textPrimary).padding(.top, FocusSpacing.m)
+                Text(BoxBreathingTexts.modeDescription(mode)).focusFont(.secondary).foregroundStyle(FocusColor.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true).padding(.top, 4)
+                if classic, case .classicBox(let b) = c {
+                    BoxProtocolList(configuration: b).padding(.top, FocusSpacing.s)
+                }
+                Label(BoxBreathingTexts.modeEvidence, systemImage: "info.circle")
+                    .focusFont(.statLabel).foregroundStyle(FocusColor.textMuted)
+                    .fixedSize(horizontal: false, vertical: true).padding(.top, FocusSpacing.s)
+                HStack {
+                    Text(classic && !done ? "Anleitung ansehen" : "\(BoxBreathingTexts.modeTitle(mode)) wählen")
+                        .focusFont(.secondary).foregroundStyle(FocusColor.accentText)
+                    Spacer()
+                    Image(systemName: "chevron.right").foregroundStyle(FocusColor.textMuted).accessibilityHidden(true)
+                }
+                .padding(.top, FocusSpacing.m)
+            }
+        }
+        .buttonStyle(PressableCardStyle())
+        .accessibilityHint(classic && !done ? "Öffnet die Anleitung für Classic Box" : "Öffnet \(BoxBreathingTexts.modeTitle(mode))")
+    }
+}
+
+/// The complete protocol of a configuration: the four phases (a 0-s hold "entfällt"), cycle, target and actual duration.
+private struct BoxProtocolList: View {
+    let configuration: BoxBreathingConfiguration
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: FocusSpacing.xxs) {
+            ForEach(BoxBreathingTexts.protocolRows(configuration.pattern), id: \.phase) { row in
+                LabeledContent(row.title, value: row.value)
+            }
+            LabeledContent("Ein Zyklus", value: BoxBreathingTexts.cycleDuration(configuration.pattern))
+            LabeledContent("Trainingsziel", value: BoxBreathingTexts.targetDuration(configuration))
+            LabeledContent("Tatsächliche Dauer", value: "\(BoxBreathingTexts.actualDuration(configuration)) · \(BreathTexts.cycles(configuration.plannedCycles))")
+            Text(BoxBreathingTexts.endExplanation(configuration)).foregroundStyle(FocusColor.textMuted)
+                .fixedSize(horizontal: false, vertical: true).padding(.top, FocusSpacing.xxs)
+        }
+        .focusFont(.statLabel).foregroundStyle(FocusColor.textSecondary)
+    }
+}
+
+// MARK: Instructions (mandatory the first time, per pattern)
+
+struct BoxInstructionsView: View {
+    @Environment(AppRouter.self) private var router
+    let configuration: BreathModeConfiguration
+
+    var body: some View {
+        DrillInstructionsView(steps: BoxIntro.steps(BoxIntro.pattern(configuration)),
+                              onFinish: { BoxIntro.markCompleted(configuration); router.show(.boxReady(configuration)) },
+                              onSkip: { router.show(.boxReady(configuration)) },
+                              allowsSkip: BoxIntro.isCompleted(configuration))
+            .navigationTitle(BoxBreathingTexts.configurationTitle(configuration))
+            .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+// MARK: Ready (configuration; the session follows in B3)
+
+struct BoxReadyView: View {
+    @Environment(AppRouter.self) private var router
+    let initial: BreathModeConfiguration
+    @State private var inhale: Int
+    @State private var holdFull: Int
+    @State private var exhale: Int
+    @State private var holdEmpty: Int
+    @State private var minutes: Int
+    @State private var haptics = false
+    @State private var sound = false
+
+    init(configuration: BreathModeConfiguration) {
+        initial = configuration
+        let p = BoxIntro.pattern(configuration)
+        _inhale = State(initialValue: Int(p.inhaleMs / 1000))
+        _holdFull = State(initialValue: Int(p.holdFullMs / 1000))
+        _exhale = State(initialValue: Int(p.exhaleMs / 1000))
+        _holdEmpty = State(initialValue: Int(p.holdEmptyMs / 1000))
+        _minutes = State(initialValue: Int((configuration.targetDurationSeconds ?? 180) / 60))
+    }
+
+    private var isCustom: Bool { initial.mode == .customBox }
+
+    private var box: BoxBreathingConfiguration {
+        isCustom
+            ? .custom(inhaleSeconds: inhale, holdFullSeconds: holdFull, exhaleSeconds: exhale, holdEmptySeconds: holdEmpty,
+                      durationMinutes: minutes, hapticCues: haptics, completionSound: sound)
+            : .classic(hapticCues: haptics, completionSound: sound)
+    }
+
+    private var configuration: BreathModeConfiguration { isCustom ? .customBox(box) : .classicBox(box) }
+
+    var body: some View {
+        let c = configuration
+        let done = BoxIntro.isCompleted(c)
+        DrillReadyLayout(
+            navigationTitle: BoxBreathing.name,
+            subtitle: "\(BoxBreathingTexts.configurationTitle(c)) · \(BoxBreathingTexts.actualDuration(box)) · \(BreathTexts.cycles(box.plannedCycles))",
+            instructionsRoute: .boxInstructions(c),
+            facts: [("Atemmuster", BreathTexts.timing(c)), ("Ein Zyklus", BoxBreathingTexts.cycleDuration(box.pattern)),
+                    ("Trainingsziel", BoxBreathingTexts.targetDuration(box)),
+                    ("Tatsächliche Dauer", "\(BoxBreathingTexts.actualDuration(box)) · \(BreathTexts.cycles(box.plannedCycles))")],
+            points: BoxBreathingTexts.readyPoints,
+            safety: BoxBreathingTexts.readySafety,
+            flowNote: BreathTexts.flowNote(c),
+            options: {
+                if isCustom { customCard }
+                instructionsCard(done: done)
+                FocusCard {
+                    option(BreathTexts.hapticsTitle, note: BreathTexts.hapticsNote, isOn: $haptics)
+                    Rectangle().fill(FocusColor.borderDefault).frame(height: 1).padding(.vertical, FocusSpacing.m)
+                    option(BreathTexts.soundTitle, note: BreathTexts.soundNote, isOn: $sound)
+                }
+            },
+            onStart: {},
+            startUnavailableNote: BoxBreathingTexts.sessionPending)
+    }
+
+    /// Custom values: whole seconds inside the limits, the resulting cycle and total, the static square.
+    private var customCard: some View {
+        FocusCard {
+            SectionLabel(text: BoxBreathingTexts.customTitle)
+            BoxSquareFigure(skipped: BoxIntro.skippedPhases(box.pattern)).frame(maxWidth: .infinity).frame(height: 96)
+                .padding(.vertical, FocusSpacing.s)
+                .accessibilityElement()
+                .accessibilityLabel("Atemquadrat")
+                .accessibilityValue(BoxBreathingTexts.spokenPattern(box.pattern))
+            secondsStepper(.inhale, $inhale, BoxPattern.inhaleSeconds)
+            secondsStepper(.holdFull, $holdFull, BoxPattern.holdFullSeconds)
+            secondsStepper(.exhale, $exhale, BoxPattern.exhaleSeconds)
+            secondsStepper(.holdEmpty, $holdEmpty, BoxPattern.holdEmptySeconds)
+            Stepper(value: $minutes, in: BoxBreathingConfiguration.customDurationMinutes) {
+                LabeledContent(BoxBreathingTexts.durationTitle, value: "\(minutes) min")
+            }
+            .accessibilityValue("\(minutes) Minuten")
+            .padding(.top, FocusSpacing.xs)
+            Rectangle().fill(FocusColor.borderDefault).frame(height: 1).padding(.vertical, FocusSpacing.s)
+            LabeledContent("Ein Zyklus", value: BoxBreathingTexts.cycleDuration(box.pattern))
+            LabeledContent("Tatsächliche Dauer", value: "\(BoxBreathingTexts.actualDuration(box)) · \(BreathTexts.cycles(box.plannedCycles))")
+            if !box.pattern.isEqualSided {
+                Text(BoxBreathingTexts.unequalNote).focusFont(.statLabel).foregroundStyle(FocusColor.textMuted)
+                    .fixedSize(horizontal: false, vertical: true).padding(.top, FocusSpacing.xs)
+            }
+        }
+        .focusFont(.secondary)
+    }
+
+    private func secondsStepper(_ phase: BreathPhase, _ value: Binding<Int>, _ range: ClosedRange<Int>) -> some View {
+        let text = value.wrappedValue == 0 ? "0 s · \(BoxBreathingTexts.skipped)" : "\(value.wrappedValue) s"
+        return Stepper(value: value, in: range) {
+            LabeledContent(BoxBreathingTexts.phaseTitle(phase), value: text)
+        }
+        .accessibilityValue(value.wrappedValue == 0 ? "0 Sekunden, \(BoxBreathingTexts.skipped)" : "\(value.wrappedValue) Sekunden")
+        .padding(.top, FocusSpacing.xxs)
+    }
+
+    private func instructionsCard(done: Bool) -> some View {
+        FocusCard {
+            Label(done ? BoxBreathingTexts.instructionsDone : BoxBreathingTexts.instructionsOpen,
+                  systemImage: done ? "checkmark.circle" : "book")
+                .focusFont(.secondary).foregroundStyle(done ? FocusColor.textSecondary : FocusColor.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+            if !done {
+                Button("Anleitung öffnen") { router.show(.boxInstructions(configuration)) }
+                    .focusFont(.secondary).foregroundStyle(FocusColor.accentText)
+                    .frame(minHeight: 44)
+            }
+        }
+    }
+
+    private func option(_ title: String, note: String, isOn: Binding<Bool>) -> some View {
+        Toggle(isOn: isOn) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).focusFont(.body).foregroundStyle(FocusColor.textPrimary)
+                Text(note).focusFont(.statLabel).foregroundStyle(FocusColor.textMuted).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .tint(FocusColor.sageGreen)
+    }
+}
+#endif

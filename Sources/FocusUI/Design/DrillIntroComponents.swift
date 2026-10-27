@@ -108,6 +108,8 @@ struct InstructionStep: Identifiable {
         case stagedDemo(NeuroVisual, stages: Int, reverse: Bool = false)
         /// Safety step: no illustration – the paragraphs are shown as a compact safety card.
         case safety
+        /// BREATH-002: the breathing square with one side highlighted and the skipped (0-s) holds drawn faint.
+        case boxSquare(highlight: BreathPhase?, skipped: Set<BreathPhase>)
     }
 
     let id: Int
@@ -344,6 +346,7 @@ struct DrillInstructionsView: View {
                         switch step.visual {
                         case .illustration(let v): NeuroIllustration(visual: v)
                         case .saccadeDemo: SaccadeDemo()
+                        case .boxSquare(let highlight, let skipped): BoxSquareFigure(highlight: highlight, skipped: skipped)
                         case .stagedDemo(let visual, let stages, let reverse): StagedDemo(visual: visual, stages: stages, reverse: reverse)
                         case .safety: EmptyView()
                         }
@@ -474,6 +477,8 @@ struct DrillDiscoverView: View {
     let onHistory: () -> Void
     /// Drill of this introduction (Science Layer preview entry in DEBUG builds).
     var drillId: String? = nil
+    /// Optional line under the title (e.g. "Atmen im Quadrat"); nil for every drill without one.
+    var subtitle: String? = nil
     /// Optional drill-specific content between the description and the note (e.g. the phases of a breathing pattern).
     var details: AnyView? = nil
     @Environment(AppRouter.self) private var router
@@ -488,6 +493,10 @@ struct DrillDiscoverView: View {
                     Text(title).focusFont(.greeting).foregroundStyle(FocusColor.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
+                    if let subtitle {
+                        Text(subtitle).focusFont(.body).foregroundStyle(FocusColor.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
                 .padding(.horizontal, 4)
                 NeuroHero(visual: visual, height: 190)
@@ -583,6 +592,9 @@ struct DrillReadyLayout<Options: View>: View {
     let flowNote: String
     @ViewBuilder var options: Options
     let onStart: () -> Void
+    /// Set while the session of a drill does not exist yet (BREATH-002 B2): the start button is disabled and the note
+    /// says why. Nil for every released drill.
+    var startUnavailableNote: String? = nil
 
     var body: some View {
         ScrollView {
@@ -618,7 +630,14 @@ struct DrillReadyLayout<Options: View>: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             StickyActionBar {
+                if let startUnavailableNote {
+                    Text(startUnavailableNote).focusFont(.statLabel).foregroundStyle(FocusColor.textMuted)
+                        .fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
+                }
                 Button("Training starten", action: onStart).buttonStyle(PrimaryButtonStyle())
+                    .disabled(startUnavailableNote != nil)
+                    // The primary style does not dim itself: an unavailable start must look unavailable.
+                    .opacity(startUnavailableNote != nil ? 0.38 : 1)
             }
         }
         .background(FocusColor.backgroundPrimary.ignoresSafeArea())

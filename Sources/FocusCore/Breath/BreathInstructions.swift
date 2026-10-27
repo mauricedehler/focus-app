@@ -10,9 +10,10 @@ public enum BreathInstructions {
         public let isSafety: Bool
     }
 
-    /// BREATH-001 steps. BREATH-002 has none yet (instructions follow in B2; no box route exists before C1).
+    /// BREATH-001 steps. Box modes: the full four-phase steps (classic pattern); the box screens use
+    /// `BoxBreathingInstructions.steps(_:)` for the chosen pattern.
     public static func steps(_ mode: BreathMode) -> [Step] {
-        guard mode.drillId == PhysiologicalSigh.drillId else { return [] }
+        guard mode.drillId == PhysiologicalSigh.drillId else { return BoxBreathingInstructions.steps(.classic) }
         return [
             Step(title: BreathTexts.positionTitle, paragraphs: [BreathTexts.position, BreathTexts.modeInstruction(mode)], isSafety: false),
             Step(title: BreathTexts.phaseName(.inhale), paragraphs: [BreathTexts.phaseInstruction(.inhale), BreathTexts.inhaleNote],

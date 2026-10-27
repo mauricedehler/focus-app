@@ -266,14 +266,15 @@ enum BreathResultFacts {
     }
 }
 
-/// History of BREATH-001, separated by mode. A row opens the session detail.
+/// History of a breathwork drill (BREATH-001 by default), separated by mode. A row opens the session detail.
 struct BreathHistoryView: View {
     @Environment(AppModel.self) private var model
+    var drillId = PhysiologicalSigh.drillId
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: FocusSpacing.l) {
-                ForEach(BreathMode.modes(forDrill: PhysiologicalSigh.drillId), id: \.self) { mode in
+                ForEach(BreathMode.modes(forDrill: drillId), id: \.self) { mode in
                     let entries = BreathHistory.entries(model.sessions, mode: mode)
                     SessionTimeline(title: BreathTexts.modeTitle(mode), items: entries.map { e in
                         TimelineItem(id: e.id, date: e.date, title: BreathHistory.summary(e), detail: nil, completed: e.completed,
@@ -281,7 +282,8 @@ struct BreathHistoryView: View {
                                      flagged: false)
                     })
                 }
-                Text(BreathTexts.modesNote).focusFont(.statLabel).foregroundStyle(FocusColor.textMuted)
+                Text(drillId == BoxBreathing.drillId ? BoxBreathingTexts.modesNote : BreathTexts.modesNote)
+                    .focusFont(.statLabel).foregroundStyle(FocusColor.textMuted)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .padding(.horizontal, FocusSpacing.screen)

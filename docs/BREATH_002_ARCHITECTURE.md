@@ -359,3 +359,28 @@ Checkout), geprüft in `BreathSequenceTests`.
 
 **Beobachtung außerhalb von B1:** Das Datumsformat des Repositorys kann beim wiederholten Lesen und Schreiben einer
 Session bis zu 2 ms abrunden. Das ist so schon in `f8690cd` und ist als eigene Aufgabe vorgeschlagen.
+
+## 10. Stand nach B2 (2026-10-27, nicht committet)
+
+B1 ist als `2ebd0df` committet. Die Werkstatt hat `DisplayNames.swift` und `NeuroResetTests.swift` noch nicht committet.
+Deshalb bleibt BREATH-002 weiter **außerhalb** von Katalog und Registry, und `modeCount` ist nicht korrigiert.
+
+**Umgesetzt:**
+- **Kern** (`Breath/BoxBreathingContent.swift`, testbar):
+  - DISCOVER-, Modus- und Konfigurationstexte;
+  - `BoxBreathingInstructions`: Die Anleitung folgt dem Muster. Haltephasen mit 0 s haben keinen Schritt. Die Texte
+    enthalten keine Sekunden; nur das Ein- oder Ausschalten einer Haltephase macht die Anleitung erneut verpflichtend.
+  - `BoxBreathingScience`: 6 Themen in den Stufen untersucht, plausibel und nicht ausreichend belegt.
+- **Screens** (`Breathwork/BoxBreathingViews.swift`, **nur DEBUG**, über QC-Pfade erreichbar):
+  - DISCOVER, Moduswahl mit vollständigem Classic-Protokoll;
+  - Custom-Einstellung mit Steppern in den Grenzen, Zyklus- und Gesamtdauer;
+  - Pflichtanleitung je Muster;
+  - Bereit-Screen mit **deaktiviertem Start**, weil die Session in B3 folgt;
+  - Science-Layer-Inhalt.
+- **Gemeinsame Bausteine, abwärtskompatibel:**
+  - `DrillDiscoverView.subtitle` und `DrillReadyLayout.startUnavailableNote`, beide standardmäßig nil;
+  - `InstructionStep.Visual.boxSquare` und `BoxSquareFigure`, als statisches Quadrat in Sage Green ohne Gold;
+  - `BreathHistoryView(drillId:)`;
+  - Detail-Texte je Drill (`figureNote`, `stopRule`).
+
+**Offen für die Werkstatt:** Im Hero des Science Layers überdeckt das mittige Quadrat den Titel (nur DEBUG-Vorschau).

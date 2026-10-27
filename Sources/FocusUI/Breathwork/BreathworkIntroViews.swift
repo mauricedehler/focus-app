@@ -70,7 +70,8 @@ private struct BreathPatternDetails: View {
     }
 }
 
-private struct PhaseRow: View {
+/// A numbered phase of a breathing pattern (BREATH-001 DISCOVER; reused by BREATH-002).
+struct PhaseRow: View {
     let number: Int
     let title: String
     let text: String

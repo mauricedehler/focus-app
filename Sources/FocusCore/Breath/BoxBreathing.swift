@@ -203,7 +203,8 @@ public struct BoxBreathingConfiguration: Codable, Sendable, Hashable {
 
 // MARK: Texts (German UI copy; functional, no physiological claims)
 
-/// BREATH-002 texts available in B1 (phase words, mode names, safety). Instructions and screens follow in B2/C1.
+/// BREATH-002 texts: phase words, mode names, safety (B1); DISCOVER, configuration and instructions in
+/// BoxBreathingContent.swift (B2).
 public enum BoxBreathingTexts {
     /// Short phase word (session, VoiceOver cue).
     public static func phaseName(_ phase: BreathPhase) -> String {
@@ -281,8 +282,16 @@ public enum BoxBreathingTexts {
     public static var allUserFacing: [String] {
         let phases: [BreathPhase] = [.inhale, .holdFull, .exhale, .holdEmpty]
         let modes = BreathMode.modes(forDrill: BoxBreathing.drillId)
+        let custom = BoxBreathingConfiguration.custom(inhaleSeconds: 4, holdFullSeconds: 0, exhaleSeconds: 6, holdEmptySeconds: 2)
         return phases.flatMap { [phaseName($0), phaseTitle($0), announcement($0), phaseInstruction($0)] }
             + modes.flatMap { [modeTitle($0), modeDescription($0)] }
             + [modeEvidence, customRhythmTitle, endNote, timing(.classic)] + safetyItems
+            + [subtitle, goal, possibleBenefit, equipment, durationTile, coreStatement, introDescription, whyFourPhasesTitle,
+               whyFourPhases, selfRegulationTitle, selfRegulation, holdsTitle, holdsNote, evidenceNote, introNote, modeChoiceTitle,
+               noScoreNote, designParameterNote, modesNote, skipped, unequalNote, sessionPending, figureNote, customTitle, durationTitle,
+               instructionsDone, instructionsOpen,
+               endExplanation(.classic()), endExplanation(custom), spokenPattern(custom.pattern)]
+            + readyPoints + readySafety
+            + [BoxPattern.classic, custom.pattern].flatMap { BoxBreathingInstructions.steps($0).flatMap { [$0.title] + $0.paragraphs } }
     }
 }

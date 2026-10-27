@@ -58,6 +58,12 @@ public enum AppRoute: Hashable, Sendable {
     case timingDiagnostics
     /// Science Layer prototype (Home V4 / Science Layer review only).
     case scienceLayerPreview(String)
+    /// BREATH-002 Box Breathing (B2, DEBUG only until the session flow exists): mode selection, the instructions of a
+    /// configuration (they follow the chosen holds) and the ready screen. DISCOVER and history use
+    /// `.neuroDrill(BoxBreathing.drillId)` / `.neuroDrillHistory(BoxBreathing.drillId)`.
+    case boxModeSelection
+    case boxInstructions(BreathModeConfiguration)
+    case boxReady(BreathModeConfiguration)
     #endif
 }
 

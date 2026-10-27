@@ -255,11 +255,11 @@ struct NeuroSessionDetail {
                    ("Haptik", r.configuration.hapticCues ? "An" : "Aus"),
                    ("Endton", r.configuration.completionSound ? "An" : "Aus")]
             task = nil
-            taskNote = BreathTexts.curveNote
+            taskNote = BreathTexts.figureNote(r.modeId)
             hasSelfReport = false                                             // no self-report exists for breathwork yet
             selfReport = nil
             reportedSymptoms = false
-            safetyText = BreathTexts.safetyItems[3]
+            safetyText = BreathTexts.stopRule(r.modeId)
             noMeasurement = BreathTexts.noMeasurement
             usesDisplay = true
         } else {

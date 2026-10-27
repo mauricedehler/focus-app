@@ -36,6 +36,10 @@ enum NeuroVisual: String, CaseIterable {
     /// Physiologischer Seufzer: one cycle of the modelled breath curve (hero); the same curve with one phase highlighted
     /// (instructions). Drawn from `BreathCurve` – a modelled guide, never a measurement.
     case breathCurve, breathInhale, breathTopUp, breathExhale
+    /// Box Breathing (BREATH-002, static preview): the breathing square – left side up = inhale, top = hold after the
+    /// inhale, right side down = exhale, bottom = hold after the exhale (hero; one side highlighted for the instructions).
+    /// The side lengths never stand for durations; the session animation follows later (B3).
+    case boxSquare, boxInhale, boxHoldFull, boxExhale, boxHoldEmpty
 }
 
 enum NeuroAsset {
@@ -81,6 +85,30 @@ struct NeuroIllustration: View {
             }
         }
         .accessibilityHidden(true)
+    }
+}
+
+/// BREATH-002 static breathing square (B2 preview): one side highlighted (or none) and the holds of 0 s – not part of
+/// the chosen pattern – drawn faint and dashed. Sage Green, no gold; no animation (the session figure follows in B3).
+struct BoxSquareFigure: View {
+    var highlight: BreathPhase? = nil
+    var skipped: Set<BreathPhase> = []
+
+    static func visual(_ phase: BreathPhase?) -> NeuroVisual {
+        switch phase {
+        case .inhale: .boxInhale
+        case .holdFull: .boxHoldFull
+        case .exhale: .boxExhale
+        case .holdEmpty: .boxHoldEmpty
+        case .topUp, nil: .boxSquare
+        }
+    }
+
+    var body: some View {
+        let visual = Self.visual(highlight)
+        NeuroLineArtCanvas(visual: visual, tint: FocusColor.accentPrimary, skippedPhases: skipped)
+            .aspectRatio(NeuroLineArtCanvas.designSize(visual).width / NeuroLineArtCanvas.designSize(visual).height, contentMode: .fit)
+            .accessibilityHidden(true)
     }
 }
 
@@ -205,6 +233,8 @@ struct NeuroLineArtCanvas: View {
     let tint: Color
     var fixatedTarget: Int = 0
     var demoStep: Int = 0
+    /// Box square only: phases of 0 s (not part of the chosen pattern) are drawn faint and dashed.
+    var skippedPhases: Set<BreathPhase> = []
 
     nonisolated static let lineWidth: CGFloat = 1
 
@@ -249,6 +279,11 @@ struct NeuroLineArtCanvas: View {
             case .breathInhale: drawBreath(pen, highlight: .inhale)
             case .breathTopUp: drawBreath(pen, highlight: .topUp)
             case .breathExhale: drawBreath(pen, highlight: .exhale)
+            case .boxSquare: drawBoxSquare(pen, highlight: nil)
+            case .boxInhale: drawBoxSquare(pen, highlight: .inhale)
+            case .boxHoldFull: drawBoxSquare(pen, highlight: .holdFull)
+            case .boxExhale: drawBoxSquare(pen, highlight: .exhale)
+            case .boxHoldEmpty: drawBoxSquare(pen, highlight: .holdEmpty)
             }
         }
     }
@@ -709,6 +744,38 @@ struct NeuroLineArtCanvas: View {
         case .some(let phase): (dotMs, dotLevel) = (pattern.startMs(phase) + pattern.durationMs(phase), curve.level(phase, progress: 1))
         }
         let dot = point(dotMs, dotLevel)
+        pen.glow(at: dot, radius: 16)
+        pen.dot(dot, r: 4.5)
+    }
+
+    // MARK: Box Breathing – the breathing square (static; the session animation follows in B3)
+
+    /// Corners in cycle order: start bottom left, inhale up, hold to the right, exhale down, hold to the left.
+    static let boxCorners = [CGPoint(x: 90, y: 120), CGPoint(x: 90, y: 20), CGPoint(x: 190, y: 20), CGPoint(x: 190, y: 120)]
+
+    private func drawBoxSquare(_ pen: Pen, highlight: BreathPhase?) {
+        let c = Self.boxCorners
+        let sides: [(BreathPhase, CGPoint, CGPoint)] = [(.inhale, c[0], c[1]), (.holdFull, c[1], c[2]), (.exhale, c[2], c[3]), (.holdEmpty, c[3], c[0])]
+        pen.glow(at: CGPoint(x: 140, y: 70), radius: 70, opacity: 0.06)
+        pen.shade(Path(roundedRect: CGRect(x: 90, y: 20, width: 100, height: 100), cornerRadius: 10), opacity: 0.06)
+        for (phase, a, b) in sides {
+            let skipped = skippedPhases.contains(phase)
+            let emphasised = !skipped && (highlight == nil || highlight == phase)
+            pen.line(a, b, opacity: skipped ? 0.14 : (emphasised ? 0.95 : 0.25), dash: emphasised ? [] : [2, 4])
+            guard !skipped else { continue }
+            // Small direction mark in the middle of the side (calm, no arrowheads at the corners).
+            let m = CGPoint(x: (a.x + b.x) / 2, y: (a.y + b.y) / 2)
+            let d = CGPoint(x: (b.x - a.x) / 100, y: (b.y - a.y) / 100)
+            let n = CGPoint(x: -d.y, y: d.x)
+            pen.line(CGPoint(x: m.x - 5 * d.x + 4 * n.x, y: m.y - 5 * d.y + 4 * n.y), m, opacity: emphasised ? 0.7 : 0.2)
+            pen.line(CGPoint(x: m.x - 5 * d.x - 4 * n.x, y: m.y - 5 * d.y - 4 * n.y), m, opacity: emphasised ? 0.7 : 0.2)
+        }
+        // The guiding dot: at the start of the cycle (hero) or at the end of the highlighted side.
+        let dot: CGPoint
+        switch highlight {
+        case .some(let phase): dot = sides.first { $0.0 == phase }?.2 ?? c[0]
+        case nil: dot = c[0]
+        }
         pen.glow(at: dot, radius: 16)
         pen.dot(dot, r: 4.5)
     }

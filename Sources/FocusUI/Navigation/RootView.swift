@@ -73,6 +73,11 @@ public struct RootView: View {
         case .about: AboutView()
         #if canImport(UIKit)
         case .trash: TrashView()
+        #if DEBUG
+        // BREATH-002 (B2): reachable only in debug builds (QC paths) until the session flow and the catalog entry exist.
+        case .neuroDrill(BoxBreathing.drillId): BoxIntroductionView()
+        case .neuroDrillHistory(BoxBreathing.drillId): BreathHistoryView(drillId: BoxBreathing.drillId)
+        #endif
         case .neuroDrill(PhysiologicalSigh.drillId): BreathIntroductionView()
         case .neuroDrillHistory(PhysiologicalSigh.drillId): BreathHistoryView()
         case .breathModeSelection: BreathModeSelectionView()
@@ -133,6 +138,9 @@ public struct RootView: View {
             if QCFixture.requestedName() == nil { TimingDiagnosticsView() }
             else { Text("Timing-Diagnose ist im QC-Fixture-Modus deaktiviert.").padding() }
         case .scienceLayerPreview(let id): ScienceLayerPreview(drillId: id)
+        case .boxModeSelection: BoxModeSelectionView()
+        case .boxInstructions(let configuration): BoxInstructionsView(configuration: configuration)
+        case .boxReady(let configuration): BoxReadyView(configuration: configuration)
         #endif
         }
     }
@@ -148,6 +156,13 @@ enum QCLaunch {
     /// A BREATH-001 mode from the QC argument (falls back to Quick Reset).
     private static func sighMode(_ arg: String) -> BreathMode {
         BreathMode(rawValue: arg).flatMap { $0.drillId == PhysiologicalSigh.drillId ? $0 : nil } ?? .quickReset
+    }
+
+    /// A BREATH-002 configuration from the QC argument: Classic, or Custom "custom-box" (4-0-6-2, 2 min: one hold skipped).
+    private static func boxConfiguration(_ arg: String) -> BreathModeConfiguration {
+        arg == BreathMode.customBox.rawValue
+            ? .customBox(.custom(inhaleSeconds: 4, holdFullSeconds: 0, exhaleSeconds: 6, holdEmptySeconds: 2, durationMinutes: 2))
+            : .classicBox(.classic())
     }
 
     @MainActor static func apply(to router: AppRouter) {
@@ -190,6 +205,10 @@ enum QCLaunch {
             // BREATH-001 modes only: BREATH-002 has no screens before C1.
             case "bsteps": router.show(.breathInstructions(sighMode(arg)))
             case "bready": router.show(.breathReady(sighMode(arg)))
+            // BREATH-002 (B2): xmodes, xsteps:<classic-box|custom-box>, xready:<classic-box|custom-box>.
+            case "xmodes": router.show(.boxModeSelection)
+            case "xsteps": router.show(.boxInstructions(boxConfiguration(arg)))
+            case "xready": router.show(.boxReady(boxConfiguration(arg)))
             case "bstart": router.show(.breathSession(BreathMode(rawValue: arg) == .dailyRegulation
                 ? .dailyRegulation(BreathDailyConfiguration()) : .quickReset(BreathQuickResetConfiguration())))
             default: break

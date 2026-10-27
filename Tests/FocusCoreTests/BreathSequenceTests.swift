@@ -306,11 +306,14 @@ import Testing
         let current = try DrillCatalog.registry()
         #expect(!DrillCatalog.breathworkDrillIds.contains(BoxBreathing.drillId) && current.drill(id: BoxBreathing.drillId) == nil)
         #expect(BreathMode.modes(forDrill: BoxBreathing.drillId) == [.classicBox, .customBox])
-        #expect(BreathInstructions.steps(.classicBox).isEmpty) // instructions follow in B2
+        #expect(BreathInstructions.steps(.classicBox).count == 6) // B2: the four-phase instructions (classic pattern)
     }
 
     @Test func boxTextsStayFunctional() {
-        let lower = BoxBreathingTexts.allUserFacing.joined(separator: " ").lowercased()
+        // The words may appear only in the two approved negations ("nicht nachgewiesen", "keine Rekorde").
+        let negations = [BoxBreathingTexts.evidenceNote, BoxBreathingTexts.noScoreNote]
+        let lower = BoxBreathingTexts.allUserFacing.filter { !negations.contains($0) }.joined(separator: " ").lowercased()
+        #expect(BoxBreathingTexts.evidenceNote.contains("nicht nachgewiesen") && BoxBreathingTexts.noScoreNote.hasPrefix("Keine Bewertung und keine Rekorde"))
         for phrase in ["nervensystem", "vagus", "co2", "co₂", "zwerchfell", "adrenalin", "nachweislich", "konzentration", "fokus",
                        "leistung", "schlaf", "herzfrequenz", "heilt", "therapie", "garantiert", "maximal ein", "so lange wie möglich",
                        "durchhalten", "rekord", "score", "aktiviert", "gehirn"] {

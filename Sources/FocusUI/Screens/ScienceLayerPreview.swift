@@ -127,12 +127,20 @@ struct ScienceContent {
     let claims: [ScienceClaim]
     let notMeasured: [String]
     var diplopia: DiplopiaGuide? = nil
+    /// Drill-specific names of the three levels (BREATH-002: studied / plausible / not sufficiently established);
+    /// nil keeps the standard names of every other drill.
+    var levelNames: [EvidenceLevel: (title: String, short: String, definition: String)]? = nil
+
+    func title(_ level: EvidenceLevel) -> String { levelNames?[level]?.title ?? level.title }
+    func short(_ level: EvidenceLevel) -> String { levelNames?[level]?.short ?? level.short }
+    func definition(_ level: EvidenceLevel) -> String { levelNames?[level]?.definition ?? level.definition }
 
     static func forDrill(_ id: String) -> ScienceContent {
         switch id {
         case Convergence.drillId: convergence
         case PeripheralAttention.drillId: peripheral
         case PhysiologicalSigh.drillId: physiologicalSigh
+        case BoxBreathing.drillId: boxBreathing
         default: saccades
         }
     }
@@ -241,6 +249,31 @@ struct ScienceContent {
         notMeasured: ["Atemfrequenz", "Lungenvolumen", "Herzfrequenz und HRV"])
 }
 
+extension ScienceContent {
+    /// BREATH-002 (B2): the UNDERSTAND statements of `BoxBreathingScience` (FocusCore, tested there), grouped into what was
+    /// studied, what is physiologically plausible and what is not sufficiently established. E1; no claim about
+    /// concentration, CO2 tolerance or brain areas; the square is a modelled guide.
+    static let boxBreathing: ScienceContent = {
+        let level: [BreathScienceItem.Level: EvidenceLevel] = [.studied: .established, .plausible: .plausible, .insufficient: .open]
+        let short: [BreathScienceItem.Level: String] = [.studied: "Untersucht", .plausible: "Plausibel", .insufficient: "Offen"]
+        var names: [EvidenceLevel: (title: String, short: String, definition: String)] = [:]
+        for l in BreathScienceItem.Level.allCases {
+            names[level[l]!] = (BoxBreathingScience.levelTitle(l), short[l]!, BoxBreathingScience.levelDefinition(l))
+        }
+        return ScienceContent(
+            drillTitle: BoxBreathing.name, visual: .boxSquare,
+            figure: ScienceFigure(visual: .boxSquare,
+                                  caption: "Ein Zyklus des klassischen Musters – modelliert, nicht gemessen. " + BoxBreathingTexts.designParameterNote,
+                                  values: BoxBreathingTexts.protocolRows(.classic).map { ($0.title, $0.value) }),
+            claims: BoxBreathingScience.items.map { item in
+                ScienceClaim(level: level[item.level]!, statement: item.statement, detail: "\(item.topic): \(item.detail)",
+                             source: item.reference, status: item.source == .checked ? .verified : .textbook)
+            },
+            notMeasured: BoxBreathingScience.notMeasured,
+            levelNames: names)
+    }()
+}
+
 struct ScienceLayerPreview: View {
     let drillId: String
     @State private var expanded: Set<UUID> = []
@@ -301,14 +334,14 @@ struct ScienceLayerPreview: View {
                         Image(systemName: level.icon).font(.system(size: FocusIconSize.regular, weight: .regular)).foregroundStyle(level.tint)
                             .accessibilityHidden(true)
                         Text("\(content.claims.filter { $0.level == level }.count)").focusFont(.statValue).foregroundStyle(FocusColor.textPrimary)
-                        Text(level.short).focusFont(.statLabel).foregroundStyle(FocusColor.textSecondary).lineLimit(1).minimumScaleFactor(0.8)
+                        Text(content.short(level)).focusFont(.statLabel).foregroundStyle(FocusColor.textSecondary).lineLimit(1).minimumScaleFactor(0.8)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(FocusSpacing.s)
                     .background(FocusColor.surfacePrimary, in: RoundedRectangle(cornerRadius: FocusRadius.row, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: FocusRadius.row, style: .continuous).strokeBorder(level.tint.opacity(0.25), lineWidth: 1))
                     .accessibilityElement(children: .combine)
-                    .accessibilityLabel("\(level.title): \(content.claims.filter { $0.level == level }.count) Aussagen")
+                    .accessibilityLabel("\(content.title(level)): \(content.claims.filter { $0.level == level }.count) Aussagen")
                 }
             }
         }
@@ -374,11 +407,11 @@ struct ScienceLayerPreview: View {
             HStack(spacing: FocusSpacing.xs) {
                 Image(systemName: level.icon).font(.system(size: 12, weight: .regular)).foregroundStyle(level.tint)
                     .accessibilityHidden(true)
-                SectionLabel(text: level.title, color: level.tint)
+                SectionLabel(text: content.title(level), color: level.tint)
             }
             .padding(.horizontal, 4)
             .accessibilityAddTraits(.isHeader)
-            Text(level.definition).focusFont(.statLabel).foregroundStyle(FocusColor.textMuted).padding(.horizontal, 4)
+            Text(content.definition(level)).focusFont(.statLabel).foregroundStyle(FocusColor.textMuted).padding(.horizontal, 4)
                 .fixedSize(horizontal: false, vertical: true)
             ForEach(claims) { claim in claimCard(claim) }
         }
