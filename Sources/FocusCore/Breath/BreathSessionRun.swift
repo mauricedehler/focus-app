@@ -76,6 +76,8 @@ public struct BreathSessionRun: Sendable {
                 update { $0.phaseTransitions.append(BreathPhaseTransition(mark: mark, detectedTrainingMs: training, presentation: presentation)) }
             case .cycleCompleted(let n):
                 update { $0.completedCycles = n }
+                // Keep active time and full cycles current, so an autosave after each cycle survives an app end.
+                if n < engine.plannedCycles { captureTotals(atMs: ms, endsTraining: false) }
             case .finished:
                 captureTotals(atMs: ms)
                 try? session.lifecycle.complete(at: date, sessionTimeMs: ms)

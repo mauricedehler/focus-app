@@ -228,6 +228,56 @@ import Testing
         #expect(!labels.contains { $0.lowercased().contains("score") })
     }
 
+    @Test func everyFullCycleUpdatesTheRecordForTheAutosave() throws {
+        var r = run(.dailyRegulation(.init()))
+        try r.start(at: Self.t0)
+        drive(&r, from: 0, to: 3000 + 8800 + 50)                               // first cycle just completed
+        #expect(r.record?.completedCycles == 1 && abs((r.record?.activeTrainingMs ?? 0) - 8800) < 1000.0 / 60 + 1e-6)
+        drive(&r, from: 3000 + 8800 + 50, to: 3000 + 2 * 8800 + 50)
+        #expect(r.record?.completedCycles == 2 && (r.record?.activeTrainingMs ?? 0) >= 17_600 - 1e-6)
+        // An app end now leaves an open session with these values (not "keine Trainingszeit").
+        #expect(!r.session.phase.isTerminal && TrainingActivity.activeSeconds(r.session) > 17)
+        let controller = try String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("Sources/FocusUI/Breathwork/BreathworkSessionController.swift"), encoding: .utf8)
+        #expect(controller.contains("case .cycleCompleted:") && controller.contains("if !run.isEnded { persist() }"))
+    }
+
+    @Test func autosavesPerCycleNeverDuplicateTheSession() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("breath-c4-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let repo = FileSessionRepository(directory: dir)
+        var r = run(.quickReset(.init(cycles: 3)))
+        try r.start(at: Self.t0)
+        try repo.save(r.session)                                                // autosave at start
+        var t = 0.0
+        while !r.isEnded && t < 40_000 {
+            if r.advance(toMs: t, at: Self.t0).contains(where: { if case .cycleCompleted = $0 { true } else { false } }) {
+                try repo.save(r.session)                                        // autosave per full cycle
+            }
+            t += 1000.0 / 60
+        }
+        try repo.save(r.session)                                                // final save
+        let stored = try repo.allSessions().sessions
+        #expect(stored.count == 1 && stored[0].id == r.session.id)              // one entry, no duplicates
+        #expect(stored[0].phase == .completed && stored[0].breathwork?.completedCycles == 3)
+        // Interrupted after cycle 1 (app end): the stored open session keeps the cycle and its time.
+        var cut = run(.dailyRegulation(.init()))
+        try cut.start(at: Self.t0)
+        t = 0
+        while t < 3000 + 8800 + 100 { _ = cut.advance(toMs: t, at: Self.t0); t += 1000.0 / 60 }
+        try repo.save(cut.session)
+        let open = try #require(try repo.allSessions().sessions.first { $0.id == cut.session.id })
+        #expect(!open.phase.isTerminal && open.breathwork?.completedCycles == 1 && TrainingActivity.activeSeconds(open) >= 8.8 - 0.02)
+        #expect(try repo.allSessions().sessions.count == 2)
+        // Format v3 unchanged: the fix adds no field; a record without the optional C2 field still decodes.
+        #expect(focusSchemaVersion == 3 && open.schemaVersion == 3)
+        var json = try #require(JSONSerialization.jsonObject(with: FocusJSON.encoder().encode(open)) as? [String: Any])
+        var breath = try #require(json["breathwork"] as? [String: Any])
+        breath.removeValue(forKey: "rendering")
+        json["breathwork"] = breath
+        #expect(try FocusJSON.decoder().decode(SessionRecord.self, from: JSONSerialization.data(withJSONObject: json)).breathwork?.completedCycles == 1)
+    }
+
     @Test func pausedSessionIsAutosavableAndRecoverable() throws {
         var r = run(.dailyRegulation(.init()))
         try r.start(at: Self.t0)

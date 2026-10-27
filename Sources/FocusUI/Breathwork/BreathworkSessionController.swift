@@ -137,7 +137,10 @@ final class BreathworkSessionController {
                 apply(run.frame(atMs: targetMs))                              // dot rests at the end of the last exhale
                 saveFinal()
                 stage = .finished
-            case .preparationCountdown, .cycleCompleted:
+            case .cycleCompleted:
+                // One autosave per full cycle (≈ 9 s, never per frame): an app end keeps the cycles and time done.
+                if !run.isEnded { persist() }
+            case .preparationCountdown:
                 break
             }
         }
