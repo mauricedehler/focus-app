@@ -97,6 +97,8 @@ struct NeuroSessionDetail {
     let usesDisplay: Bool
     /// Note shown once under the task metrics (drill-specific wording).
     var taskNote: String = PeripheralTexts.taskOnly
+    /// false: the drill has no self-report at all (breathwork) – the section is hidden instead of showing "none saved".
+    var hasSelfReport = true
 
     init?(_ s: SessionRecord) {
         let status = SessionStatusText.line(s)
@@ -245,13 +247,16 @@ struct NeuroSessionDetail {
         } else if let r = s.breathwork {
             drillName = BreathHistory.title(r.modeId)
             mode = BreathTexts.modeTitle(r.modeId)
-            training = [("Trainingsmodus", mode), ("Status", status)]
+            // Training facts only – the breathing pattern is a setting, not a measurement (no "Aufgabe" section).
+            training = [("Kategorie", BreathworkActivity.categoryName), ("Trainingsmodus", mode), ("Status", status)]
                 + Array(BreathResultFacts.facts(r, completed: s.phase == .completed).dropFirst())
-                + [("Pausen", Self.pauses(r.pauses.count))]
-            task = [("Atemmuster", BreathTexts.timing(r.configuration.pattern)),
-                    ("Haptik", r.configuration.hapticCues ? "An" : "Aus"),
-                    ("Endton", r.configuration.completionSound ? "An" : "Aus")]
+                + [("Unterbrechungen", BreathworkActivity.interruptionsText(r)),
+                   ("Atemmuster", BreathTexts.timing(r.configuration.pattern)),
+                   ("Haptik", r.configuration.hapticCues ? "An" : "Aus"),
+                   ("Endton", r.configuration.completionSound ? "An" : "Aus")]
+            task = nil
             taskNote = BreathTexts.curveNote
+            hasSelfReport = false                                             // no self-report exists for breathwork yet
             selfReport = nil
             reportedSymptoms = false
             safetyText = BreathTexts.safetyItems[3]
@@ -298,6 +303,9 @@ private struct NeuroSessionDetailView: View {
                     }
                 }
 
+                if !detail.hasSelfReport {
+                    note(detail.noMeasurement)
+                } else {
                 section("Selbstauskunft") {
                     if let report = detail.selfReport {
                         FactsCard(facts: report)
@@ -311,6 +319,7 @@ private struct NeuroSessionDetailView: View {
                         SafetyNoticeCard(text: detail.safetyText)
                     }
                     note("Deine Antworten sind eine Selbstauskunft. " + detail.noMeasurement)
+                }
                 }
 
                 technical
@@ -371,6 +380,14 @@ private struct NeuroSessionDetailView: View {
         facts.append(("Gerät", session.device.model + (session.device.isSimulator ? " (Simulator)" : "")))
         facts.append(("iOS", session.device.osVersion))
         if detail.usesDisplay { facts.append(("Bildrate", SessionDetailText.refreshRate(session.device))) }
+        #if DEBUG
+        // Breathwork display-link summary: technical quality check, debug builds only (not part of the user view).
+        if let r = session.breathwork?.rendering {
+            facts.append(("Beobachtete Bildrate", r.observedRateHz.map { "\(Int($0.rounded())) Hz" } ?? "–"))
+            facts.append(("Frames · lange Intervalle", "\(r.frames) · \(r.longIntervals)"))
+            facts.append(("Verspätete Callbacks", "\(r.lateCallbacks)"))
+        }
+        #endif
         facts.append(("App-Version", session.appVersion))
         facts.append(("Session-ID", String(session.id.uuidString.prefix(8)) + "…"))
         return facts

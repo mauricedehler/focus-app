@@ -120,6 +120,8 @@ struct ProgressOverviewView: View {
                 }
                 // Real data only (D-009): active time per drill in the selected range – descriptive, no score.
                 DrillDistributionCard(range: range)
+                // Breathwork as its own activity: volume only (sessions, full cycles, breathing time), never a score.
+                BreathworkActivityCard(range: range)
                 // 2 + 3 – what is not measured yet, in one honest card instead of three empty states (D-009). The areas
                 // keep their accents (Neural Blue = measurement, Deep Violet = skill model); the empty radar lives in
                 // "Über & Sicherheit" now.
@@ -185,7 +187,7 @@ struct DrillDistributionCard: View {
             byDrill[id, default: 0] += TrainingActivity.activeSeconds(s)
         }
         return byDrill.filter { $0.value > 0 }
-            .map { (model.drillRegistry.drill(id: $0.key)?.name ?? $0.key, $0.value) }
+            .map { (model.drillRegistry.drill(id: $0.key).map(BreathworkActivity.distributionName) ?? $0.key, $0.value) }
             .sorted { $0.seconds > $1.seconds }
     }
 

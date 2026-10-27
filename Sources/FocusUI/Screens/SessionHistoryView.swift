@@ -45,7 +45,8 @@ private struct SessionJournalList: View {
                 Section {
                     ForEach(day.sessions) { session in
                         NavigationLink(value: AppRoute.sessionDetail(session.id)) {
-                            JournalRow(session: session, drill: model.drills.first { $0.id == session.drill?.drillId })
+                            // Central resolution over the registry: breathwork is not in `model.drills` by design.
+                            JournalRow(session: session, drill: model.drillRegistry.drill(for: session))
                         }
                     }
                     .listRowBackground(FocusColor.surfacePrimary)
@@ -191,7 +192,11 @@ private struct JournalRow: View {
         let shape = RoundedRectangle(cornerRadius: FocusRadius.inset, style: .continuous)
         ZStack {
             shape.fill(FocusColor.iconDisc)
-            if let visual = drill?.neuroVisual {
+            if let drill, DrillCatalog.breathworkDrillIds.contains(drill.id) {
+                // Breathwork: the symbol of the Breathwork tab.
+                Image(systemName: drill.breathworkSymbol).font(.system(size: FocusIconSize.regular, weight: .light))
+                    .foregroundStyle(completed ? FocusColor.accentPrimary : FocusColor.textMuted)
+            } else if let visual = drill?.neuroVisual {
                 NeuroIllustration(visual: visual, tint: completed ? FocusColor.accentPrimary : FocusColor.textMuted)
                     .padding(3)
             } else {
@@ -209,7 +214,9 @@ private struct JournalRow: View {
 
     @ViewBuilder private func subtitle(detail: NeuroSessionDetail?, completed: Bool) -> some View {
         let status = SessionStatusText.line(session)
-        let mode = detail?.mode
+        // Breathwork keeps its activity category in front of the mode ("Breathwork · Quick Reset").
+        let mode = BreathworkActivity.isBreathwork(session)
+            ? [BreathworkActivity.categoryName, detail?.mode].compactMap { $0 }.joined(separator: " · ") : detail?.mode
         Group {
             if completed {
                 Text([mode, status].compactMap { $0 }.joined(separator: " · ")).foregroundStyle(FocusColor.textMuted)

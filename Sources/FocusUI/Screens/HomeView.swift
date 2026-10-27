@@ -246,8 +246,7 @@ struct LastTrainedCard: View {
                     SectionLabel(text: "Zuletzt trainiert")
                     if let last, let drill {
                         Text(drill.name).focusFont(.body).foregroundStyle(FocusColor.textPrimary).lineLimit(2)
-                        Text(last.createdAt.formatted(.relative(presentation: .named)) + " · "
-                             + TrainingActivity.durationText(TrainingActivity.activeSeconds(last)))
+                        Text(BreathworkActivity.lastTrainedLine(last, relativeDate: last.createdAt.formatted(.relative(presentation: .named))))
                             .focusFont(.statLabel).foregroundStyle(FocusColor.textMuted)
                     } else {
                         Text("Noch kein abgeschlossenes Training").focusFont(.body).foregroundStyle(FocusColor.textMuted)
