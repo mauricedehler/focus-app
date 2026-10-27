@@ -117,6 +117,20 @@ import Testing
         #expect(try again.allSessions().unreadable.isEmpty && again.allSessions().sessions.count == QCFixture.v5Home.entries.count)
     }
 
+    /// The variants drive the real Today's Focus logic to different suggestions (short and longest drill title).
+    @Test func fixtureVariantsSuggestDifferentDrills() throws {
+        let drills = DrillCatalog.all.filter { !DrillCatalog.breathworkDrillIds.contains($0.id) }
+        func suggested(_ f: QCFixture) throws -> String? { TodaysFocus.suggestion(drills: drills, sessions: try f.sessions(referenceDay: reference))?.id }
+        #expect(try suggested(.v5Home) == StroopClap.drillId)
+        #expect(try suggested(.v5HomeLongTitle) == PeripheralAttention.drillId)
+        #expect(try suggested(.v5HomeVOR) == VORCancellation.drillId)
+        for f in QCFixture.allCases {
+            let s = try f.sessions(referenceDay: reference)
+            #expect(s.allSatisfy { $0.userId == QCFixture.userId && $0.schemaVersion == focusSchemaVersion }, "\(f)")
+            #expect(try FocusJSON.encoder().encode(s) == FocusJSON.encoder().encode(f.sessions(referenceDay: reference)), "\(f)")
+        }
+    }
+
     /// Same reference day → byte-identical session files; ids and dates never depend on the run.
     @Test func repeatedRunsAreReproducible() throws {
         let a = try QCFixture.v5Home.sessions(referenceDay: reference)

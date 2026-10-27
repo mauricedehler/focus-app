@@ -66,9 +66,9 @@ import Testing
                      "1080 × 600 px", "HEVC mit Alpha", "Herkunft und Lizenz"] {
             #expect(doc.contains(file), "\(file)")
         }
-        // No external asset was added yet.
+        // Only the approved, documented A1 Home hero (A1.4) is bundled; no other neuro asset.
         let resources = try FileManager.default.contentsOfDirectory(atPath: root.appendingPathComponent("Sources/FocusUI/Resources").path)
-        #expect(resources.filter { $0.hasPrefix("neuro-") }.isEmpty)
+        #expect(resources.filter { $0.hasPrefix("neuro-") } == ["neuro-home-hero.png"])
     }
 
     /// Demo states are discrete (stages / positions), the stimuli of the real training are untouched.

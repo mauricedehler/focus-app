@@ -82,6 +82,7 @@ import Testing
         #expect(debugBlock.contains("FOCUS_QC_HERO_IMAGE") && !slot.replacingOccurrences(of: debugBlock, with: "").contains("FOCUS_QC_HERO_IMAGE"))
         #expect(slot.contains("UIImage(named: \"neuro-home-hero\", in: .module, with: nil)"))
         let hero = try text("Sources/FocusUI/Screens/TodaysFocusCard.swift")
-        #expect(hero.contains("if let hero = NeuroAsset.homeHero") && hero.contains(".blendMode(.lighten)"))
+        // A1.4: the approved asset has a true alpha channel → plain compositing, no lighten blend.
+        #expect(hero.contains("if let hero = NeuroAsset.homeHero") && !hero.contains(".blendMode("))
     }
 }

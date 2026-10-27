@@ -37,6 +37,13 @@ struct AboutView: View {
                 Text("Alle Daten bleiben lokal auf diesem Gerät. Kein Konto, keine Inhalte aus Nachrichten oder Dokumenten.")
                 LabeledContent("Datenformat", value: "v\(focusSchemaVersion)")
             }.listRowBackground(FocusColor.surfacePrimary)
+
+            // Required by the Colin 27 licence for the Home-hero rendering (docs/design/A1_1_ANATOMIE_PRUEFUNG.md).
+            Section("Bildnachweis") {
+                Text("Anatomische Abbildung auf Home: eigene 3D-Visualisierung auf Basis des Datensatzes MNI Colin 27 Average Brain (2008).")
+                Text("Copyright (C) 1993–2009 Louis Collins, McConnell Brain Imaging Centre, Montreal Neurological Institute, McGill University.")
+                    .foregroundStyle(.secondary)
+            }.listRowBackground(FocusColor.surfacePrimary)
         }
         .navigationTitle("Über & Sicherheit")
         .focusListStyle()

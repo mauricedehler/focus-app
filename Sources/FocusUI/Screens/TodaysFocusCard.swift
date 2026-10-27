@@ -34,41 +34,43 @@ struct TodaysFocusCard: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let drill: DrillDefinition
 
-    /// Height of the visual area (right half of the card; a band above the text at accessibility sizes).
+    /// Height of the visual area (right half of the card; a band above the text when stacked).
     static let stageHeight: CGFloat = 150
-    /// Width the text column leaves to the visual on the right (the visual fades out underneath the text).
-    static let visualReserve: CGFloat = 128
 
     private var status: TodaysFocusStatus { TodaysFocusStatus(drillId: drill.id, sessions: model.sessions) }
-    private var stacked: Bool { dynamicTypeSize.isAccessibilitySize }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        // Stateless responsive layout (A1.4): `HeroContentLayout` receives the proposed width and decides text reserve
+        // and stacking from it; the surface recomputes the same decision from its own width. No measured state, so no
+        // layout feedback loop.
+        HeroContentLayout(title: drill.name, dynamicTypeSize: dynamicTypeSize) {
             HStack(alignment: .center, spacing: FocusSpacing.xs) {
                 SectionLabel(text: "Heute im Fokus", color: FocusColor.accentText)
                 Spacer(minLength: FocusSpacing.xs)
                 optionsMenu
             }
-            if stacked { Color.clear.frame(height: Self.stageHeight * 0.75) }
             VStack(alignment: .leading, spacing: 6) {
                 Text(drill.name).focusFont(.trainingTitle).foregroundStyle(FocusColor.textPrimary)
                     .fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+                // Long single words ("Aufmerksamkeitskontrolle") shrink slightly at the largest sizes instead of being
+                // split (D-001); the title itself is never scaled.
                 Text(drill.category.shortDisplayName).focusFont(.secondary).foregroundStyle(FocusColor.textSecondary)
+                    .lineLimit(3).minimumScaleFactor(0.7).allowsTightening(true)
                     .fixedSize(horizontal: false, vertical: true)
                 TodaysFocusMeta(drill: drill).padding(.top, 2)
                 TodaysFocusStatusLine(status: status).padding(.top, 2)
             }
-            .padding(.top, stacked ? FocusSpacing.xs : 10)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.trailing, stacked ? 0 : Self.visualReserve)
             Button("Training starten") { router.show(.neuroDrill(drill.id)) }
                 .buttonStyle(HeroPrimaryButtonStyle())
-                .padding(.top, FocusSpacing.m)
         }
         .padding(.horizontal, FocusSpacing.card).padding(.top, 12).padding(.bottom, FocusSpacing.card)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(alignment: .top) {
-            TodaysFocusSurface(visual: drill.neuroVisual ?? .brain, stageHeight: Self.stageHeight, stacked: stacked)
+            GeometryReader { g in
+                TodaysFocusSurface(visual: drill.neuroVisual ?? .brain, stageHeight: Self.stageHeight,
+                                   stacked: HeroSlot.isStacked(title: drill.name, cardWidth: g.size.width, dynamicTypeSize: dynamicTypeSize))
+            }
         }
         .clipShape(RoundedRectangle(cornerRadius: FocusRadius.hero, style: .continuous))
         .overlay(TodaysFocusRim())
@@ -158,12 +160,13 @@ private struct TodaysFocusSurface: View {
         .accessibilityHidden(true)
     }
 
-    /// A1 composition: square rendering (600 × 600 px @3x), object right-aligned with ~8 % bleed over the card edge.
-    /// Side by side it fills the upper right of the card; stacked (accessibility sizes) it sits centred in the band.
+    /// A1 composition (approved A1.3 asset: 720 × 720 px, true alpha, brain 75 % of the square). Side by side it fills
+    /// the upper right of the card and bleeds slightly over the right edge (`HeroSlot`); stacked it sits centred in
+    /// the band above the text.
     @ViewBuilder private func homeHero(_ image: UIImage, width w: CGFloat, height h: CGFloat) -> some View {
-        let side = stacked ? min(stageHeight * 1.05, w * 0.6) : min(max(w * 0.56, 190), 236)
-        let center = stacked ? CGPoint(x: w * 0.5, y: 40 + side * 0.48)
-                             : CGPoint(x: w - side * 0.42, y: 8 + side * 0.5)
+        let slot = HeroSlot(cardWidth: w)
+        let side = stacked ? min(stageHeight * 1.05, w * 0.6) : slot.side
+        let center = stacked ? CGPoint(x: w * 0.5, y: 40 + side * 0.48) : slot.center
         Image(uiImage: image).resizable().interpolation(.high).scaledToFit()
             .frame(width: side, height: side)
             .position(center)
@@ -172,8 +175,7 @@ private struct TodaysFocusSurface: View {
                     RadialGradient(colors: [.white, .white, .clear], center: UnitPoint(x: 0.5, y: (40 + side * 0.48) / max(h, 1)),
                                    startRadius: 0, endRadius: side * 0.62)
                 } else {
-                    // Towards the text column (left), the top edge and the button (bottom): even a rendering
-                    // without a perfect alpha edge never shows a rectangle.
+                    // Towards the text column (left), the top edge and the button (bottom).
                     LinearGradient(stops: [.init(color: .clear, location: 0.3), .init(color: .white, location: 0.7)],
                                    startPoint: .leading, endPoint: .trailing)
                         .mask(LinearGradient(stops: [.init(color: .clear, location: 0),
@@ -183,9 +185,105 @@ private struct TodaysFocusSurface: View {
                                              startPoint: .top, endPoint: .bottom))
                 }
             }
-            // Outside the mask, so it blends with the card itself: dark background pixels of the rendering never
-            // darken the surface – no visible image box even without a perfect alpha edge.
-            .blendMode(.lighten)
+            // Plain alpha compositing (A1.3): the rendering carries its own transparent background, so its shading
+            // is shown exactly as rendered – no lighten blend, no frame, no glow.
+    }
+}
+
+/// Card content: header, text block, start button. Side by side the text block keeps `HeroSlot.textReserve` free on
+/// the right; stacked a band of `stageHeight · 0.75` above the text holds the brain. Decided from the proposed width.
+private struct HeroContentLayout: Layout {
+    let title: String
+    let dynamicTypeSize: DynamicTypeSize
+
+    private func arrangement(innerWidth: CGFloat) -> (stacked: Bool, textWidth: CGFloat, textTop: CGFloat) {
+        let cardWidth = innerWidth + 2 * FocusSpacing.card
+        let stacked = HeroSlot.isStacked(title: title, cardWidth: cardWidth, dynamicTypeSize: dynamicTypeSize)
+        let textWidth = stacked ? innerWidth : max(1, innerWidth - HeroSlot(cardWidth: cardWidth).textReserve)
+        return (stacked, textWidth, stacked ? TodaysFocusCard.stageHeight * 0.75 + FocusSpacing.xs : 10)
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let w = proposal.width ?? 334                                   // typical inner width when only ideal size is asked
+        let a = arrangement(innerWidth: w)
+        let header = subviews[0].sizeThatFits(ProposedViewSize(width: w, height: nil)).height
+        let text = subviews[1].sizeThatFits(ProposedViewSize(width: a.textWidth, height: nil)).height
+        let button = subviews[2].sizeThatFits(ProposedViewSize(width: w, height: nil)).height
+        return CGSize(width: w, height: header + a.textTop + text + FocusSpacing.m + button)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let w = bounds.width
+        let a = arrangement(innerWidth: w)
+        var y = bounds.minY
+        let header = subviews[0].sizeThatFits(ProposedViewSize(width: w, height: nil)).height
+        subviews[0].place(at: CGPoint(x: bounds.minX, y: y), proposal: ProposedViewSize(width: w, height: header))
+        y += header + a.textTop
+        let text = subviews[1].sizeThatFits(ProposedViewSize(width: a.textWidth, height: nil)).height
+        subviews[1].place(at: CGPoint(x: bounds.minX, y: y), proposal: ProposedViewSize(width: a.textWidth, height: text))
+        y += text + FocusSpacing.m
+        let button = subviews[2].sizeThatFits(ProposedViewSize(width: w, height: nil)).height
+        subviews[2].place(at: CGPoint(x: bounds.minX, y: y), proposal: ProposedViewSize(width: w, height: button))
+    }
+}
+
+/// Geometry of the A1 Home-hero slot – one source for the surface and the text column (docs/design/A1_3_SIGNATURE.md
+/// §9). The brain keeps its size; the text keeps `textGap` from the visible brain edge on every width.
+struct HeroSlot: Equatable {
+    /// Visible left edge of the brain in the approved 75 % asset (≥ 50 % opacity), as a share of the square.
+    static let brainLeftShare: CGFloat = 0.179
+    /// Minimum visible distance between the text column and the brain.
+    static let textGap: CGFloat = 12
+    /// Below this card width the brain bleeds slightly further over the right edge, so the title keeps its width.
+    static let compactCardWidth: CGFloat = 360
+
+    let side: CGFloat
+    let center: CGPoint
+    /// Trailing padding of the text column (inside the card padding).
+    let textReserve: CGFloat
+
+    init(cardWidth w: CGFloat) {
+        side = min(max(w * 0.56, 190), 236)
+        let offset: CGFloat = w < Self.compactCardWidth ? 0.36 : 0.42           // centre = w − offset · side
+        center = CGPoint(x: w - side * offset, y: 8 + side * 0.5)
+        let brainLeft = center.x - side / 2 + side * Self.brainLeftShare
+        textReserve = max(0, w - FocusSpacing.card - (brainLeft - Self.textGap))
+    }
+
+    /// The title may use at most this many lines next to the brain; otherwise the card stacks.
+    static let maxSideBySideTitleLines = 3
+
+    /// Vertical arrangement (brain above the text) from `.xxLarge` on, or when the title would need more than three
+    /// lines next to the brain or a part of it would not fit – the title is never scaled down. Pure function of the
+    /// card width, so content and surface always agree.
+    static func isStacked(title: String, cardWidth: CGFloat, dynamicTypeSize: DynamicTypeSize) -> Bool {
+        if dynamicTypeSize >= .xxLarge { return true }
+        guard cardWidth > 0 else { return false }
+        let column = cardWidth - 2 * FocusSpacing.card - HeroSlot(cardWidth: cardWidth).textReserve
+        return titleLines(title, width: column, dynamicTypeSize: dynamicTypeSize) > maxSideBySideTitleLines
+    }
+
+    /// Lines the title needs at `width` (greedy wrap with the title font at the current Dynamic Type size). Like the
+    /// system text layout it may break after a hyphen ("Stroop-|Klatschen"); a part wider than the column counts as
+    /// "does not fit" (words are never split elsewhere, D-001).
+    static func titleLines(_ text: String, width: CGFloat, dynamicTypeSize: DynamicTypeSize) -> Int {
+        guard width > 0 else { return .max }
+        let font = UIFont.systemFont(ofSize: FocusFont.trainingTitle.pointSize(for: dynamicTypeSize), weight: .semibold)
+        func measure(_ s: String) -> CGFloat { ceil((s as NSString).size(withAttributes: [.font: font]).width) }
+        let space = measure(" ")
+        var lines = 1, current: CGFloat = 0
+        for word in text.split(whereSeparator: \.isWhitespace) {
+            // Parts of a hyphenated word: "Stroop-", "Klatschen" (no space between them on the same line).
+            var parts = word.split(separator: "-", omittingEmptySubsequences: false).map(String.init)
+            for i in parts.indices.dropLast() { parts[i] += "-" }
+            for (i, part) in parts.enumerated() where !part.isEmpty {
+                let w = measure(part)
+                if w > width { return .max }
+                let gap = (i == 0 && current > 0) ? space : 0
+                if current == 0 { current = w } else if current + gap + w <= width { current += gap + w } else { lines += 1; current = w }
+            }
+        }
+        return lines
     }
 }
 

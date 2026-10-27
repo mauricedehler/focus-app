@@ -77,7 +77,7 @@ import Testing
         #expect(c.contains("ViewThatFits(in: .horizontal)"))
         // Asset slot only; no rendered hero asset is bundled yet (nothing unreviewed is integrated).
         let resources = try FileManager.default.contentsOfDirectory(atPath: root.appendingPathComponent("Sources/FocusUI/Resources").path)
-        #expect(!resources.contains { $0.hasPrefix("neuro-") })
+        #expect(resources.filter { $0.hasPrefix("neuro-") } == ["neuro-home-hero.png"])   // A1.4: only the approved hero
         let home = try text("Sources/FocusUI/Screens/HomeView.swift")
         #expect(home.contains("TodaysFocusCard(drill: drill)") && !home.contains("struct TodaysFocusCard"))
         #expect(!FileManager.default.fileExists(atPath: root.appendingPathComponent("Sources/FocusUI/Screens/HomeHeroVariants.swift").path))

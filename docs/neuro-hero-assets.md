@@ -60,4 +60,10 @@ Optionale Motion-Clips für die Anleitungsschritte:
 Vor jeder Integration dokumentieren: Urheber, Lizenz, Nutzungsrecht in einer kommerziellen App, Namensnennung.
 Bevorzugt: eigene oder beauftragte Renderings mit vollständigen Nutzungsrechten. Freie anatomische Modelle
 (z. B. unter CC BY-SA) nur nach rechtlicher Prüfung, da Share-Alike-Bedingungen auf die Assets durchschlagen können.
-Es wurden noch keine externen Modelle oder kostenpflichtigen Assets beschafft.
+Es wurden keine kostenpflichtigen Assets beschafft.
+
+**Gebündelte Assets**
+
+| Datei | Inhalt | Herkunft | Lizenz / Pflicht | Bearbeitung |
+|---|---|---|---|---|
+| `Sources/FocusUI/Resources/neuro-home-hero.png` (720 × 720, RGBA, 248 KB, SHA-256 `d17e47a1…31bb7`) | Home-Hero: anatomisches Gehirn, linke Seitenansicht | Eigene 3D-Visualisierung auf Basis von MNI Colin 27 Average Brain, high-resolution 2008 (McConnell Brain Imaging Centre, MNI, McGill; Archiv-SHA-256 `462bae01…3d01`) | MIT/X11-artig; Copyright-Hinweis „Copyright (C) 1993–2009 Louis Collins, McConnell Brain Imaging Centre, Montreal Neurological Institute, McGill University" in der App (Über & Sicherheit › Bildnachweis) | Oberfläche aus GM ∪ WM, kriterienbasierte Artefaktbereinigung A1.1b-v2, Material „Neural Elegance B", Signature-Licht, 75 % Komposition, +0,4 EV, verlustfrei optimiert – Details: `docs/design/A1_1_ANATOMIE_PRUEFUNG.md`, `A1_1b_GEOMETRIE.md`, `A1_2_MATERIAL.md`, `A1_3_SIGNATURE.md` |

@@ -9,6 +9,10 @@ import Foundation
 public enum QCFixture: String, CaseIterable, Sendable {
     /// Home V5: one week of mixed training across five drills, last session yesterday evening, one ended early.
     case v5Home = "v5-home"
+    /// Every drill trained; "Peripheres Sehen & Peripheres Tippen" (longest title) is the longest untrained → suggested.
+    case v5HomeLongTitle = "v5-home-long"
+    /// Every drill trained; "VOR-Unterdrückung" (short title) is the longest untrained → suggested.
+    case v5HomeVOR = "v5-home-vor"
 
     /// Name requested via `FOCUS_QC_FIXTURE` (nil = normal app start with real data).
     public static func requestedName(environment: [String: String] = ProcessInfo.processInfo.environment) -> String? {
@@ -49,7 +53,19 @@ public enum QCFixture: String, CaseIterable, Sendable {
             Entry(day: -1, hour: 20, minute: 15, drillId: PreciseSaccades.drillId, activeSeconds: 240, completed: true),
             Entry(day: -1, hour: 20, minute: 25, drillId: SmoothPursuit.drillId, activeSeconds: 40, completed: true),
         ]
+        case .v5HomeLongTitle: Self.allDrillsTrained(oldest: PeripheralAttention.drillId)
+        case .v5HomeVOR: Self.allDrillsTrained(oldest: VORCancellation.drillId)
         }
+    }
+
+    /// All six display drills completed within the week; `oldest` was trained first, so Today's Focus suggests it.
+    static func allDrillsTrained(oldest: String) -> [Entry] {
+        let order = [PreciseSaccades.drillId, Convergence.drillId, PeripheralAttention.drillId, StroopClap.drillId,
+                     VORCancellation.drillId, SmoothPursuit.drillId].filter { $0 != oldest }
+        return [Entry(day: -6, hour: 8, minute: 0, drillId: oldest, activeSeconds: 90, completed: true)]
+            + order.enumerated().map { i, id in
+                Entry(day: -5 + i, hour: 18, minute: 30, drillId: id, activeSeconds: [120, 90, 45, 60, 40][i], completed: true)
+            }
     }
 
     /// Deterministic session id: the fixture prefix plus the entry index.
@@ -89,6 +105,10 @@ public enum QCFixture: String, CaseIterable, Sendable {
                 var r = PursuitRecord(configuration: .realWorld(.init()))
                 r.activeTrainingMs = activeMs
                 s.smoothPursuit = r
+            case StroopClap.drillId:
+                var r = StroopClapRecord(configuration: .realWorld(.init()), seed: 0, plannedSequence: [], sequenceRulesRelaxed: false)
+                r.activeTrainingMs = activeMs
+                s.stroopClap = r
             default:
                 preconditionFailure("QC fixture without record builder: \(entry.drillId)")
             }
