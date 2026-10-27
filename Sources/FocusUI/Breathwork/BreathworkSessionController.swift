@@ -3,7 +3,21 @@ import SwiftUI
 import UIKit
 import FocusCore
 
-/// Runs one BREATH-001 session. All session logic and every stored value live in `BreathSessionRun` (FocusCore) on the
+/// The drawn guide of a breathwork session – BREATH-001: the golden curve (`BreathCurveView`); BREATH-002: the breathing
+/// square (`BoxSquareView`, DEBUG until the drill is released). Rendered by the controller from the engine frame of each
+/// display-link callback; it has no clock, no animation and no state of its own beyond the last drawn frame.
+@MainActor
+protocol BreathFigureView: UIView {
+    func render(_ frame: BreathFrame, style: BreathCurvePresentation.Style)
+}
+
+extension BreathCurveView: BreathFigureView {
+    func render(_ frame: BreathFrame, style: BreathCurvePresentation.Style) {
+        render(BreathCurvePresentation(frame: frame, pattern: pattern, style: style))
+    }
+}
+
+/// Runs one breathwork session (BREATH-001; BREATH-002 with its own figure). All session logic and every stored value live in `BreathSessionRun` (FocusCore) on the
 /// engine's single time base. This controller only feeds it the session time of each display frame (one
 /// `SessionClock`, `CADisplayLink.targetTimestamp`), persists the record, keeps the screen awake and triggers the
 /// optional haptics / end sound and the VoiceOver announcements from the run's events – nothing runs on its own clock.
@@ -15,17 +29,21 @@ final class BreathworkSessionController {
     enum Stage: Equatable { case ready, preparation, breathing, paused(InterruptionReason), finished, aborted, failed(String) }
 
     let configuration: BreathModeConfiguration
-    @ObservationIgnored private let curvePattern: BreathPattern
     private(set) var stage: Stage = .ready
     private(set) var countdown: Int?
     /// Phase word, cycle / target text – published only when they change (the curve itself is drawn by UIKit layers).
     private(set) var labels: BreathSessionLabels
     /// Daily target progress in steps of 0.5 % (no SwiftUI update for invisible changes).
     private(set) var targetProgress: Double?
+    /// Box Breathing: whole seconds left in the current phase (changes once per second; nil for BREATH-001).
+    private(set) var phaseSeconds: Int?
     private(set) var result: SessionRecord?
     private(set) var saveError: String?
 
-    @ObservationIgnored let curveView: BreathCurveView
+    /// The drawn guide (golden curve or breathing square), updated by layers per frame.
+    @ObservationIgnored let figure: BreathFigureView
+    /// BREATH-001's curve (nil for another figure).
+    var curveView: BreathCurveView? { figure as? BreathCurveView }
     @ObservationIgnored private var run: BreathSessionRun
     @ObservationIgnored private let model: AppModel
     @ObservationIgnored private let gong = CompletionGongPlayer()
@@ -33,7 +51,8 @@ final class BreathworkSessionController {
     @ObservationIgnored private var clock: SessionClock?
     @ObservationIgnored private var displayLink: CADisplayLink?
 
-    init(configuration: BreathModeConfiguration, model: AppModel) {
+    /// `figure`: the drill's guide; nil = the golden curve of BREATH-001.
+    init(configuration: BreathModeConfiguration, model: AppModel, figure: BreathFigureView? = nil) {
         self.configuration = configuration
         self.model = model
         var device = DeviceContext.current(inputMethod: .touch)
@@ -42,9 +61,8 @@ final class BreathworkSessionController {
         run = BreathSessionRun(configuration: configuration, userId: model.userId ?? UUID(), appVersion: model.appVersion,
                                device: device, createdAt: .now, environment: RuntimeEnvironment.capture())
         run.preferredFramesPerSecond = min(120, device.displayRefreshRateHz ?? 60)
-        // The golden curve is BREATH-001 only. No box route exists before C2 (its square figure is drawn there, without gold).
-        curvePattern = configuration.pattern ?? .designDefault
-        curveView = BreathCurveView(pattern: curvePattern)
+        // The golden curve is BREATH-001 only; BREATH-002 passes its square (Sage Green, no gold).
+        self.figure = figure ?? BreathCurveView(pattern: configuration.pattern ?? .designDefault)
         labels = BreathSessionLabels(frame: run.frame(atMs: 0), configuration: configuration)
     }
 
@@ -130,9 +148,14 @@ final class BreathworkSessionController {
             switch event {
             case .trainingStarted:
                 persist()
-            case .phaseStarted(let mark):
-                if configuration.hapticCues { haptics.impactOccurred(); haptics.prepare() }
-                announce(mark.phase)
+            case .phaseStarted:
+                // Haptics (optional, off by default) and the spoken cue – only in the foreground, once per phase start.
+                for cue in configuration.cues(for: event, isForeground: UIApplication.shared.applicationState == .active) {
+                    switch cue {
+                    case .haptic: haptics.impactOccurred(); haptics.prepare()
+                    case .announcement(let text): announce(text)
+                    }
+                }
             case .audio(let cue):
                 if cue == .completionSound { gong.playOnce() }
             case .finished:
@@ -156,7 +179,7 @@ final class BreathworkSessionController {
     /// Renders the curve and publishes the labels from one engine frame (only values that changed reach SwiftUI).
     private func apply(_ f: BreathFrame) {
         let style: BreathCurvePresentation.Style = UIAccessibility.isReduceMotionEnabled ? .reducedMotion : .animated
-        curveView.render(BreathCurvePresentation(frame: f, pattern: curvePattern, style: style))
+        figure.render(f, style: style)
         if f.stage == .preparation || f.stage == .training {
             let newStage: Stage = f.countdown != nil ? .preparation : .breathing
             if stage != newStage { stage = newStage }
@@ -166,13 +189,15 @@ final class BreathworkSessionController {
         if labels != l { labels = l }
         let stepped = l.targetProgress.map { ($0 * 200).rounded(.down) / 200 }
         if targetProgress != stepped { targetProgress = stepped }
+        let seconds = configuration.phaseSecondsLeft(f)
+        if phaseSeconds != seconds { phaseSeconds = seconds }
     }
 
-    /// One short word per phase. It interrupts a still running announcement (no queue), so "Ausatmen" is never spoken
-    /// late behind the 0.8 s "Nachatmen".
-    private func announce(_ phase: BreathPhase) {
+    /// One short cue per phase. It interrupts a still running announcement (no queue), so "Ausatmen" is never spoken
+    /// late behind the 0.8 s "Nachatmen" and no two cues overlap.
+    private func announce(_ text: String) {
         guard UIAccessibility.isVoiceOverRunning else { return }
-        let cue = NSAttributedString(string: BreathTexts.spokenCue(phase), attributes: [.accessibilitySpeechQueueAnnouncement: false])
+        let cue = NSAttributedString(string: text, attributes: [.accessibilitySpeechQueueAnnouncement: false])
         UIAccessibility.post(notification: .announcement, argument: cue)
     }
 

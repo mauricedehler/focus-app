@@ -3,10 +3,10 @@ import SwiftUI
 import FocusCore
 
 // BREATH-002 Box Breathing – B2: DISCOVER, mode selection with the Custom configuration, the mandatory instructions and
-// the ready screen, built from the shared drill-intro components. DEBUG only (QC paths `drill:breath-box-breathing`,
-// `xmodes`, `xsteps:<mode>`, `xready:<mode>`): not in the catalog, no session yet – the start stays disabled until the
-// session flow and the square animation exist (B3). Texts, limits and instructions come from FocusCore
-// (BoxBreathingContent.swift). Sage Green, no gold; the square is static.
+// the ready screen, built from the shared drill-intro components; B3: the guided session (`BoxSessionLayout`) on the
+// shared `BreathSessionView` / `BreathworkSessionController`. DEBUG only (QC paths `drill:breath-box-breathing`,
+// `xmodes`, `xsteps:<mode>`, `xready:<mode>`, `xstart:<mode>`): not in the catalog, not in release builds. Texts, limits
+// and instructions come from FocusCore (BoxBreathingContent.swift). Sage Green, no gold.
 
 enum BoxIntro {
     /// The instructions of a pattern with their visuals: the square, then one highlighted side per shown phase (a hold
@@ -246,8 +246,10 @@ struct BoxReadyView: View {
                     option(BreathTexts.soundTitle, note: BreathTexts.soundNote, isOn: $sound)
                 }
             },
-            onStart: {},
-            startUnavailableNote: BoxBreathingTexts.sessionPending)
+            onStart: {
+                // Mandatory instructions for exactly this pattern before its first session (holds on/off = own protocol).
+                router.show(BoxIntro.isCompleted(c) ? .breathSession(c) : .boxInstructions(c))
+            })
     }
 
     /// Custom values: whole seconds inside the limits, the resulting cycle and total, the static square.
@@ -310,6 +312,101 @@ struct BoxReadyView: View {
             }
         }
         .tint(FocusColor.sageGreen)
+    }
+}
+// MARK: Session (B3)
+
+/// The session screen: the breathing square in the centre with the phase countdown and the phase word inside it, the
+/// target and its quiet progress line below, the pause button. Same header and controls as BREATH-001. All values come
+/// from the controller, which derives them from the engine frame (no timer, no animation clock).
+struct BoxSessionLayout: View {
+    let controller: BreathworkSessionController
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        let c = controller
+        let l = c.labels
+        VStack(spacing: 0) {
+            ZStack {
+                Text("TRAINING").focusFont(.screenLabel).foregroundStyle(FocusColor.textSecondary)
+                HStack {
+                    Button { c.pause() } label: {
+                        Image(systemName: "xmark").font(.system(size: 19, weight: .light)).foregroundStyle(FocusColor.textPrimary)
+                            .frame(width: 44, height: 44)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Training unterbrechen")
+                    .opacity(c.isPaused ? 0 : 1)
+                    Spacer()
+                }
+            }
+            .padding(.horizontal, FocusSpacing.xs)
+            Spacer(minLength: FocusSpacing.s)
+            ZStack {
+                BoxSquareRepresentable(view: c.figure)
+                center(c, l)
+                    .padding(FocusSpacing.xl)
+            }
+            .frame(height: dynamicTypeSize.isAccessibilitySize ? 300 : 340)
+            .padding(.horizontal, FocusSpacing.s)
+            if let phase = l.phase {
+                Text(BoxBreathingTexts.phaseTitle(phase)).focusFont(.secondary).foregroundStyle(FocusColor.textSecondary)
+                    .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, FocusSpacing.l).padding(.top, FocusSpacing.s)
+                    .accessibilityHidden(true)                                // part of the centre element
+            }
+            Spacer(minLength: FocusSpacing.s)
+            VStack(spacing: FocusSpacing.s) {
+                if let target = l.targetText {
+                    Text(target).focusFont(.secondary).foregroundStyle(FocusColor.textSecondary).monospacedDigit()
+                    ProgressTrack(value: c.targetProgress, height: 3).frame(width: 200).accessibilityHidden(true)
+                    if let note = l.finishingNote {
+                        Text(note).focusFont(.statLabel).foregroundStyle(FocusColor.textMuted).multilineTextAlignment(.center)
+                    }
+                }
+                Text(BoxBreathingTexts.figureNote).focusFont(.statLabel).foregroundStyle(FocusColor.textMuted)
+                    .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.horizontal, FocusSpacing.l)
+            RoundPauseButton(action: { c.pause() })
+                .opacity(c.isPaused ? 0 : 1)
+                .disabled(c.isPaused)
+                .padding(.top, FocusSpacing.l)
+                .padding(.bottom, FocusSpacing.xl)
+        }
+    }
+
+    /// Inside the square: preparation countdown, or the phase countdown with the phase word below it.
+    @ViewBuilder
+    private func center(_ c: BreathworkSessionController, _ l: BreathSessionLabels) -> some View {
+        VStack(spacing: FocusSpacing.xs) {
+            if let n = c.countdown {
+                Text(BreathTexts.preparationTitle).focusFont(.secondary).foregroundStyle(FocusColor.textSecondary)
+                Text("\(n)").font(.system(size: 56, weight: .ultraLight).monospacedDigit()).foregroundStyle(FocusColor.textPrimary)
+            } else if let phase = l.phase {
+                Text(c.phaseSeconds.map(String.init) ?? "")
+                    .font(.system(size: dynamicTypeSize.isAccessibilitySize ? 64 : 76, weight: .ultraLight).monospacedDigit())
+                    .foregroundStyle(FocusColor.textPrimary)
+                    .lineLimit(1).minimumScaleFactor(0.5)
+                Text(l.phaseWord ?? "").tracking(4)
+                    .focusFont(.cardTitle).foregroundStyle(FocusColor.accentText)
+                    .lineLimit(1).minimumScaleFactor(0.6)
+                    .accessibilityHidden(true)
+                Color.clear.frame(height: 0)
+                    .accessibilityHidden(true)
+                    .id(phase)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Self.spoken(c, l))
+    }
+
+    /// VoiceOver: the full phase name (both holds told apart) and the seconds left; the preparation countdown before.
+    static func spoken(_ c: BreathworkSessionController, _ l: BreathSessionLabels) -> String {
+        if let n = c.countdown { return "Vorbereitung, noch \(n) Sekunden" }
+        guard let phase = l.phase else { return "" }
+        let seconds = c.phaseSeconds.map { $0 == 1 ? ", noch 1 Sekunde" : ", noch \($0) Sekunden" } ?? ""
+        return BoxBreathingTexts.phaseTitle(phase) + seconds
     }
 }
 #endif

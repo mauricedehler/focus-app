@@ -8,7 +8,7 @@ import FocusCore
 /// frame by the session controller from the engine's frame – no animation of its own, no implicit layer animations,
 /// no SwiftUI re-render per frame. With Reduce Motion the dot is hidden and the current phase is highlighted instead.
 final class BreathCurveView: UIView {
-    private let pattern: BreathPattern
+    let pattern: BreathPattern
     private let baseline = CAShapeLayer()
     private let dividers = CAShapeLayer()
     private let track = CAShapeLayer()

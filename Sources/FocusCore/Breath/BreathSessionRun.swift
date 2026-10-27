@@ -178,8 +178,7 @@ public enum BreathHistory {
     }
 
     public static func title(_ mode: BreathMode) -> String {
-        let drill = mode.drillId == BoxBreathing.drillId ? BoxBreathing.name : PhysiologicalSigh.name
-        return "\(drill) – \(BreathTexts.modeTitle(mode))"
+        "\(mode.drillName) – \(BreathTexts.modeTitle(mode))"
     }
 
     /// "3 Atemzyklen · 26 Sekunden" / "35 Atemzyklen · 5:08 min".

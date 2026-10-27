@@ -90,7 +90,7 @@ struct BreathSessionView: View {
         }
         .onAppear {
             guard controller == nil else { return }
-            let c = BreathworkSessionController(configuration: configuration, model: model)
+            let c = BreathworkSessionController(configuration: configuration, model: model, figure: Self.figure(configuration))
             controller = c
             c.start()
         }
@@ -98,7 +98,17 @@ struct BreathSessionView: View {
         .onDisappear { controller?.viewDisappeared() }
     }
 
-    private func back() { router.path = [.neuroDrill(PhysiologicalSigh.drillId)] }
+    private func back() { router.path = [.neuroDrill(configuration.drillId)] }
+
+    /// The drill's guide: BREATH-001 the golden curve (nil = controller default), BREATH-002 the breathing square (debug
+    /// builds only until the drill is released).
+    private static func figure(_ c: BreathModeConfiguration) -> BreathFigureView? {
+        #if DEBUG
+        if case .classicBox(let b) = c { return BoxSquareView(pattern: b.pattern) }
+        if case .customBox(let b) = c { return BoxSquareView(pattern: b.pattern) }
+        #endif
+        return nil
+    }
 
     @ViewBuilder
     private func content(_ c: BreathworkSessionController) -> some View {
@@ -122,10 +132,19 @@ struct BreathSessionView: View {
         }
     }
 
+    @ViewBuilder
+    private func layout(_ c: BreathworkSessionController) -> some View {
+        #if DEBUG
+        if c.configuration.drillId == BoxBreathing.drillId { BoxSessionLayout(controller: c) } else { BreathSessionLayout(controller: c) }
+        #else
+        BreathSessionLayout(controller: c)
+        #endif
+    }
+
     private func breathing(_ c: BreathworkSessionController) -> some View {
         ZStack {
             Color.black.ignoresSafeArea()
-            BreathSessionLayout(controller: c)
+            layout(c)
             if c.isPaused {
                 ZStack {
                     Color.black.opacity(0.88).ignoresSafeArea()
@@ -166,7 +185,7 @@ struct BreathSessionLayout: View {
             }
             .padding(.horizontal, FocusSpacing.xs)
             Spacer(minLength: FocusSpacing.m)
-            BreathCurveRepresentable(view: c.curveView)
+            Group { if let curve = c.curveView { BreathCurveRepresentable(view: curve) } }
                 .frame(height: dynamicTypeSize.isAccessibilitySize ? 170 : 230)
                 .padding(.horizontal, FocusSpacing.s)
             VStack(spacing: FocusSpacing.xs) {
@@ -230,7 +249,7 @@ struct BreathCompletionView: View {
                              subtitle: record.map { BreathTexts.modeTitle($0.modeId) } ?? PhysiologicalSigh.name)
                     .padding(.top, FocusSpacing.s)
                 FactsCard(facts: BreathResultFacts.facts(record, completed: completed))
-                Text(BreathTexts.noMeasurement + " " + BreathTexts.curveNote)
+                Text(BreathTexts.noMeasurement + " " + (record.map { BreathTexts.figureNote($0.modeId) } ?? BreathTexts.curveNote))
                     .focusFont(.statLabel).foregroundStyle(FocusColor.textMuted).fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 4)
                 if let saveError {
@@ -246,7 +265,7 @@ struct BreathCompletionView: View {
             }
         }
         .background(FocusColor.backgroundPrimary.ignoresSafeArea())
-        .navigationTitle(PhysiologicalSigh.name)
+        .navigationTitle(record?.modeId.drillName ?? PhysiologicalSigh.name)
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden()
     }

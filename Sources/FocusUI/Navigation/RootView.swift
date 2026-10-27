@@ -209,6 +209,7 @@ enum QCLaunch {
             case "xmodes": router.show(.boxModeSelection)
             case "xsteps": router.show(.boxInstructions(boxConfiguration(arg)))
             case "xready": router.show(.boxReady(boxConfiguration(arg)))
+            case "xstart": router.show(.breathSession(boxConfiguration(arg)))
             case "bstart": router.show(.breathSession(BreathMode(rawValue: arg) == .dailyRegulation
                 ? .dailyRegulation(BreathDailyConfiguration()) : .quickReset(BreathQuickResetConfiguration())))
             default: break

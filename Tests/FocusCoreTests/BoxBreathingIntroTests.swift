@@ -35,7 +35,8 @@ import Testing
         #expect(v.hasPrefix("#if DEBUG && canImport(UIKit)") && v.hasSuffix("#endif\n"))       // not in release builds yet
         #expect(v.contains("DrillDiscoverView(") && v.contains("subtitle: BoxBreathingTexts.subtitle") && v.contains("visual: .boxSquare"))
         for t in ["whyFourPhases", "selfRegulation", "holdsNote", "evidenceNote"] { #expect(v.contains("BoxBreathingTexts.\(t)"), "\(t)") }
-        #expect(!v.contains("warmGold") && !v.contains("BreathCurveView") && !v.contains("CADisplayLink") && !v.contains("BreathworkSessionController"))
+        // B3: the session layout reads the shared controller; no own clock, no gold, no curve here.
+        #expect(!v.contains("warmGold") && !v.contains("BreathCurveView") && !v.contains("CADisplayLink"))
         let art = try text("Sources/FocusUI/Design/NeuroLineArt.swift")
         #expect(art.contains("case boxSquare, boxInhale, boxHoldFull, boxExhale, boxHoldEmpty")
             && art.contains("NeuroLineArtCanvas(visual: visual, tint: FocusColor.accentPrimary, skippedPhases: skipped)"))
@@ -214,7 +215,9 @@ import Testing
         let root = try text("Sources/FocusUI/Navigation/RootView.swift")
         let boxDestination = root.components(separatedBy: "case .neuroDrill(BoxBreathing.drillId)")[0]
         #expect(boxDestination.hasSuffix("#if DEBUG\n        // BREATH-002 (B2): reachable only in debug builds (QC paths) until the session flow and the catalog entry exist.\n        "))
-        #expect(v.contains("onStart: {},\n            startUnavailableNote: BoxBreathingTexts.sessionPending") && !v.contains(".breathSession("))
+        // B3: start only in this debug-only file, and only after the instructions of exactly this pattern.
+        #expect(v.contains("router.show(BoxIntro.isCompleted(c) ? .breathSession(c) : .boxInstructions(c))")
+            && !v.contains("startUnavailableNote: BoxBreathingTexts.sessionPending"))
         // The Breathwork tab lists the catalog only.
         let tab = try text("Sources/FocusUI/Breathwork/BreathworkViews.swift")
         #expect(tab.contains("ForEach(model.breathworkDrills)") && !tab.contains("BoxBreathing"))

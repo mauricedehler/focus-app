@@ -384,3 +384,30 @@ Deshalb bleibt BREATH-002 weiter **außerhalb** von Katalog und Registry, und `m
   - Detail-Texte je Drill (`figureNote`, `stopRule`).
 
 **Offen für die Werkstatt:** Im Hero des Science Layers überdeckt das mittige Quadrat den Titel (nur DEBUG-Vorschau).
+
+## 11. Stand nach B3 (2026-10-27, nicht committet)
+
+B2 ist als `3cff537` committet. Die Werkstatt hat `DisplayNames.swift` und `NeuroResetTests.swift` weiterhin nicht
+committet. BREATH-002 bleibt deshalb außerhalb des Katalogs; alle Box-Screens kompilieren nur in DEBUG.
+
+**Animation:**
+- **Kern** (`Breath/BoxSquarePresentation.swift`, rein und getestet): Aus dem Engine-Frame entstehen Punkt, Füllstand,
+  Countdown sowie die aktuelle, erledigte und übersprungene Seite.
+  - Auf den senkrechten Seiten liegt der Punkt auf der Höhe des Füllstands (gleicher geglätteter Pegel), auf den
+    Halteseiten bewegt er sich gleichmäßig.
+  - Alle Seiten sind gleich lang; die Phasendauer bestimmt nur das Tempo.
+- **Figur** (`Breathwork/BoxSquareView.swift`, nur DEBUG): Layer werden einmal pro Display-Link-Frame vom gemeinsamen
+  Controller gesetzt, ohne implizite Animationen, in Sage Green und ohne Gold.
+- **Gemeinsamer Controller:** neues Protokoll `BreathFigureView` (die Kurve von BREATH-001 erfüllt es) und `cues(for:)`
+  für Haptik und Ansagen. Dazu kommt `phaseSeconds` für den Countdown. Uhr, Display-Link, Pausen und Speichern sind
+  unverändert.
+
+**Bekannte Eigenheit:** Fehlt die Haltephase nach dem Einatmen (0 s), springt der Punkt von oben links nach oben rechts.
+Die Seite wird übersprungen, ohne Zeit und ohne einen künstlichen Übergang. Das ist bei der Geräteabnahme subjektiv zu
+bewerten.
+
+**Bekannter Designpunkt (unverändert, nur DEBUG):** Im Hero des Science Layers überdeckt das Quadrat den Titel. Eine
+Änderung an der gemeinsamen Geometrie gibt es erst nach eigener Freigabe.
+
+**Nicht sichtbar bis zur Registrierung:** Box-Sessions erscheinen im Box-Verlauf, aber nicht in der Breathwork-Karte
+des Fortschritts. `BreathworkActivity` liest `DrillCatalog.breathworkDrillIds`, und dort steht BREATH-002 noch nicht.
