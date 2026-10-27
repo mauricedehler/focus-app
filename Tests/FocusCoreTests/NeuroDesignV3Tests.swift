@@ -22,6 +22,13 @@ import Testing
             let s = try String(contentsOf: file, encoding: .utf8)
             let name = file.lastPathComponent
             if name == "FocusTheme.swift" { continue }
+            // Single exception (BREATH-001 C2, approved 2026-10-27): the breath curve of the breathwork session is drawn in
+            // the `warmGold` token. Only these two files, only the curve and its phase word; no milestone use.
+            let breathCurveFiles = ["Breathwork/BreathCurveView.swift", "Breathwork/BreathworkSessionViews.swift"]
+            if breathCurveFiles.contains(where: { file.path.hasSuffix($0) }) {
+                #expect(!s.contains(".milestone"), "\(name): no milestones exist yet")
+                continue
+            }
             #expect(!s.contains("FocusColor.warmGold") && !s.contains(".milestone"), "\(name): no milestones exist yet")
             if Self.executeFiles.contains(where: { file.path.hasSuffix($0) }) {
                 for token in ["neuralBlue", "deepViolet", "warmGold", "FocusAccentRole", "FocusMotion"] {

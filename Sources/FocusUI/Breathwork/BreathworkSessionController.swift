@@ -7,8 +7,8 @@ import FocusCore
 /// engine's single time base. This controller only feeds it the session time of each display frame (one
 /// `SessionClock`, `CADisplayLink.targetTimestamp`), persists the record, keeps the screen awake and triggers the
 /// optional haptics / end sound and the VoiceOver announcements from the run's events – nothing runs on its own clock.
-/// C1: the display link drives the run and the text layout. The animated curve, 120 Hz and the presentation timing of
-/// the phase changes follow in C2.
+/// The golden curve (`BreathCurveView`) and the labels are rendered from the same engine frame; each frame's display-link
+/// timing (`PresentationTiming`) is stored with the phase changes detected in it, plus a frame-rate summary.
 @MainActor
 @Observable
 final class BreathworkSessionController {
@@ -17,15 +17,14 @@ final class BreathworkSessionController {
     let configuration: BreathModeConfiguration
     private(set) var stage: Stage = .ready
     private(set) var countdown: Int?
-    private(set) var phase: BreathPhase?
-    private(set) var cycle: Int?
-    /// Remaining planned training time in whole seconds (Daily: up to the end of the last full cycle).
-    private(set) var remainingSeconds: Int?
-    /// Share of the planned training time, in steps of 0.5 % (the view is not re-rendered for invisible changes).
-    private(set) var progress: Double = 0
+    /// Phase word, cycle / target text – published only when they change (the curve itself is drawn by UIKit layers).
+    private(set) var labels: BreathSessionLabels
+    /// Daily target progress in steps of 0.5 % (no SwiftUI update for invisible changes).
+    private(set) var targetProgress: Double?
     private(set) var result: SessionRecord?
     private(set) var saveError: String?
 
+    @ObservationIgnored let curveView: BreathCurveView
     @ObservationIgnored private var run: BreathSessionRun
     @ObservationIgnored private let model: AppModel
     @ObservationIgnored private let gong = CompletionGongPlayer()
@@ -41,6 +40,9 @@ final class BreathworkSessionController {
             .compactMap { ($0 as? UIWindowScene)?.screen.maximumFramesPerSecond }.first
         run = BreathSessionRun(configuration: configuration, userId: model.userId ?? UUID(), appVersion: model.appVersion,
                                device: device, createdAt: .now, environment: RuntimeEnvironment.capture())
+        run.preferredFramesPerSecond = min(120, device.displayRefreshRateHz ?? 60)
+        curveView = BreathCurveView(pattern: configuration.pattern)
+        labels = BreathSessionLabels(frame: run.frame(atMs: 0), configuration: configuration)
     }
 
     var isPaused: Bool { if case .paused = stage { true } else { false } }
@@ -64,7 +66,9 @@ final class BreathworkSessionController {
         model.autosave(run.session)
         UIApplication.shared.isIdleTimerDisabled = true
         let link = CADisplayLink(target: self, selector: #selector(frame(_:)))
-        link.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60)
+        // 120 Hz where the display supports it (ProMotion), otherwise 60 Hz; the drawing depends on time, not on frames.
+        let fps = Float(run.preferredFramesPerSecond)
+        link.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: max(60, fps), preferred: fps)
         link.add(to: .main, forMode: .common)
         displayLink = link
     }
@@ -74,6 +78,7 @@ final class BreathworkSessionController {
         guard isRunning, let now = nowMs() else { return }
         run.pause(atMs: now, reason: reason, at: .now)
         displayLink?.isPaused = true
+        apply(run.frame(atMs: now))                                           // the whole drawing stops (dimmed) right here
         UIApplication.shared.isIdleTimerDisabled = false
         persist()
         stage = .paused(reason)
@@ -113,20 +118,23 @@ final class BreathworkSessionController {
     @objc private func frame(_ link: CADisplayLink) {
         guard let clock, isRunning else { return }
         // Predicted display time of the frame being prepared – the one time base for everything shown and stored.
+        // Measured: the callback time; system-predicted: targetTimestamp; estimated: derived by PresentationTiming.
+        let callbackMs = clock.sessionMs(fromHostSeconds: CACurrentMediaTime())
         let targetMs = clock.sessionMs(fromHostSeconds: link.targetTimestamp)
-        for event in run.advance(toMs: targetMs, at: .now) {
+        let timing = PresentationTiming(callbackMs: callbackMs, targetTimestampMs: targetMs,
+                                        frameDurationMs: link.targetTimestamp > link.timestamp ? (link.targetTimestamp - link.timestamp) * 1000 : nil)
+        for event in run.advance(toMs: targetMs, at: .now, presentation: timing) {
             switch event {
             case .trainingStarted:
                 persist()
             case .phaseStarted(let mark):
                 if configuration.hapticCues { haptics.impactOccurred(); haptics.prepare() }
-                if UIAccessibility.isVoiceOverRunning {
-                    UIAccessibility.post(notification: .announcement, argument: BreathTexts.phaseName(mark.phase))
-                }
+                announce(mark.phase)
             case .audio(let cue):
                 if cue == .completionSound { gong.playOnce() }
             case .finished:
                 stopDisplayLink()
+                apply(run.frame(atMs: targetMs))                              // dot rests at the end of the last exhale
                 saveFinal()
                 stage = .finished
             case .preparationCountdown, .cycleCompleted:
@@ -139,18 +147,27 @@ final class BreathworkSessionController {
 
     // MARK: Private
 
-    /// Publishes only values that changed (the frame callback runs at display rate).
+    /// Renders the curve and publishes the labels from one engine frame (only values that changed reach SwiftUI).
     private func apply(_ f: BreathFrame) {
-        let newStage: Stage = f.countdown != nil ? .preparation : .breathing
-        if stage != newStage, f.stage == .preparation || f.stage == .training { stage = newStage }
+        let style: BreathCurvePresentation.Style = UIAccessibility.isReduceMotionEnabled ? .reducedMotion : .animated
+        curveView.render(BreathCurvePresentation(frame: f, pattern: configuration.pattern, style: style))
+        if f.stage == .preparation || f.stage == .training {
+            let newStage: Stage = f.countdown != nil ? .preparation : .breathing
+            if stage != newStage { stage = newStage }
+        }
         if countdown != f.countdown { countdown = f.countdown }
-        let p = f.countdown == nil ? f.sample?.phase : nil
-        if phase != p { phase = p }
-        if cycle != f.cycle { cycle = f.cycle }
-        let remaining = f.countdown == nil ? Int(((run.engine.trainingDurationMs - f.trainingMs) / 1000).rounded(.up)) : nil
-        if remainingSeconds != remaining { remainingSeconds = remaining }
-        let stepped = (f.progress * 200).rounded(.down) / 200
-        if progress != stepped { progress = stepped }
+        let l = BreathSessionLabels(frame: f, configuration: configuration)
+        if labels != l { labels = l }
+        let stepped = l.targetProgress.map { ($0 * 200).rounded(.down) / 200 }
+        if targetProgress != stepped { targetProgress = stepped }
+    }
+
+    /// One short word per phase. It interrupts a still running announcement (no queue), so "Ausatmen" is never spoken
+    /// late behind the 0.8 s "Nachatmen".
+    private func announce(_ phase: BreathPhase) {
+        guard UIAccessibility.isVoiceOverRunning else { return }
+        let cue = NSAttributedString(string: BreathTexts.spokenCue(phase), attributes: [.accessibilitySpeechQueueAnnouncement: false])
+        UIAccessibility.post(notification: .announcement, argument: cue)
     }
 
     private func saveFinal() {

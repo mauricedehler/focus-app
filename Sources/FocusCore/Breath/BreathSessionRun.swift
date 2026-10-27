@@ -19,6 +19,10 @@ public struct BreathSessionRun: Sendable {
     public private(set) var engine: BreathSessionEngine
     public private(set) var session: SessionRecord
     public private(set) var state: State = .ready
+    /// Frame intervals during the training (display-link target timestamps), for the rendering summary.
+    private var frames = PursuitFrameRecorder()
+    /// Preferred display rate requested by the UI (stored with the rendering summary).
+    public var preferredFramesPerSecond = 120
 
     public init(configuration: BreathModeConfiguration, userId: UUID, appVersion: String, device: DeviceContext,
                 createdAt: Date, environment: RuntimeEnvironment? = nil) {
@@ -52,16 +56,24 @@ public struct BreathSessionRun: Sendable {
     /// Advances to `ms` (session time of the frame). Records the training start, every phase start (planned vs. detected
     /// active time), completed cycles and the regular end. Returns the engine events for the UI (countdown, phase
     /// changes for haptics / VoiceOver, optional end sound) – the UI never decides anything on its own clock.
-    public mutating func advance(toMs ms: Double, at date: Date) -> [BreathEngineEvent] {
+    ///
+    /// `presentation`: display-link timing of this frame (callback = measured host time, `targetTimestamp` = system
+    /// prediction, estimate = derived). It is attached to the phase starts detected in this frame. iOS offers no
+    /// measured on-screen (photon) time, so none is stored – the prediction is never recorded as a measurement.
+    public mutating func advance(toMs ms: Double, at date: Date, presentation: PresentationTiming? = nil) -> [BreathEngineEvent] {
         guard state == .running else { return [] }
+        let wasTraining = engine.trainingStarted
         let events = engine.tick(atMs: ms)
         let training = engine.trainingActiveMs(atMs: ms)
+        if let presentation, wasTraining || engine.trainingStarted {
+            frames.record(targetMs: presentation.targetTimestampMs, callbackMs: presentation.callbackMs)
+        }
         for event in events {
             switch event {
             case .trainingStarted:
                 update { $0.trainingStartedAtSessionMs = ms }
             case .phaseStarted(let mark):
-                update { $0.phaseTransitions.append(BreathPhaseTransition(mark: mark, detectedTrainingMs: training)) }
+                update { $0.phaseTransitions.append(BreathPhaseTransition(mark: mark, detectedTrainingMs: training, presentation: presentation)) }
             case .cycleCompleted(let n):
                 update { $0.completedCycles = n }
             case .finished:
@@ -79,6 +91,7 @@ public struct BreathSessionRun: Sendable {
     public mutating func pause(atMs ms: Double, reason: InterruptionReason, at date: Date) {
         guard state == .running else { return }
         engine.pause(atMs: ms)
+        frames.breakSequence()                                                // the pause is no frame interval
         let pause = ConvergencePause(reason: reason, atActiveMs: engine.timeline.activeMs(atMs: ms), startedAtSessionMs: ms, durationMs: nil)
         update { $0.pauses.append(pause) }
         captureTotals(atMs: ms, endsTraining: false)
@@ -120,10 +133,12 @@ public struct BreathSessionRun: Sendable {
         let active = engine.trainingActiveMs(atMs: ms)
         let cycles = engine.completedCycles(atMs: ms)
         let cues = engine.audioCues
+        let rendering = frames.intervalsMs.isEmpty ? nil : frames.stats(preferredFramesPerSecond: preferredFramesPerSecond)
         update { r in
             r.activeTrainingMs = active
             r.completedCycles = cycles
             r.audioCues = cues
+            r.rendering = rendering
             if endsTraining, r.trainingStartedAtSessionMs != nil { r.trainingEndedAtSessionMs = ms }
         }
     }

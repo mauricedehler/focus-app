@@ -2,9 +2,8 @@
 import SwiftUI
 import FocusCore
 
-// BREATH-001 – ready screen, guided session, result and history (Phase C1). Built from the shared drill components.
-// C1 shows the session with the shared text layout (phase word, instruction, remaining time, progress); the animated
-// golden curve replaces it in C2 on the same controller and time base.
+// BREATH-001 – ready screen, guided session, result and history. Built from the shared drill components. The session
+// shows the golden breath curve (C2) on the controller and time base of C1.
 
 /// Ready: mode, short safety notice, Quick Reset 1–3 cycles (default 1), optional haptics and end sound (both off).
 struct BreathReadyView: View {
@@ -121,17 +120,10 @@ struct BreathSessionView: View {
     private func breathing(_ c: BreathworkSessionController) -> some View {
         ZStack {
             Color.black.ignoresSafeArea()
-            CountdownTrainingLayout(
-                title: c.phase.map(BreathTexts.phaseName) ?? BreathTexts.preparationTitle,
-                instruction: c.phase.map(BreathTexts.phaseInstruction) ?? BreathTexts.preparationInstruction,
-                timerText: timerText(c), isPreparation: c.countdown != nil,
-                progress: c.countdown == nil ? c.progress : nil,
-                showsControls: !c.isPaused, onClose: { c.pause() }, onPause: { c.pause() })
-                .accessibilityElement(children: .contain)
-                .accessibilityValue(c.cycle.map { BreathTexts.cycleProgress($0, of: c.plannedCycles) } ?? "")
+            BreathSessionLayout(controller: c)
             if c.isPaused {
                 ZStack {
-                    Color.black.ignoresSafeArea()
+                    Color.black.opacity(0.88).ignoresSafeArea()
                     TrainingPausedOverlay(backgrounded: c.stage == .paused(.appBackgrounded), onResume: { c.resume() }, onEnd: { c.abort() })
                 }
             }
@@ -141,12 +133,80 @@ struct BreathSessionView: View {
         .statusBarHidden()
         .persistentSystemOverlays(.hidden)
     }
+}
 
-    private func timerText(_ c: BreathworkSessionController) -> String {
-        if let n = c.countdown { return "\(n)" }
-        let s = c.remainingSeconds ?? 0
-        return String(format: "%d:%02d", s / 60, s % 60)
+/// The session screen: the golden curve in the centre, the phase word below it, Quick Reset cycle or Daily target with
+/// a quiet progress line, the pause button. Header and controls follow `CountdownTrainingLayout`. All values come from
+/// the controller, which derives them from the engine frame by frame.
+struct BreathSessionLayout: View {
+    let controller: BreathworkSessionController
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        let c = controller
+        let l = c.labels
+        VStack(spacing: 0) {
+            ZStack {
+                Text("TRAINING").focusFont(.screenLabel).foregroundStyle(FocusColor.textSecondary)
+                HStack {
+                    Button { c.pause() } label: {
+                        Image(systemName: "xmark").font(.system(size: 19, weight: .light)).foregroundStyle(FocusColor.textPrimary)
+                            .frame(width: 44, height: 44)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Training unterbrechen")
+                    .opacity(c.isPaused ? 0 : 1)
+                    Spacer()
+                }
+            }
+            .padding(.horizontal, FocusSpacing.xs)
+            Spacer(minLength: FocusSpacing.m)
+            BreathCurveRepresentable(view: c.curveView)
+                .frame(height: dynamicTypeSize.isAccessibilitySize ? 170 : 230)
+                .padding(.horizontal, FocusSpacing.s)
+            VStack(spacing: FocusSpacing.xs) {
+                if let n = c.countdown {
+                    Text(BreathTexts.preparationTitle).focusFont(.cardTitle).foregroundStyle(FocusColor.textPrimary)
+                    Text("\(n)").font(.system(size: 44, weight: .light).monospacedDigit()).foregroundStyle(FocusColor.textPrimary.opacity(0.9))
+                        .accessibilityLabel("Vorbereitung, noch \(n) Sekunden")
+                } else {
+                    Text(l.phaseWord ?? "").tracking(4)
+                        .focusFont(.trainingTitle)
+                        .foregroundStyle(BreathSessionLayout.gold)
+                        .lineLimit(1).minimumScaleFactor(0.6)
+                        .accessibilityLabel(l.phase.map(BreathTexts.phaseName) ?? "")
+                        .accessibilityAddTraits(.updatesFrequently)
+                    if let phase = l.phase {
+                        Text(BreathTexts.phaseInstruction(phase)).focusFont(.secondary).foregroundStyle(FocusColor.textSecondary)
+                            .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+            .padding(.horizontal, FocusSpacing.l)
+            .padding(.top, FocusSpacing.l)
+            Spacer(minLength: FocusSpacing.m)
+            VStack(spacing: FocusSpacing.s) {
+                if let cycle = l.cycleText {
+                    Text(cycle).focusFont(.secondary).foregroundStyle(FocusColor.textSecondary).monospacedDigit()
+                }
+                if let target = l.targetText {
+                    Text(target).focusFont(.secondary).foregroundStyle(FocusColor.textSecondary).monospacedDigit()
+                    ProgressTrack(value: c.targetProgress, height: 3).frame(width: 200).accessibilityHidden(true)
+                    if let note = l.finishingNote {
+                        Text(note).focusFont(.statLabel).foregroundStyle(FocusColor.textMuted).multilineTextAlignment(.center)
+                    }
+                }
+            }
+            .padding(.horizontal, FocusSpacing.l)
+            RoundPauseButton(action: { c.pause() })
+                .opacity(c.isPaused ? 0 : 1)
+                .disabled(c.isPaused)
+                .padding(.top, FocusSpacing.l)
+                .padding(.bottom, FocusSpacing.xl)
+        }
     }
+
+    static let gold = FocusColor.warmGold
 }
 
 /// Result: mode, full cycles, actual duration – no score, no rating.

@@ -488,6 +488,9 @@ public struct BreathRecord: Codable, Sendable, Hashable {
     public var trainingEndedAtSessionMs: Double?
     public var phaseTransitions: [BreathPhaseTransition]
     public var audioCues: [BreathAudioCue]
+    /// Observed display-link behaviour during the training (technical quality check only, never a performance value).
+    /// Same summary type as the pursuit drill; nil when no frames were recorded.
+    public var rendering: PursuitRenderingStats?
 
     public static let currentConfigurationVersion = 1
 
@@ -708,6 +711,19 @@ public enum BreathTexts {
         return s < 60 ? "\(s) Sekunden" : String(format: "%d:%02d min", s / 60, s % 60)
     }
 
+    /// Daily Regulation: the chosen target, e.g. "Trainingsziel: 5:00 Min".
+    public static func targetText(_ seconds: Double) -> String {
+        let s = Int(seconds.rounded())
+        return String(format: "Trainingsziel: %d:%02d Min", s / 60, s % 60)
+    }
+
+    /// Daily Regulation after the target time: the running cycle is completed.
+    public static let finishingNote = "Letzten Atemzyklus vollständig beenden."
+
+    /// VoiceOver announcement at a phase start: one short word, so it fits into the 0.8 s top-up and a new phase
+    /// interrupts a still running announcement instead of queueing behind it.
+    public static func spokenCue(_ phase: BreathPhase) -> String { phaseName(phase) }
+
     /// Cycle progress during a session, e.g. "Zyklus 2 von 3".
     public static func cycleProgress(_ current: Int, of total: Int) -> String { "Zyklus \(current) von \(total)" }
 
@@ -719,7 +735,7 @@ public enum BreathTexts {
             + whenToUse + safetyItems
             + BreathMode.allCases.map(readySubtitle) + readyPoints + readySafety
             + [cyclesChoiceTitle, hapticsTitle, hapticsNote, soundTitle, soundNote, noMeasurement, preparationTitle,
-               preparationInstruction, completedTitle, abortedTitle,
+               preparationInstruction, completedTitle, abortedTitle, finishingNote, targetText(300),
                flowNote(.quickReset(.init())), flowNote(.dailyRegulation(.init()))]
     }
 }

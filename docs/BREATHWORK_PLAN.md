@@ -266,3 +266,30 @@ im Session-Detail prüfen (vgl. docs/TIMING.md).
 
 C1 Kern (Recorder, Feedback, Verlauf, Tests) → C2 Bereit + Session + Kurve → C3 Abschluss, Verlauf, Detail,
 Journal/Fortschritt → C4 QS (Simulatoren, Accessibility, Unterbrechungen) und Gerätemessung.
+
+## C2 – Timing-Konzept und Gerätemessung (Stand 2026-10-27)
+
+- **Eine Zeitbasis:** `SessionClock` → `BreathSessionEngine`. Jeder `CADisplayLink`-Frame liefert die Session-Zeit seines
+  `targetTimestamp`; Kurve (`BreathCurvePresentation`), Beschriftung (`BreathSessionLabels`), Phasen, Zyklen, Ende,
+  Haptik, VoiceOver und Endton werden aus genau diesem einen Engine-Frame abgeleitet. Kein Timer, keine SwiftUI-Animation,
+  keine Layer-Animation.
+- **Gespeichert pro Phasenwechsel** (`BreathPhaseTransition`): geplant (`plannedTrainingMs`), im Frame erkannt
+  (`detectedTrainingMs`) und `PresentationTiming` des Frames: Callback-Zeit (gemessen), `targetTimestamp`
+  (Systemvorhersage), geschätzte Anzeige (`estimatedDisplayMs` mit Methode). iOS bietet keinen messbaren
+  Bildschirm-/Photonenzeitpunkt – es wird keiner gespeichert, die Vorhersage nie als Messung bezeichnet.
+- **Bildraten-Statistik** (`BreathRecord.rendering`, nur technische QS): Frames, Median/p95/Max-Intervall, SD, verspätete
+  Callbacks, lange Intervalle (> 1,5 × Median). Pausen unterbrechen die Intervallfolge.
+
+**Messung auf einem echten Gerät** (iPhone 16 Pro, iPhone17,1, ProMotion; Debug-Build; isolierter QC-Fixture-Modus,
+keine echten Daten berührt; Quick Reset, 1 Zyklus, regulär abgeschlossen):
+
+| Wert | Ergebnis |
+|---|---|
+| Frames (Training) | 1 056 |
+| Median-Intervall | 8,335 ms (≈ 120 Hz), p95 8,335 ms, Max 8,367 ms, SD 0,001 ms |
+| Verspätete Callbacks / lange Intervalle | 0 / 0 |
+| Erkennungsverzug Phasenwechsel (erkannt − geplant) | 0,35 / 0,70 / 0,83 ms (unter einem Frame) |
+| Callback vor `targetTimestamp` | ≈ 9,3 ms |
+
+Das sind Display-Link-Werte (Callback und Systemvorhersage), keine Messung des tatsächlichen Bildschirmbilds. 60 Hz
+wurde nur simuliert (Tests); eine Gerätemessung bei 60 Hz (z. B. Stromsparmodus oder iPhone 17e) steht aus.
