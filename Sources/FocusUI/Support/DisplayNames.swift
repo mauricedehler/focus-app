@@ -145,6 +145,46 @@ extension DrillDefinition {
         }
     }
 
+    /// Home V6 (D3): compact display title for the Home hero and quick list. Presentation only – the full `name` stays
+    /// in the library, introductions, history and all stored data. Unique among the drills (tested).
+    var homeTitle: String {
+        switch id {
+        case SmoothPursuit.drillId: "Daumen-Kreis"
+        case PeripheralAttention.drillId: "Peripheres Sehen & Tippen"
+        // Soft hyphen (U+00AD, invisible unless the line breaks there): "VOR-Unter-|drückung" fits the standard text
+        // column, so the brain keeps the same position for all six drills.
+        case VORCancellation.drillId: "VOR-Unter\u{00AD}drückung"
+        default: name
+        }
+    }
+
+    /// Home V6 (D5): one functional sentence describing the movement of the protocol (checked against the drill
+    /// definitions; no effect or brain claims). Nil for drills without a Home text.
+    var homeDescription: String? {
+        switch id {
+        case PreciseSaccades.drillId: "Blicksprünge zwischen zwei Zielen."
+        case SmoothPursuit.drillId: "Einer liegenden Acht mit dem Blick folgen."
+        case Convergence.drillId: "Fingerspitze zur Nase und zurück fixieren."
+        case PeripheralAttention.drillId: "Zentral fixieren, den Rand wahrnehmen."
+        case VORCancellation.drillId: "Ziel fixieren und mit dem Kopf mitdrehen."
+        case StroopClap.drillId: "Wort und Schriftfarbe vergleichen."
+        default: nil
+        }
+    }
+
+    /// Home V6: SF Symbol of the quick list (line icon like the tab bar; one colour for all drills).
+    var homeSymbol: String {
+        switch id {
+        case PreciseSaccades.drillId: "eye"
+        case SmoothPursuit.drillId: "infinity"
+        case Convergence.drillId: "arrow.down.right.and.arrow.up.left"
+        case PeripheralAttention.drillId: "scope"
+        case VORCancellation.drillId: "arrow.left.and.right"
+        case StroopClap.drillId: "hands.clap"
+        default: "circle"
+        }
+    }
+
     /// "01", "02", … in catalog order.
     var neuroNumber: String? {
         DrillCatalog.all.firstIndex { $0.id == id }.map { String(format: "%02d", $0 + 1) }

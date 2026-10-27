@@ -2,29 +2,32 @@
 import SwiftUI
 import FocusCore
 
-/// Home dashboard (V5 reference: first screen). Calm: no streaks, badges or scores. Compact header (date, greeting, two
-/// round actions), the Today's Focus hero, the real training activity, the last session and an empty Focus Readiness
-/// note (no validated measure exists yet).
+/// Home dashboard (V6 reference: Drafts/design-reference-v6-home.webp, docs/design/V6_HOME_LAYOUT.md). Calm: no
+/// streaks, badges, scores or readiness. Compact header (date, greeting, profile), the real training week, the Today's
+/// Focus hero, a quick list of three drills, then the real training activity and the last session.
 struct HomeView: View {
     @Environment(AppModel.self) private var model
     @Environment(AppRouter.self) private var router
     @State private var selectedRecovery: SessionRecord?
     @State private var recoveryError: String?
     @State private var range: ActivityRange = .week
-    @State private var showsReadinessInfo = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: FocusSpacing.s) {
+            // V6 rhythm (pt): header 8 below the safe area · week 16 · hero 16 · "Dein Training" 24 · further cards 16.
+            let suggested = TodaysFocus.suggestion(drills: model.drills, sessions: model.sessions)
+            VStack(alignment: .leading, spacing: FocusSpacing.m) {
                 greeting
+                HomeWeekStrip(days: TrainingWeek.days(model.sessions, now: .now))
                 if !model.recoverableSessions.isEmpty { recoveryCard }
-                if let drill = TodaysFocus.suggestion(drills: model.drills, sessions: model.sessions) {
+                if let drill = suggested {
                     TodaysFocusCard(drill: drill)
                 }
+                HomeQuickList(drills: HomeQuickPicks.drills(model.drills, suggested: suggested))
+                    .padding(.top, FocusSpacing.xs)
                 activityCard
                 LastTrainedCard()
-                readinessCard
                 if let error = model.loadError {
                     FocusCard {
                         Text("Lokale Daten konnten nicht geladen werden: \(error)").focusFont(.secondary).foregroundStyle(FocusColor.error)
@@ -47,48 +50,48 @@ struct HomeView: View {
         } message: { session in
             Text(Self.recoveryMessage(session))
         }
-        .alert("Focus Readiness", isPresented: $showsReadinessInfo) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text("Die App berechnet noch keine Readiness. Ein Wert erscheint erst, wenn ein wissenschaftlich fundiertes Assessment dafür existiert.")
-        }
     }
 
     // MARK: Header and greeting
 
-    /// Compact header: date line and time-of-day greeting on the left, history and profile as round buttons on the right.
+    /// Compact header (V6): small date line above the large time-of-day greeting, the profile as one round button on
+    /// the right. The session history stays reachable via Profil › Daten & Verlauf and "Zuletzt trainiert".
     private var greeting: some View {
-        HStack(alignment: .top, spacing: FocusSpacing.s) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(Date.now.formatted(.dateTime.weekday(.wide).day().month(.wide)))
-                    .focusFont(.secondary).foregroundStyle(FocusColor.textMuted)
-                Text(Self.greeting(for: .now)).focusFont(.greeting).foregroundStyle(FocusColor.textPrimary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityAddTraits(.isHeader)
-            }
-            Spacer(minLength: FocusSpacing.xs)
-            HStack(spacing: FocusSpacing.xs) {
-                headerButton("calendar", label: "Alle Sessions") { router.show(.history) }
-                headerButton("person", label: "Profil") { router.selectedTab = .profile }
+        let text = VStack(alignment: .leading, spacing: 2) {
+            Text(Date.now.formatted(.dateTime.weekday(.wide).day().month(.wide)))
+                .focusFont(.heroDescription).foregroundStyle(FocusColor.textMuted)
+            Text(Self.greeting(for: .now)).focusFont(.homeGreeting).foregroundStyle(FocusColor.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+        }
+        return Group {
+            // At accessibility sizes the button moves below the greeting instead of squeezing it.
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: FocusSpacing.xs) { text; profileButton }
+            } else {
+                HStack(alignment: .center, spacing: FocusSpacing.s) {
+                    text
+                    Spacer(minLength: FocusSpacing.xs)
+                    profileButton
+                }
             }
         }
         .padding(.horizontal, 4)
-        .padding(.top, FocusSpacing.s)
-        .padding(.bottom, FocusSpacing.xxs)
+        .padding(.top, FocusSpacing.xs)
     }
 
-    private func headerButton(_ icon: String, label: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: icon).font(.system(size: FocusIconSize.regular, weight: .regular))
+    private var profileButton: some View {
+        Button { router.selectedTab = .profile } label: {
+            Image(systemName: "person").font(.system(size: FocusIconSize.medium, weight: .regular))
                 .foregroundStyle(FocusColor.textSecondary)
-                .frame(width: 38, height: 38)
+                .frame(width: 40, height: 40)
                 .background(FocusColor.surfaceElevated.opacity(0.7), in: Circle())
-                .overlay(Circle().strokeBorder(FocusColor.hairline, lineWidth: 1))
+                .overlay(Circle().strokeBorder(FocusColor.accentText.opacity(0.28), lineWidth: 1))
                 .frame(width: 44, height: 44)
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(label)
+        .accessibilityLabel("Profil")
     }
 
     /// Dialog text for an unfinished session. Sessions without training time are named as such: saving keeps them,
@@ -111,14 +114,6 @@ struct HomeView: View {
     }
 
     // MARK: Cards
-
-    /// Insight card: compact, one line of explanation; no empty bar, no value (no validated readiness measure yet).
-    private var readinessCard: some View {
-        InsightCard(icon: "waveform.path.ecg", role: .measurement, title: "Focus Readiness",
-                    text: "Noch keine Messung – verfügbar, sobald ein fundiertes Assessment existiert.") {
-            showsReadinessInfo = true
-        }
-    }
 
     /// Data card: total active training time of the range, sessions and training days, then the chart.
     private var activityCard: some View {
@@ -263,37 +258,6 @@ struct LastTrainedCard: View {
         .buttonStyle(PressableCardStyle())
         .disabled(drill == nil)
         .accessibilityElement(children: .combine)
-    }
-}
-
-/// Insight card: compact explanation with an icon in its semantic accent and an info button.
-struct InsightCard: View {
-    let icon: String
-    let role: FocusAccentRole
-    let title: String
-    let text: String
-    let onInfo: () -> Void
-
-    var body: some View {
-        HStack(alignment: .center, spacing: FocusSpacing.m) {
-            Image(systemName: icon).font(.system(size: 16, weight: .light)).foregroundStyle(role.color)
-                .frame(width: 32)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                SectionLabel(text: title)
-                Text(text).focusFont(.statLabel).foregroundStyle(FocusColor.textMuted).fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: 0)
-            Button(action: onInfo) {
-                Image(systemName: "info.circle").font(.system(size: FocusIconSize.regular)).foregroundStyle(FocusColor.textSecondary)
-                    .frame(width: 44, height: 44)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Was ist \(title)?")
-        }
-        .padding(.leading, FocusSpacing.m)
-        .padding(.vertical, FocusSpacing.xs)
-        .focusCardSurface(cornerRadius: FocusRadius.row)
     }
 }
 

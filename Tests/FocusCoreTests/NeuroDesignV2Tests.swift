@@ -100,7 +100,7 @@ import Testing
         let home = try text("Sources/FocusUI/Screens/HomeView.swift")
         // V3: the Today's Focus hero shows the drill's own visualisation (brain only as fallback), never the SF symbol.
         let card = try text("Sources/FocusUI/Screens/TodaysFocusCard.swift")
-        #expect(card.contains("TodaysFocusSurface(visual: drill.neuroVisual ?? .brain") && card.contains("NeuroAsset.image(visual, \"-hero\")")
+        #expect(card.contains("TodaysFocusVisual(visual: drill.neuroVisual ?? .brain)") && card.contains("NeuroAsset.image(visual, \"-hero\")")
             && !home.contains("Image(systemName: \"brain\")") && !card.contains("Image(systemName: \"brain\")"))
         // Training tab: own anatomical glyph instead of the SF brain symbol; other tab icons unchanged.
         let components = try text("Sources/FocusUI/Design/FocusComponents.swift")

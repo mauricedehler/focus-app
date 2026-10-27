@@ -13,6 +13,13 @@ public enum QCFixture: String, CaseIterable, Sendable {
     case v5HomeLongTitle = "v5-home-long"
     /// Every drill trained; "VOR-Unterdrückung" (short title) is the longest untrained → suggested.
     case v5HomeVOR = "v5-home-vor"
+    /// V6: every drill trained, the named drill is the longest untrained → suggested (with the two above: all six).
+    case v6Saccades = "v6-home-saccades"
+    case v6Convergence = "v6-home-convergence"
+    case v6Stroop = "v6-home-stroop"
+    case v6Pursuit = "v6-home-pursuit"
+    /// V6: empty history (first start) – no sessions, the first catalog drill is suggested as "Neu für dich".
+    case v6Empty = "v6-home-empty"
 
     /// Name requested via `FOCUS_QC_FIXTURE` (nil = normal app start with real data).
     public static func requestedName(environment: [String: String] = ProcessInfo.processInfo.environment) -> String? {
@@ -55,6 +62,11 @@ public enum QCFixture: String, CaseIterable, Sendable {
         ]
         case .v5HomeLongTitle: Self.allDrillsTrained(oldest: PeripheralAttention.drillId)
         case .v5HomeVOR: Self.allDrillsTrained(oldest: VORCancellation.drillId)
+        case .v6Saccades: Self.allDrillsTrained(oldest: PreciseSaccades.drillId)
+        case .v6Convergence: Self.allDrillsTrained(oldest: Convergence.drillId)
+        case .v6Stroop: Self.allDrillsTrained(oldest: StroopClap.drillId)
+        case .v6Pursuit: Self.allDrillsTrained(oldest: SmoothPursuit.drillId)
+        case .v6Empty: []
         }
     }
 

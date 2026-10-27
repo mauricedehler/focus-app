@@ -403,12 +403,13 @@ struct FocusTabBar: View {
         return Button { selection = tab } label: {
             VStack(spacing: 3) {
                 if icon == NeuroTabGlyph.name {
-                    NeuroTabGlyph().frame(width: 23, height: 21)
+                    NeuroTabGlyph().frame(width: 24, height: 22)
                 } else {
-                    Image(systemName: active ? activeIcon : icon).font(.system(size: 17, weight: .light)).frame(height: 21)
+                    Image(systemName: active ? activeIcon : icon).font(.system(size: 18, weight: .light)).frame(height: 22)
                 }
-                // Five labels: the longest ("Breathwork") may shrink slightly instead of being truncated.
-                Text(title).focusFont(.tab).lineLimit(1).minimumScaleFactor(0.8)
+                // Five labels: the longest ("Breathwork") may shrink slightly instead of being truncated. Active state:
+                // dot (shape), colour and a semibold label (D4) – never colour alone.
+                Text(title).focusFont(.tab).fontWeight(active ? .semibold : .medium).lineLimit(1).minimumScaleFactor(0.8)
             }
             .foregroundStyle(active ? FocusColor.accentText : FocusColor.textMuted)
             .frame(maxWidth: .infinity, minHeight: 44)

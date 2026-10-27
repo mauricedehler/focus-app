@@ -20,6 +20,44 @@ public enum TodaysFocus {
     }
 }
 
+/// Home quick access (V6): at most `limit` drills – the suggested drill first, then the following drills in catalog
+/// order (wrapping at the end), no duplicates. A shortcut list only: no ranking, no training plan.
+public enum HomeQuickPicks {
+    public static func drills(_ drills: [DrillDefinition], suggested: DrillDefinition?, limit: Int = 3) -> [DrillDefinition] {
+        guard !drills.isEmpty, limit > 0 else { return [] }
+        let start = suggested.flatMap { s in drills.firstIndex { $0.id == s.id } } ?? 0
+        return (0..<min(limit, drills.count)).map { drills[(start + $0) % drills.count] }
+    }
+}
+
+/// One day of the Home week strip.
+public struct TrainingWeekDay: Sendable, Hashable, Identifiable {
+    public let date: Date
+    public let isToday: Bool
+    public let isFuture: Bool
+    /// At least one session with trained time started on this day (same rule as the training days of the activity card).
+    public let trained: Bool
+    public var id: Date { date }
+}
+
+/// The current calendar week, Monday to Sunday, with the days on which training actually happened. Descriptive only:
+/// no appointments, no plan, no streak.
+public enum TrainingWeek {
+    public static func days(_ sessions: [SessionRecord], now: Date, calendar: Calendar = .current) -> [TrainingWeekDay] {
+        var calendar = calendar
+        calendar.firstWeekday = 2                                         // Monday, independent of the region setting
+        guard let week = calendar.dateInterval(of: .weekOfYear, for: now) else { return [] }
+        let today = calendar.startOfDay(for: now)
+        let trainedDays = Set(sessions.filter { TrainingActivity.activeSeconds($0) > 0 && $0.createdAt <= now }
+            .map { calendar.startOfDay(for: $0.createdAt) })
+        return (0..<7).compactMap { offset in
+            calendar.date(byAdding: .day, value: offset, to: week.start).map { calendar.startOfDay(for: $0) }
+        }.map { day in
+            TrainingWeekDay(date: day, isToday: day == today, isFuture: day > today, trained: trainedDays.contains(day))
+        }
+    }
+}
+
 /// Time range of the activity charts.
 public enum ActivityRange: String, CaseIterable, Sendable {
     case week, month, threeMonths, year

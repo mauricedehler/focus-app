@@ -222,13 +222,20 @@ import UIKit
 /// Sentence case everywhere; letter-spaced capitals only for the wordmark (`screenLabel`).
 enum FocusFont {
     case greeting, screenTitle, screenLabel, eyebrow, cardLabel, cardTitle, trainingTitle, body, secondary, metric,
-         metricUnit, statValue, statLabel, axis, button, tab, arrivalMetric
+         metricUnit, statValue, statLabel, axis, button, tab, arrivalMetric, homeGreeting, heroTitle, heroDescription, sectionTitle
     /// Frozen pre-V5 styles of the running training (EXECUTE) – see `TrainingChrome`.
     case trainingScreenTitle, trainingButton
 
     var spec: (size: CGFloat, weight: Font.Weight, relativeTo: UIFont.TextStyle, tracking: CGFloat, monospaced: Bool) {
         switch self {
         case .greeting: (30, .semibold, .largeTitle, -0.5, false)
+        /// Home V6: large line of the header (the time-of-day greeting).
+        case .homeGreeting: (28, .semibold, .largeTitle, -0.4, false)
+        /// Home V6 hero: drill title and its one-sentence description.
+        case .heroTitle: (26, .semibold, .title1, -0.4, false)
+        case .heroDescription: (15, .regular, .subheadline, 0, false)
+        /// Home V6 section heading ("Dein Training").
+        case .sectionTitle: (20, .semibold, .title3, -0.2, false)
         /// Left-aligned title of a tab root ("Training", "Fortschritt").
         case .screenTitle: (28, .semibold, .title1, -0.4, false)
         /// Letter-spaced capitals: wordmark and the frozen training header only.

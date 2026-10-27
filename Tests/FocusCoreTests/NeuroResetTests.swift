@@ -88,9 +88,10 @@ import Testing
         let tabs = try text("Sources/FocusUI/Screens/TabScreens.swift")
         #expect(tabs.contains("Neuroathletisches Training") && tabs.contains("Hier entstehen deine zukünftigen neuroathletischen Trainingsbereiche."))
         #expect(tabs.contains("Neuroathletische Assessments") && tabs.contains("Noch keine Assessments verfügbar."))
-        // No scores, readiness values or streaks on Home; the readiness card stays an empty state.
+        // No scores, readiness values or streaks on Home.
         for forbidden in ["/ 100", "Score", "Streak", "Badge"] { #expect(!home.contains(forbidden), "\(forbidden)") }
-        #expect(home.contains("Noch keine Messung") && home.contains("TrainingActivity.buckets") && home.contains("TodaysFocus.suggestion"))
+        // V6 D2: the readiness note left Home (no value, no placeholder); real activity and the suggestion stay.
+        #expect(!home.contains("Readiness") && home.contains("TrainingActivity.buckets") && home.contains("TodaysFocus.suggestion"))
         // Every former Home destination is still reachable from a tab root.
         for route in ["router.show(.history)", "router.show(.about)", "router.show(.neuroDrill(drill.id))"] {
             #expect((home + tabs).contains(route), "\(route)")

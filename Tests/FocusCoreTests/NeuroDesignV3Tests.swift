@@ -136,14 +136,16 @@ import Testing
     @Test func homeFollowsTheApprovedCardSystem() throws {
         let home = try text("Sources/FocusUI/Screens/HomeView.swift")
         let body = home.components(separatedBy: "var body: some View {")[1]
-        let order = ["greeting", "TodaysFocusCard(drill: drill)", "activityCard", "LastTrainedCard()", "readinessCard"]
+        // V6: header, week, hero, quick list, then the real activity and the last session (readiness note removed, D2).
+        let order = ["greeting", "HomeWeekStrip(days:", "TodaysFocusCard(drill: drill)", "HomeQuickList(drills:", "activityCard", "LastTrainedCard()"]
         let positions = order.map { body.range(of: $0)?.lowerBound }
         #expect(positions.allSatisfy { $0 != nil })
         #expect(zip(positions, positions.dropFirst()).allSatisfy { $0! < $1! }, "Home order")
         #expect(home.contains(".weekday(.wide).day().month(.wide)"))                       // date in the greeting
         #expect(home.contains("TrainingActivity.lastCompleted(model.sessions)") && home.contains("\"Noch kein abgeschlossenes Training\""))
         #expect(home.contains("Nicht abgeschlossen:") && home.contains("selectedRecovery = session"))   // unfinished stay reachable
-        #expect(home.contains("struct InsightCard") && home.contains("role: .measurement"))
+        // V6 D2: no readiness element on Home at all (no card, no placeholder, no value).
+        #expect(!home.contains("InsightCard") && !home.contains("readinessCard") && !home.contains("Readiness"))
         let tabs = try text("Sources/FocusUI/Screens/TabScreens.swift")
         #expect(tabs.contains("DrillMetaRow(drill: drill, showsCategory: false)") && tabs.contains(".frame(minHeight: 48)"))
     }

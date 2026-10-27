@@ -100,7 +100,8 @@ import Testing
         let about = try text("Sources/FocusUI/Screens/AboutView.swift")
         #expect(about.contains("SkillRadarWeb(labels: AttentionSkill.allCases.map(\\.radarLabel))") && AttentionSkill.allCases.count == 7)
         #expect(about.contains("Die Leistungsdarstellung wird verfügbar, sobald wissenschaftlich fundierte Werte vorliegen."))
-        #expect(tabs.contains("Noch nicht verfügbar") && home.contains("Noch keine Messung"))
+        // V6 D2: Progress keeps its empty state; Home shows no readiness element at all.
+        #expect(tabs.contains("Noch nicht verfügbar") && !home.contains("Readiness") && !home.contains("Noch keine Messung"))
         #expect(home.contains("Deine Trainingsaktivität") && tabs.contains("Trainingsaktivität"))
         for source in [home, tabs] {
             for claim in ["/ 100", "Focus Score", "verbessert", "Verbesserung", "Leistungssteigerung", "+%"] {
