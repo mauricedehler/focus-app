@@ -251,7 +251,7 @@ struct NeuroSessionDetail {
             training = [("Kategorie", BreathworkActivity.categoryName), ("Trainingsmodus", mode), ("Status", status)]
                 + Array(BreathResultFacts.facts(r, completed: s.phase == .completed).dropFirst())
                 + [("Unterbrechungen", BreathworkActivity.interruptionsText(r)),
-                   ("Atemmuster", BreathTexts.timing(r.configuration.pattern)),
+                   ("Atemmuster", BreathTexts.timing(r.configuration)),
                    ("Haptik", r.configuration.hapticCues ? "An" : "Aus"),
                    ("Endton", r.configuration.completionSound ? "An" : "Aus")]
             task = nil

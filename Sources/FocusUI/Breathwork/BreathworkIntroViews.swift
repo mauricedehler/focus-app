@@ -46,7 +46,7 @@ private struct BreathPatternDetails: View {
             FocusCard {
                 SectionLabel(text: "Das Atemmuster")
                 VStack(alignment: .leading, spacing: FocusSpacing.m) {
-                    ForEach(Array(BreathPhase.allCases.enumerated()), id: \.element) { index, phase in
+                    ForEach(Array(PhysiologicalSigh.phases.enumerated()), id: \.element) { index, phase in
                         PhaseRow(number: index + 1, title: BreathTexts.phaseName(phase), text: BreathTexts.phaseInstruction(phase))
                     }
                 }
@@ -99,7 +99,7 @@ struct BreathModeSelectionView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: FocusSpacing.screen) {
                 SectionLabel(text: "Modus wählen").padding(.horizontal, 4).padding(.top, FocusSpacing.s)
-                ForEach(BreathMode.allCases, id: \.self) { mode in modeCard(mode) }
+                ForEach(BreathMode.modes(forDrill: PhysiologicalSigh.drillId), id: \.self) { mode in modeCard(mode) }
                 Text(BreathTexts.designParameterNote()).focusFont(.statLabel).foregroundStyle(FocusColor.textMuted)
                     .fixedSize(horizontal: false, vertical: true).padding(.horizontal, 4)
                 Text(BreathTexts.modesNote).focusFont(.statLabel).foregroundStyle(FocusColor.textMuted)

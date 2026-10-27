@@ -28,7 +28,7 @@ public struct BreathSessionRun: Sendable {
                 createdAt: Date, environment: RuntimeEnvironment? = nil) {
         engine = BreathSessionEngine(configuration: configuration)
         var s = SessionRecord(userId: userId, kind: .training,
-                              drill: DrillReference(drillId: PhysiologicalSigh.drillId, drillVersion: PhysiologicalSigh.version,
+                              drill: DrillReference(drillId: configuration.drillId, drillVersion: configuration.drillVersion,
                                                     difficultyLevel: nil, stimulusSeed: nil),
                               createdAt: createdAt, appVersion: appVersion, device: device, timingClock: .machAbsoluteTime)
         s.environment = environment
@@ -169,7 +169,7 @@ public enum BreathHistory {
 
     public static func entries(_ sessions: [SessionRecord], mode: BreathMode) -> [Entry] {
         sessions.compactMap { s -> Entry? in
-            guard s.drill?.drillId == PhysiologicalSigh.drillId, let r = s.breathwork, r.modeId == mode else { return nil }
+            guard s.drill?.drillId == mode.drillId, let r = s.breathwork, r.modeId == mode else { return nil }
             return Entry(id: s.id, date: s.createdAt, mode: r.modeId, completed: s.phase == .completed,
                          completedCycles: r.completedCycles, plannedCycles: r.plannedCycles,
                          activeSeconds: r.activeTrainingMs / 1000, comparabilityKey: r.comparabilityKey)
@@ -177,7 +177,10 @@ public enum BreathHistory {
         .sorted { $0.date > $1.date }
     }
 
-    public static func title(_ mode: BreathMode) -> String { "\(PhysiologicalSigh.name) – \(BreathTexts.modeTitle(mode))" }
+    public static func title(_ mode: BreathMode) -> String {
+        let drill = mode.drillId == BoxBreathing.drillId ? BoxBreathing.name : PhysiologicalSigh.name
+        return "\(drill) – \(BreathTexts.modeTitle(mode))"
+    }
 
     /// "3 Atemzyklen · 26 Sekunden" / "35 Atemzyklen · 5:08 min".
     public static func summary(_ e: Entry) -> String {

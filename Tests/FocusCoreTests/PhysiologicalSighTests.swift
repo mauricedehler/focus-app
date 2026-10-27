@@ -48,8 +48,11 @@ import Testing
     }
 
     @Test func noHoldPhaseAndNoBreathworkScore() {
-        #expect(BreathPhase.allCases == [.inhale, .topUp, .exhale])
-        #expect(BreathPhase.allCases.map(\.rawValue) == ["inhale", "top-up", "exhale"])
+        // The sigh keeps its three phases and no hold; the holds of BREATH-002 (B1) are not part of its sequence.
+        #expect(PhysiologicalSigh.phases == [.inhale, .topUp, .exhale])
+        #expect(PhysiologicalSigh.phases.map(\.rawValue) == ["inhale", "top-up", "exhale"])
+        #expect(BreathPattern.designDefault.sequence.phases == PhysiologicalSigh.phases)
+        #expect(BreathPattern.designDefault.sequence.segments.allSatisfy { !$0.isHold })
         let labels = Mirror(reflecting: BreathRecord(configuration: .quickReset(.init()))).children.compactMap(\.label)
         #expect(!labels.contains { $0.lowercased().contains("score") || $0.lowercased().contains("performance") })
     }
@@ -95,7 +98,7 @@ import Testing
 
     @Test func curveIsStrictlyMonotonicInsideEachPhaseAndStaysInRange() {
         let c = BreathCurve(pattern: Self.pattern)
-        for phase in BreathPhase.allCases {
+        for phase in PhysiologicalSigh.phases {
             var last = c.level(phase, progress: 0)
             for i in 1...200 {
                 let v = c.level(phase, progress: Double(i) / 200)

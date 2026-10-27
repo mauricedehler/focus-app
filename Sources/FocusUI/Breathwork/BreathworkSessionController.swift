@@ -15,6 +15,7 @@ final class BreathworkSessionController {
     enum Stage: Equatable { case ready, preparation, breathing, paused(InterruptionReason), finished, aborted, failed(String) }
 
     let configuration: BreathModeConfiguration
+    @ObservationIgnored private let curvePattern: BreathPattern
     private(set) var stage: Stage = .ready
     private(set) var countdown: Int?
     /// Phase word, cycle / target text – published only when they change (the curve itself is drawn by UIKit layers).
@@ -41,7 +42,9 @@ final class BreathworkSessionController {
         run = BreathSessionRun(configuration: configuration, userId: model.userId ?? UUID(), appVersion: model.appVersion,
                                device: device, createdAt: .now, environment: RuntimeEnvironment.capture())
         run.preferredFramesPerSecond = min(120, device.displayRefreshRateHz ?? 60)
-        curveView = BreathCurveView(pattern: configuration.pattern)
+        // The golden curve is BREATH-001 only. No box route exists before C2 (its square figure is drawn there, without gold).
+        curvePattern = configuration.pattern ?? .designDefault
+        curveView = BreathCurveView(pattern: curvePattern)
         labels = BreathSessionLabels(frame: run.frame(atMs: 0), configuration: configuration)
     }
 
@@ -153,7 +156,7 @@ final class BreathworkSessionController {
     /// Renders the curve and publishes the labels from one engine frame (only values that changed reach SwiftUI).
     private func apply(_ f: BreathFrame) {
         let style: BreathCurvePresentation.Style = UIAccessibility.isReduceMotionEnabled ? .reducedMotion : .animated
-        curveView.render(BreathCurvePresentation(frame: f, pattern: configuration.pattern, style: style))
+        curveView.render(BreathCurvePresentation(frame: f, pattern: curvePattern, style: style))
         if f.stage == .preparation || f.stage == .training {
             let newStage: Stage = f.countdown != nil ? .preparation : .breathing
             if stage != newStage { stage = newStage }

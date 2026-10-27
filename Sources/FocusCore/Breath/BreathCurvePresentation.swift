@@ -124,10 +124,11 @@ public struct BreathSessionLabels: Sendable, Equatable {
             targetText = nil
             targetProgress = nil
             finishingNote = nil
-        case .dailyRegulation(let c):
-            let targetMs = c.targetDurationSeconds * 1000
+        case .dailyRegulation, .classicBox, .customBox:
+            let targetSeconds = configuration.targetDurationSeconds ?? 0
+            let targetMs = targetSeconds * 1000
             cycleText = nil
-            targetText = BreathTexts.targetText(c.targetDurationSeconds)
+            targetText = BreathTexts.targetText(targetSeconds)
             targetProgress = targetMs > 0 ? min(1, f.trainingMs / targetMs) : nil
             finishingNote = started && f.stage != .finished && f.trainingMs >= targetMs ? BreathTexts.finishingNote : nil
         }

@@ -14,7 +14,7 @@ import Testing
 
     @Test func discoverExplainsWhatHowAndWhen() {
         #expect(BreathTexts.coreStatement == "Zwei Einatmungen durch die Nase. Eine lange Ausatmung durch den Mund.")
-        #expect(BreathPhase.allCases.map(BreathTexts.phaseName) == ["Einatmen", "Nachatmen", "Ausatmen"])
+        #expect(PhysiologicalSigh.phases.map(BreathTexts.phaseName) == ["Einatmen", "Nachatmen", "Ausatmen"])
         #expect(BreathTexts.phaseInstruction(.inhale) == "Atme ruhig und tief durch die Nase ein.")
         #expect(BreathTexts.phaseInstruction(.topUp)
             == "Atme unmittelbar ein zweites Mal kurz durch die Nase ein, ohne dazwischen auszuatmen.")

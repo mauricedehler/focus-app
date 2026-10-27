@@ -13,6 +13,8 @@ public enum PhysiologicalSigh {
     public static let version = 1
     public static let name = "Physiologischer Seufzer"
     public static let englishName = "Physiological Sigh"
+    /// The three phases of one cycle, in this order. There is deliberately no hold phase.
+    public static let phases: [BreathPhase] = [.inhale, .topUp, .exhale]
 
     public static let drill = DrillDefinition(
         id: drillId,
@@ -68,11 +70,16 @@ public enum PhysiologicalSigh {
 
 // MARK: Breathing pattern
 
-/// The three phases of one cycle, in this order. There is deliberately no hold phase.
+/// Phases of the breathwork techniques. BREATH-001 uses INHALE → TOP_UP → EXHALE (no hold, `PhysiologicalSigh.phases`);
+/// BREATH-002 adds the two holds (B1). The raw values are stored – existing ones never change.
 public enum BreathPhase: String, Codable, Sendable, CaseIterable {
     case inhale
     case topUp = "top-up"
     case exhale
+    /// Hold after the inhale (BREATH-002).
+    case holdFull = "hold-full"
+    /// Hold after the exhale (BREATH-002).
+    case holdEmpty = "hold-empty"
 }
 
 /// Timing and shape of one breathing cycle. Design parameters (not a validated dose), versioned and configurable.
@@ -105,6 +112,7 @@ public struct BreathPattern: Codable, Sendable, Hashable {
         case .inhale: inhaleMs
         case .topUp: topUpMs
         case .exhale: exhaleMs
+        case .holdFull, .holdEmpty: 0 // not part of the sigh
         }
     }
 
@@ -114,6 +122,7 @@ public struct BreathPattern: Codable, Sendable, Hashable {
         case .inhale: 0
         case .topUp: inhaleMs
         case .exhale: inhaleMs + topUpMs
+        case .holdFull, .holdEmpty: cycleMs // not part of the sigh (zero length at the end of the cycle)
         }
     }
 
@@ -169,6 +178,8 @@ public struct BreathCurve: Sendable, Hashable {
         case .inhale: return low * e
         case .topUp: return low + (1 - low) * e
         case .exhale: return 1 - e
+        case .holdFull: return 1 // not part of the sigh
+        case .holdEmpty: return 0 // not part of the sigh
         }
     }
 
@@ -191,6 +202,22 @@ public struct BreathCurve: Sendable, Hashable {
 public enum BreathMode: String, Codable, Sendable, CaseIterable {
     case quickReset = "quick-reset"
     case dailyRegulation = "daily-regulation"
+    /// BREATH-002: 4-4-4-4 s, target 3 min (B1: data only, no UI yet).
+    case classicBox = "classic-box"
+    /// BREATH-002: the four phases and the duration within fixed limits (B1: data only, no UI yet).
+    case customBox = "custom-box"
+
+    /// The drill the mode belongs to.
+    public var drillId: String {
+        switch self {
+        case .quickReset, .dailyRegulation: PhysiologicalSigh.drillId
+        case .classicBox, .customBox: BoxBreathing.drillId
+        }
+    }
+
+    /// Modes of one drill, in display order. Lists of a drill's modes use this – never `allCases`, which holds the
+    /// modes of all breathwork drills.
+    public static func modes(forDrill drillId: String) -> [BreathMode] { allCases.filter { $0.drillId == drillId } }
 }
 
 /// Quick Reset: 1–3 full cycles chosen before the start (default 1).
@@ -242,21 +269,46 @@ public struct BreathDailyConfiguration: Codable, Sendable, Hashable {
     }
 }
 
+/// The configuration of one session. The existing cases keep their stored form; the box cases are additive (B1).
 public enum BreathModeConfiguration: Codable, Sendable, Hashable {
     case quickReset(BreathQuickResetConfiguration)
     case dailyRegulation(BreathDailyConfiguration)
+    case classicBox(BoxBreathingConfiguration)
+    case customBox(BoxBreathingConfiguration)
 
     public var mode: BreathMode {
         switch self {
         case .quickReset: .quickReset
         case .dailyRegulation: .dailyRegulation
+        case .classicBox: .classicBox
+        case .customBox: .customBox
         }
     }
 
-    public var pattern: BreathPattern {
+    public var drillId: String { mode.drillId }
+
+    public var drillVersion: Int {
+        switch self {
+        case .quickReset, .dailyRegulation: PhysiologicalSigh.version
+        case .classicBox, .customBox: BoxBreathing.version
+        }
+    }
+
+    /// The physiological-sigh pattern; nil for box breathing (use `sequence`).
+    public var pattern: BreathPattern? {
         switch self {
         case .quickReset(let c): c.pattern
         case .dailyRegulation(let c): c.pattern
+        case .classicBox, .customBox: nil
+        }
+    }
+
+    /// The phase sequence of one cycle – what the engine times, for every technique.
+    public var sequence: BreathSequence {
+        switch self {
+        case .quickReset(let c): c.pattern.sequence
+        case .dailyRegulation(let c): c.pattern.sequence
+        case .classicBox(let c), .customBox(let c): c.pattern.sequence
         }
     }
 
@@ -264,6 +316,7 @@ public enum BreathModeConfiguration: Codable, Sendable, Hashable {
         switch self {
         case .quickReset(let c): Double(c.preparationSeconds) * 1000
         case .dailyRegulation(let c): Double(c.preparationSeconds) * 1000
+        case .classicBox(let c), .customBox(let c): Double(c.preparationSeconds) * 1000
         }
     }
 
@@ -271,21 +324,27 @@ public enum BreathModeConfiguration: Codable, Sendable, Hashable {
         switch self {
         case .quickReset(let c): c.cycles
         case .dailyRegulation(let c): c.plannedCycles
+        case .classicBox(let c), .customBox(let c): c.plannedCycles
         }
     }
 
-    /// Daily Regulation only: the target time (the planned duration may be slightly longer, to finish the cycle).
+    /// Target time of the time-based modes (Daily Regulation, both box modes); the planned duration may be slightly
+    /// longer, to finish the cycle. Nil for Quick Reset.
     public var targetDurationSeconds: Double? {
-        if case .dailyRegulation(let c) = self { return c.targetDurationSeconds }
-        return nil
+        switch self {
+        case .quickReset: nil
+        case .dailyRegulation(let c): c.targetDurationSeconds
+        case .classicBox(let c), .customBox(let c): c.targetDurationSeconds
+        }
     }
 
-    public var plannedTrainingMs: Double { Double(plannedCycles) * pattern.cycleMs }
+    public var plannedTrainingMs: Double { Double(plannedCycles) * sequence.cycleMs }
 
     public var hapticCues: Bool {
         switch self {
         case .quickReset(let c): c.hapticCues
         case .dailyRegulation(let c): c.hapticCues
+        case .classicBox(let c), .customBox(let c): c.hapticCues
         }
     }
 
@@ -293,6 +352,7 @@ public enum BreathModeConfiguration: Codable, Sendable, Hashable {
         switch self {
         case .quickReset(let c): c.completionSound
         case .dailyRegulation(let c): c.completionSound
+        case .classicBox(let c), .customBox(let c): c.completionSound
         }
     }
 }
@@ -334,15 +394,17 @@ public struct BreathFrame: Equatable, Sendable {
     public var progress: Double
 }
 
-/// Clock-free time frame of both modes: preparation countdown, training (cycles of INHALE → TOP_UP → EXHALE), end.
+/// Clock-free time frame of every breathwork mode: preparation countdown, training (cycles of the configuration's phase
+/// sequence – INHALE → TOP_UP → EXHALE for BREATH-001, INHALE → HOLD_FULL → EXHALE → HOLD_EMPTY for BREATH-002), end.
 /// Everything derives from one active time (`PausableTimeline`) – pauses stop the curve, nothing runs on a second clock.
 /// Phase starts are emitted in order, also when one frame crosses several boundaries.
 public struct BreathSessionEngine: Sendable {
     public let configuration: BreathModeConfiguration
-    public let curve: BreathCurve
+    /// Phase sequence of one cycle (holds of 0 s are not part of it).
+    public let sequence: BreathSequence
     public let preparationMs: Double
     public let plannedCycles: Int
-    public var trainingDurationMs: Double { Double(plannedCycles) * curve.pattern.cycleMs }
+    public var trainingDurationMs: Double { Double(plannedCycles) * sequence.cycleMs }
 
     public private(set) var timeline = PausableTimeline()
     public private(set) var isFinished = false
@@ -350,12 +412,12 @@ public struct BreathSessionEngine: Sendable {
     public private(set) var trainingStarted = false
     public private(set) var lastCountdown: Int?
     public private(set) var audioCues: [BreathAudioCue] = []
-    /// Index of the next phase start not emitted yet (cycle-major: 3 per cycle).
+    /// Index of the next phase start not emitted yet (cycle-major: one per segment of the sequence).
     private var nextMark = 0
 
     public init(configuration: BreathModeConfiguration) {
         self.configuration = configuration
-        curve = BreathCurve(pattern: configuration.pattern)
+        sequence = configuration.sequence
         preparationMs = configuration.preparationMs
         plannedCycles = configuration.plannedCycles
     }
@@ -377,17 +439,21 @@ public struct BreathSessionEngine: Sendable {
 
     /// Fully completed cycles at a given time (an exhale counts only when it has ended).
     public func completedCycles(atMs ms: Double) -> Int {
-        let cycle = curve.pattern.cycleMs
+        let cycle = sequence.cycleMs
         guard cycle > 0 else { return 0 }
         return min(plannedCycles, Int((trainingActiveMs(atMs: ms) / cycle + 1e-9).rounded(.down)))
     }
 
-    /// Planned phase start number `index` (0-based, 3 per cycle).
+    /// Phase starts per cycle (3 for BREATH-001; 2–4 for BREATH-002, depending on the holds).
+    public var phasesPerCycle: Int { sequence.segments.count }
+
+    /// Planned phase start number `index` (0-based, `phasesPerCycle` per cycle).
     public func mark(_ index: Int) -> BreathPhaseMark {
-        let phase = BreathPhase.allCases[index % 3]
-        let cycle = index / 3
-        return BreathPhaseMark(cycle: cycle + 1, phase: phase,
-                               plannedTrainingMs: Double(cycle) * curve.pattern.cycleMs + curve.pattern.startMs(phase))
+        let n = max(1, phasesPerCycle)
+        let segment = index % n
+        let cycle = index / n
+        return BreathPhaseMark(cycle: cycle + 1, phase: sequence.segments[segment].phase,
+                               plannedTrainingMs: Double(cycle) * sequence.cycleMs + sequence.startMs(ofSegment: segment))
     }
 
     public mutating func tick(atMs ms: Double) -> [BreathEngineEvent] {
@@ -405,15 +471,15 @@ public struct BreathSessionEngine: Sendable {
         }
         let training = trainingActiveMs(atMs: ms)
         let ended = active - preparationMs >= trainingDurationMs - 1e-6
-        while nextMark < plannedCycles * 3 {
+        while nextMark < plannedCycles * phasesPerCycle {
             let m = mark(nextMark)
             guard m.plannedTrainingMs <= training + 1e-6, !(ended && m.plannedTrainingMs >= trainingDurationMs - 1e-6) else { break }
-            if m.phase == .inhale && m.cycle > 1 { events.append(.cycleCompleted(m.cycle - 1)) }
+            if nextMark % phasesPerCycle == 0 && m.cycle > 1 { events.append(.cycleCompleted(m.cycle - 1)) }
             events.append(.phaseStarted(m))
             nextMark += 1
         }
         if ended {
-            nextMark = plannedCycles * 3
+            nextMark = plannedCycles * phasesPerCycle
             isFinished = true
             events.append(.cycleCompleted(plannedCycles))
             events.append(.finished)
@@ -431,7 +497,7 @@ public struct BreathSessionEngine: Sendable {
         let progress = trainingDurationMs > 0 ? training / trainingDurationMs : 0
         if isAborted { return BreathFrame(stage: .aborted, trainingMs: training, completedCycles: completed, progress: progress) }
         if isFinished {
-            return BreathFrame(stage: .finished, trainingMs: training, sample: curve.sample(atMs: max(0, trainingDurationMs - 1e-6)),
+            return BreathFrame(stage: .finished, trainingMs: training, sample: sequence.sample(atMs: max(0, trainingDurationMs - 1e-6)),
                                completedCycles: completed, progress: 1)
         }
         guard timeline.startedAtMs != nil else { return BreathFrame(stage: .notStarted, trainingMs: 0, completedCycles: 0, progress: 0) }
@@ -441,7 +507,7 @@ public struct BreathSessionEngine: Sendable {
             return BreathFrame(stage: paused ? .paused : .preparation, countdown: Int(((preparationMs - active) / 1000).rounded(.up)),
                                trainingMs: 0, completedCycles: 0, progress: 0)
         }
-        return BreathFrame(stage: paused ? .paused : .training, trainingMs: training, sample: curve.sample(atMs: training),
+        return BreathFrame(stage: paused ? .paused : .training, trainingMs: training, sample: sequence.sample(atMs: training),
                            cycle: min(plannedCycles, completed + 1), completedCycles: completed, progress: progress)
     }
 }
@@ -469,7 +535,7 @@ public struct BreathPhaseTransition: Codable, Sendable, Hashable {
     public var detectionLagMs: Double { detectedTrainingMs - plannedTrainingMs }
 }
 
-/// Everything a BREATH-001 session stores (in `SessionRecord.breathwork`). Drill id and version live in
+/// Everything a breathwork session stores (in `SessionRecord.breathwork`; BREATH-001 and BREATH-002). Drill id and version live in
 /// `SessionRecord.drill`. No breathing measurement, no score.
 public struct BreathRecord: Codable, Sendable, Hashable {
     public var modeId: BreathMode
@@ -516,7 +582,7 @@ public struct BreathRecord: Codable, Sendable, Hashable {
 
     /// Comparable only with the same drill, version, mode, configuration version and full configuration.
     public var comparabilityKey: String {
-        var key = "\(PhysiologicalSigh.drillId)|v\(PhysiologicalSigh.version)|\(modeId.rawValue)|c\(configurationVersion)"
+        var key = "\(configuration.drillId)|v\(configuration.drillVersion)|\(modeId.rawValue)|c\(configurationVersion)"
         if let data = try? FocusJSON.encoder().encode(configuration) {
             var hash: UInt64 = 0xcbf2_9ce4_8422_2325 // FNV-1a 64
             for byte in data { hash ^= UInt64(byte); hash = hash &* 0x0000_0100_0000_01b3 }
@@ -534,6 +600,7 @@ public enum BreathTexts {
         case .inhale: "Einatmen"
         case .topUp: "Noch einmal kurz einatmen"
         case .exhale: "Langsam ausatmen"
+        case .holdFull, .holdEmpty: BoxBreathingTexts.phaseTitle(phase)
         }
     }
 
@@ -543,6 +610,7 @@ public enum BreathTexts {
         case .inhale: "Einatmen durch die Nase"
         case .topUp: "Noch einmal kurz einatmen"
         case .exhale: "Langsam durch den Mund ausatmen"
+        case .holdFull, .holdEmpty: BoxBreathingTexts.announcement(phase)
         }
     }
 
@@ -560,6 +628,7 @@ public enum BreathTexts {
         case .inhale: "Einatmen"
         case .topUp: "Nachatmen"
         case .exhale: "Ausatmen"
+        case .holdFull, .holdEmpty: BoxBreathingTexts.phaseName(phase)
         }
     }
 
@@ -569,6 +638,7 @@ public enum BreathTexts {
         case .inhale: "Atme ruhig und tief durch die Nase ein."
         case .topUp: "Atme unmittelbar ein zweites Mal kurz durch die Nase ein, ohne dazwischen auszuatmen."
         case .exhale: "Atme langsam und entspannt durch den Mund aus."
+        case .holdFull, .holdEmpty: BoxBreathingTexts.phaseInstruction(phase)
         }
     }
 
@@ -596,6 +666,7 @@ public enum BreathTexts {
         switch mode {
         case .quickReset: "Quick Reset"
         case .dailyRegulation: "Daily Regulation"
+        case .classicBox, .customBox: BoxBreathingTexts.modeTitle(mode)
         }
     }
 
@@ -608,6 +679,8 @@ public enum BreathTexts {
             return "\(r.lowerBound)–\(r.upperBound) Atemzyklen zur kurzfristigen Selbstregulation, etwa \(shortest) bis \(longest) Sekunden."
         case .dailyRegulation:
             return "Fünf Minuten wiederholtes Cyclic Sighing. Der letzte Zyklus wird immer vollständig ausgeatmet."
+        case .classicBox, .customBox:
+            return BoxBreathingTexts.modeDescription(mode)
         }
     }
 
@@ -616,6 +689,7 @@ public enum BreathTexts {
         switch mode {
         case .quickReset: "Diese kurze Anwendung wurde in der großen Stanford-Studie nicht direkt untersucht."
         case .dailyRegulation: "Dieser Modus orientiert sich am Protokoll der Stanford-Studie: fünf Minuten täglich."
+        case .classicBox, .customBox: BoxBreathingTexts.modeEvidence
         }
     }
 
@@ -624,6 +698,15 @@ public enum BreathTexts {
         [pattern.inhaleMs, pattern.topUpMs, pattern.exhaleMs]
             .map { String(format: "%.1f s", $0 / 1000).replacingOccurrences(of: ".", with: ",") }
             .joined(separator: " · ")
+    }
+
+    /// Timing of any configuration: the sigh pattern as before ("2,0 s · 0,8 s · 6,0 s"), box breathing per phase.
+    public static func timing(_ configuration: BreathModeConfiguration) -> String {
+        switch configuration {
+        case .quickReset(let c): timing(c.pattern)
+        case .dailyRegulation(let c): timing(c.pattern)
+        case .classicBox(let c), .customBox(let c): BoxBreathingTexts.timing(c.pattern)
+        }
     }
 
     public static func designParameterNote(_ pattern: BreathPattern = .designDefault) -> String {
@@ -642,6 +725,7 @@ public enum BreathTexts {
         switch mode {
         case .quickReset: "Quick Reset: ein bis drei Atemzyklen, danach atmest du normal weiter."
         case .dailyRegulation: "Daily Regulation: Du wiederholst das Muster ruhig fünf Minuten lang."
+        case .classicBox, .customBox: BoxBreathingTexts.modeDescription(mode)
         }
     }
 
@@ -664,6 +748,7 @@ public enum BreathTexts {
         switch mode {
         case .quickReset: "Quick Reset · 1 bis 3 vollständige Atemzyklen"
         case .dailyRegulation: "Daily Regulation · 5 Minuten, der letzte Zyklus wird vollständig ausgeatmet"
+        case .classicBox, .customBox: BoxBreathingTexts.modeTitle(mode)
         }
     }
 
@@ -692,6 +777,7 @@ public enum BreathTexts {
         switch configuration {
         case .quickReset(let c): end = "Die Übung endet nach \(cycles(c.cycles))."
         case .dailyRegulation: end = "Nach fünf Minuten wird der laufende Zyklus noch vollständig ausgeatmet, dann endet die Übung."
+        case .classicBox, .customBox: end = BoxBreathingTexts.endNote
         }
         return prep + end + " Beim Sperren des iPhones oder Verlassen der App pausiert die Übung. " + noMeasurement
     }
@@ -727,13 +813,16 @@ public enum BreathTexts {
     /// Cycle progress during a session, e.g. "Zyklus 2 von 3".
     public static func cycleProgress(_ current: Int, of total: Int) -> String { "Zyklus \(current) von \(total)" }
 
+    private static var sighModes: [BreathMode] { BreathMode.modes(forDrill: PhysiologicalSigh.drillId) }
+
+    /// Every BREATH-001 text (box breathing texts: `BoxBreathingTexts.allUserFacing`).
     public static var allUserFacing: [String] {
-        BreathPhase.allCases.flatMap { [phaseTitle($0), announcement($0), phaseName($0), phaseInstruction($0)] }
-            + BreathMode.allCases.flatMap { [modeTitle($0), modeDescription($0), modeEvidence($0), modeInstruction($0)] }
+        PhysiologicalSigh.phases.flatMap { [phaseTitle($0), announcement($0), phaseName($0), phaseInstruction($0)] }
+            + sighModes.flatMap { [modeTitle($0), modeDescription($0), modeEvidence($0), modeInstruction($0)] }
             + [ownPace, curveNote, coreStatement, introDescription, whenTitle, introNote, goal, equipment, durationTile, cardMeta, cardMetaSpoken,
                designParameterNote(), modesNote, positionTitle, position, inhaleNote, topUpNote, exhaleNote, safetyTitle]
             + whenToUse + safetyItems
-            + BreathMode.allCases.map(readySubtitle) + readyPoints + readySafety
+            + sighModes.map(readySubtitle) + readyPoints + readySafety
             + [cyclesChoiceTitle, hapticsTitle, hapticsNote, soundTitle, soundNote, noMeasurement, preparationTitle,
                preparationInstruction, completedTitle, abortedTitle, finishingNote, targetText(300),
                flowNote(.quickReset(.init())), flowNote(.dailyRegulation(.init()))]

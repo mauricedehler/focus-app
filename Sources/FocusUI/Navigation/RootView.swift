@@ -145,6 +145,11 @@ public struct RootView: View {
 /// iready:<mode>, bmodes, bsteps:<mode>, bready:<mode>, bstart:<quick-reset|daily-regulation>) open a screen directly, so
 /// screenshots are reproducible on every device size. Not part of release builds; no data is touched.
 enum QCLaunch {
+    /// A BREATH-001 mode from the QC argument (falls back to Quick Reset).
+    private static func sighMode(_ arg: String) -> BreathMode {
+        BreathMode(rawValue: arg).flatMap { $0.drillId == PhysiologicalSigh.drillId ? $0 : nil } ?? .quickReset
+    }
+
     @MainActor static func apply(to router: AppRouter) {
         let env = ProcessInfo.processInfo.environment
         if let tab = env["FOCUS_QC_TAB"], let t = [("home", AppTab.home), ("training", .training), ("breathwork", .breathwork), ("progress", .progress),
@@ -182,8 +187,9 @@ enum QCLaunch {
             case "science": router.show(.scienceLayerPreview(arg))                       // Science Layer prototype
             case "trash": router.show(.trash)
             case "bmodes": router.show(.breathModeSelection)
-            case "bsteps": router.show(.breathInstructions(BreathMode(rawValue: arg) ?? .quickReset))
-            case "bready": router.show(.breathReady(BreathMode(rawValue: arg) ?? .quickReset))
+            // BREATH-001 modes only: BREATH-002 has no screens before C1.
+            case "bsteps": router.show(.breathInstructions(sighMode(arg)))
+            case "bready": router.show(.breathReady(sighMode(arg)))
             case "bstart": router.show(.breathSession(BreathMode(rawValue: arg) == .dailyRegulation
                 ? .dailyRegulation(BreathDailyConfiguration()) : .quickReset(BreathQuickResetConfiguration())))
             default: break

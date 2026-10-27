@@ -156,7 +156,7 @@ import Testing
         }
         #expect(texts == ["Zyklus 1 von 3", "Zyklus 2 von 3", "Zyklus 3 von 3"])
         #expect(BreathSessionLabels(frame: r.frame(atMs: 5000), configuration: r.configuration).phaseWord == nil
-            || BreathPhase.allCases.map { BreathTexts.phaseName($0).uppercased() } == ["EINATMEN", "NACHATMEN", "AUSATMEN"])
+            || PhysiologicalSigh.phases.map { BreathTexts.phaseName($0).uppercased() } == ["EINATMEN", "NACHATMEN", "AUSATMEN"])
     }
 
     @Test func dailyRegulationKeepsTheTargetAndExplainsTheLastCycle() throws {

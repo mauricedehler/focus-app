@@ -698,7 +698,7 @@ struct NeuroLineArtCanvas: View {
             let x = point(pattern.startMs(phase), 0).x
             pen.line(CGPoint(x: x, y: top - 8), CGPoint(x: x, y: base), opacity: 0.18, dash: [2, 4])
         }
-        for phase in BreathPhase.allCases {
+        for phase in PhysiologicalSigh.phases {
             let emphasised = highlight == nil || highlight == phase
             pen.stroke(segment(phase), opacity: emphasised ? 0.95 : 0.25, dash: emphasised ? [] : [2, 4])
         }

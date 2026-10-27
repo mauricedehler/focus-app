@@ -17,6 +17,9 @@ struct BreathReadyView: View {
         switch mode {
         case .quickReset: .quickReset(BreathQuickResetConfiguration(cycles: cycles, hapticCues: haptics, completionSound: sound))
         case .dailyRegulation: .dailyRegulation(BreathDailyConfiguration(hapticCues: haptics, completionSound: sound))
+        // BREATH-002 has no ready screen before C1 (`BreathModeSelectionView` lists the sigh modes only).
+        case .classicBox: .classicBox(.classic(hapticCues: haptics, completionSound: sound))
+        case .customBox: .customBox(.custom(hapticCues: haptics, completionSound: sound))
         }
     }
 
@@ -49,13 +52,15 @@ struct BreathReadyView: View {
 
     private var facts: [(String, String)] {
         let c = configuration
-        let pattern = "Einatmen, Nachatmen, Ausatmen · " + BreathTexts.timing(c.pattern)
+        let pattern = "Einatmen, Nachatmen, Ausatmen · " + BreathTexts.timing(c)
         switch mode {
         case .quickReset:
             return [("Ablauf", BreathTexts.cycles(cycles)), ("Dauer", BreathTexts.duration(c.plannedTrainingMs / 1000)), ("Atemmuster", pattern)]
         case .dailyRegulation:
             return [("Zielzeit", "5 Minuten"), ("Ende", "Nach \(BreathTexts.cycles(c.plannedCycles)) · \(BreathTexts.duration(c.plannedTrainingMs / 1000))"),
                     ("Atemmuster", pattern)]
+        case .classicBox, .customBox:
+            return [("Atemmuster", BreathTexts.timing(c))]
         }
     }
 
@@ -268,7 +273,7 @@ struct BreathHistoryView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: FocusSpacing.l) {
-                ForEach(BreathMode.allCases, id: \.self) { mode in
+                ForEach(BreathMode.modes(forDrill: PhysiologicalSigh.drillId), id: \.self) { mode in
                     let entries = BreathHistory.entries(model.sessions, mode: mode)
                     SessionTimeline(title: BreathTexts.modeTitle(mode), items: entries.map { e in
                         TimelineItem(id: e.id, date: e.date, title: BreathHistory.summary(e), detail: nil, completed: e.completed,
