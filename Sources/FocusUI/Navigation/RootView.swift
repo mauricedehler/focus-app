@@ -158,9 +158,14 @@ enum QCLaunch {
         BreathMode(rawValue: arg).flatMap { $0.drillId == PhysiologicalSigh.drillId ? $0 : nil } ?? .quickReset
     }
 
-    /// A BREATH-002 configuration from the QC argument: Classic, or Custom "custom-box" (4-0-6-2, 2 min: one hold skipped).
+    /// A BREATH-002 configuration from the QC argument: Classic, Custom "custom-box" (4-0-6-2, 2 min: one hold skipped), or
+    /// "custom-<in>-<hold>-<out>-<hold>-<min>" for device QA (e.g. custom-3-2-5-0-1); values are clamped like the steppers.
     private static func boxConfiguration(_ arg: String) -> BreathModeConfiguration {
-        arg == BreathMode.customBox.rawValue
+        let v = arg.split(separator: "-").dropFirst().compactMap { Int($0) }
+        if arg.hasPrefix("custom-"), v.count == 5 {
+            return .customBox(.custom(inhaleSeconds: v[0], holdFullSeconds: v[1], exhaleSeconds: v[2], holdEmptySeconds: v[3], durationMinutes: v[4]))
+        }
+        return arg == BreathMode.customBox.rawValue
             ? .customBox(.custom(inhaleSeconds: 4, holdFullSeconds: 0, exhaleSeconds: 6, holdEmptySeconds: 2, durationMinutes: 2))
             : .classicBox(.classic())
     }
