@@ -3,23 +3,20 @@ import SwiftUI
 import FocusCore
 
 // BREATH-001 Physiologischer Seufzer – DISCOVER, mode selection and UNDERSTAND (instructions per mode), built from the
-// shared drill-intro components. The scientific background lives in the Science Layer (`ScienceContent`). No session:
-// the guided breathing session, the animated curve and the ready screen follow in Phase C.
+// shared drill-intro components. The scientific background lives in the Science Layer (`ScienceContent`). Ready screen,
+// session and result: BreathworkSessionViews.swift.
 
 enum BreathIntro {
+    /// Visual of each instruction step; titles and texts come from `BreathInstructions` (FocusCore).
+    private static let visuals: [InstructionStep.Visual] = [
+        .illustration(.breathCurve), .illustration(.breathInhale), .illustration(.breathTopUp), .illustration(.breathExhale), .safety,
+    ]
+
     static func steps(_ mode: BreathMode) -> [InstructionStep] {
-        [
-            InstructionStep(id: 0, title: BreathTexts.positionTitle, paragraphs: [BreathTexts.position, BreathTexts.modeInstruction(mode)],
-                            visual: .illustration(.breathCurve)),
-            InstructionStep(id: 1, title: BreathTexts.phaseName(.inhale),
-                            paragraphs: [BreathTexts.phaseInstruction(.inhale), BreathTexts.inhaleNote], visual: .illustration(.breathInhale)),
-            InstructionStep(id: 2, title: BreathTexts.phaseName(.topUp),
-                            paragraphs: [BreathTexts.phaseInstruction(.topUp), BreathTexts.topUpNote], visual: .illustration(.breathTopUp)),
-            InstructionStep(id: 3, title: BreathTexts.phaseName(.exhale),
-                            paragraphs: [BreathTexts.phaseInstruction(.exhale), BreathTexts.exhaleNote, BreathTexts.ownPace],
-                            visual: .illustration(.breathExhale)),
-            InstructionStep(id: 4, title: BreathTexts.safetyTitle, paragraphs: BreathTexts.safetyItems, visual: .safety),
-        ]
+        BreathInstructions.steps(mode).enumerated().map { i, step in
+            InstructionStep(id: i, title: step.title, paragraphs: step.paragraphs,
+                            visual: step.isSafety ? .safety : visuals[min(i, visuals.count - 1)])
+        }
     }
 }
 
@@ -107,17 +104,6 @@ struct BreathModeSelectionView: View {
                     .fixedSize(horizontal: false, vertical: true).padding(.horizontal, 4)
                 Text(BreathTexts.modesNote).focusFont(.statLabel).foregroundStyle(FocusColor.textMuted)
                     .fixedSize(horizontal: false, vertical: true).padding(.horizontal, 4)
-                // Phase B: the instructions exist, the guided session does not yet.
-                FocusCard {
-                    HStack(alignment: .top, spacing: FocusSpacing.s) {
-                        Image(systemName: "hourglass").font(.system(size: 15, weight: .light))
-                            .foregroundStyle(FocusColor.textMuted).accessibilityHidden(true)
-                        Text("Die geführte Atemübung mit animierter Kurve folgt in Kürze. Die Anleitung kannst du schon jetzt ansehen.")
-                            .focusFont(.secondary).foregroundStyle(FocusColor.textMuted)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-                .accessibilityElement(children: .combine)
             }
             .padding(.horizontal, FocusSpacing.screen)
             .padding(.bottom, FocusSpacing.l)
@@ -128,7 +114,8 @@ struct BreathModeSelectionView: View {
     }
 
     private func modeCard(_ mode: BreathMode) -> some View {
-        Button { router.show(.breathInstructions(mode)) } label: {
+        // First time (or after a text change): the instructions; afterwards straight to the ready screen.
+        Button { router.show(InstructionGate.entryRoute(.breath(mode))) } label: {
             FocusCard {
                 NeuroIllustration(visual: mode == .quickReset ? .breathCurve : .breathExhale).frame(maxWidth: .infinity).frame(height: 96)
                 Text(BreathTexts.modeTitle(mode)).focusFont(.cardTitle).foregroundStyle(FocusColor.textPrimary).padding(.top, FocusSpacing.m)
@@ -138,7 +125,8 @@ struct BreathModeSelectionView: View {
                     .focusFont(.statLabel).foregroundStyle(FocusColor.textMuted)
                     .fixedSize(horizontal: false, vertical: true).padding(.top, FocusSpacing.s)
                 HStack {
-                    Text("Anleitung ansehen").focusFont(.secondary).foregroundStyle(FocusColor.accentText)
+                    Text(InstructionGate.isCompleted(.breath(mode)) ? "\(BreathTexts.modeTitle(mode)) wählen" : "Anleitung ansehen")
+                        .focusFont(.secondary).foregroundStyle(FocusColor.accentText)
                     Spacer()
                     Image(systemName: "chevron.right").foregroundStyle(FocusColor.textMuted).accessibilityHidden(true)
                 }
@@ -146,47 +134,23 @@ struct BreathModeSelectionView: View {
             }
         }
         .buttonStyle(PressableCardStyle())
-        .accessibilityHint("Öffnet die Anleitung für \(BreathTexts.modeTitle(mode))")
+        .accessibilityHint(InstructionGate.isCompleted(.breath(mode)) ? "Öffnet den Startbildschirm" : "Öffnet die Anleitung für \(BreathTexts.modeTitle(mode))")
     }
 }
 
-/// UNDERSTAND: the instructions of one mode, with the safety step last. Phase B: finishing or skipping returns to the
-/// mode selection (no ready screen yet); completion is not recorded until the guided session exists.
+/// UNDERSTAND: the instructions of one mode, with the safety step last. Mandatory the first time (no "Überspringen"
+/// until they were worked through once); finishing records completion and opens the ready screen.
 struct BreathInstructionsView: View {
     @Environment(AppRouter.self) private var router
     let mode: BreathMode
 
     var body: some View {
         DrillInstructionsView(steps: BreathIntro.steps(mode),
-                              onFinish: { router.path.removeLast() },
-                              onSkip: { router.path.removeLast() })
+                              onFinish: { InstructionGate.markCompleted(.breath(mode)); router.show(.breathReady(mode)) },
+                              onSkip: { router.show(.breathReady(mode)) },
+                              allowsSkip: InstructionGate.isCompleted(.breath(mode)))
             .navigationTitle(BreathTexts.modeTitle(mode))
             .navigationBarTitleDisplayMode(.inline)
-    }
-}
-
-/// Verlauf of BREATH-001. Phase B: there are no breathwork sessions yet – the list per mode follows with the session.
-struct BreathHistoryView: View {
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: FocusSpacing.screen) {
-                ForEach(BreathMode.allCases, id: \.self) { mode in
-                    FocusCard {
-                        SectionLabel(text: BreathTexts.modeTitle(mode))
-                        Text("Noch keine Sessions.").focusFont(.body).foregroundStyle(FocusColor.textMuted).padding(.top, FocusSpacing.xs)
-                    }
-                    .accessibilityElement(children: .combine)
-                }
-                Text("Deine Atem-Sessions erscheinen hier, sobald die geführte Atemübung verfügbar ist.")
-                    .focusFont(.statLabel).foregroundStyle(FocusColor.textMuted)
-                    .fixedSize(horizontal: false, vertical: true).padding(.horizontal, 4)
-            }
-            .padding(.horizontal, FocusSpacing.screen)
-            .padding(.vertical, FocusSpacing.s)
-        }
-        .background(FocusColor.backgroundPrimary.ignoresSafeArea())
-        .navigationTitle("Verlauf")
-        .navigationBarTitleDisplayMode(.inline)
     }
 }
 #endif

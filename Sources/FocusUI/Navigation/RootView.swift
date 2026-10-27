@@ -77,6 +77,8 @@ public struct RootView: View {
         case .neuroDrillHistory(PhysiologicalSigh.drillId): BreathHistoryView()
         case .breathModeSelection: BreathModeSelectionView()
         case .breathInstructions(let mode): BreathInstructionsView(mode: mode)
+        case .breathReady(let mode): BreathReadyView(mode: mode)
+        case .breathSession(let configuration): BreathSessionView(configuration: configuration)
         case .neuroDrill(Convergence.drillId): ConvergencePreparationView()
         case .neuroDrill(PeripheralAttention.drillId): PeripheralIntroductionView()
         case .neuroDrill(StroopClap.drillId): StroopIntroductionView()
@@ -123,7 +125,7 @@ public struct RootView: View {
              .peripheralReady, .trash, .stroopModeSelection, .stroopInstructions, .stroopReady, .stroopSession,
              .vorModeSelection, .vorInstructions, .vorReady, .vorSession,
              .pursuitModeSelection, .pursuitInstructions, .pursuitReady, .pursuitSession, .breathModeSelection,
-             .breathInstructions:
+             .breathInstructions, .breathReady, .breathSession:
             Text("Nur auf iOS verfügbar.")
         #endif
         #if DEBUG && canImport(UIKit)
@@ -140,7 +142,7 @@ public struct RootView: View {
 /// Debug-only visual QC entry: `FOCUS_QC_TAB` (home/training/breathwork/progress/profile) and `FOCUS_QC_PATH` (comma-separated:
 /// drill:<id>, modes, steps:<display|real-world>, ready:<display|real-world>, history:<id>, smodes, ssteps:<mode>,
 /// sready:<mode>, sstart:<mode>, vmodes, vsteps:<mode>, vready:<mode>, imodes, isteps:<mode>,
-/// iready:<mode>, bmodes, bsteps:<quick-reset|daily-regulation>) open a screen directly, so
+/// iready:<mode>, bmodes, bsteps:<mode>, bready:<mode>, bstart:<quick-reset|daily-regulation>) open a screen directly, so
 /// screenshots are reproducible on every device size. Not part of release builds; no data is touched.
 enum QCLaunch {
     @MainActor static func apply(to router: AppRouter) {
@@ -181,6 +183,9 @@ enum QCLaunch {
             case "trash": router.show(.trash)
             case "bmodes": router.show(.breathModeSelection)
             case "bsteps": router.show(.breathInstructions(BreathMode(rawValue: arg) ?? .quickReset))
+            case "bready": router.show(.breathReady(BreathMode(rawValue: arg) ?? .quickReset))
+            case "bstart": router.show(.breathSession(BreathMode(rawValue: arg) == .dailyRegulation
+                ? .dailyRegulation(BreathDailyConfiguration()) : .quickReset(BreathQuickResetConfiguration())))
             default: break
             }
         }

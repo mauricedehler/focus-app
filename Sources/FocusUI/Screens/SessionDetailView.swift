@@ -242,6 +242,21 @@ struct NeuroSessionDetail {
             safetyText = PursuitTexts.complaintNotice
             noMeasurement = r.modeId == .display ? PursuitTexts.displayNoMeasurement : PursuitTexts.realWorldNoMeasurement
             usesDisplay = r.modeId == .display
+        } else if let r = s.breathwork {
+            drillName = BreathHistory.title(r.modeId)
+            mode = BreathTexts.modeTitle(r.modeId)
+            training = [("Trainingsmodus", mode), ("Status", status)]
+                + Array(BreathResultFacts.facts(r, completed: s.phase == .completed).dropFirst())
+                + [("Pausen", Self.pauses(r.pauses.count))]
+            task = [("Atemmuster", BreathTexts.timing(r.configuration.pattern)),
+                    ("Haptik", r.configuration.hapticCues ? "An" : "Aus"),
+                    ("Endton", r.configuration.completionSound ? "An" : "Aus")]
+            taskNote = BreathTexts.curveNote
+            selfReport = nil
+            reportedSymptoms = false
+            safetyText = BreathTexts.safetyItems[3]
+            noMeasurement = BreathTexts.noMeasurement
+            usesDisplay = true
         } else {
             return nil
         }

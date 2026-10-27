@@ -266,6 +266,8 @@ struct DrillInstructionsView: View {
     let onFinish: () -> Void
     /// "Überspringen": continue to the ready screen without recording completion.
     var onSkip: (() -> Void)? = nil
+    /// false: no "Überspringen" – the steps must be worked through (a drill whose instructions are mandatory once).
+    var allowsSkip = true
     @State private var index = 0
     @State private var forward = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -275,11 +277,13 @@ struct DrillInstructionsView: View {
             // One progress indicator: step label + segments; "Überspringen" beside it.
             HStack(alignment: .center, spacing: FocusSpacing.m) {
                 StepProgressHeader(count: steps.count, current: index)
-                Button("Überspringen") { (onSkip ?? onFinish)() }
-                    .focusFont(.secondary).foregroundStyle(FocusColor.textSecondary)
-                    .frame(minWidth: 44, minHeight: 44)
-                    .contentShape(Rectangle())
-                    .accessibilityHint("Direkt zur Vorbereitung")
+                if allowsSkip {
+                    Button("Überspringen") { (onSkip ?? onFinish)() }
+                        .focusFont(.secondary).foregroundStyle(FocusColor.textSecondary)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
+                        .accessibilityHint("Direkt zur Vorbereitung")
+                }
             }
             .padding(.top, FocusSpacing.s)
             ScrollView {

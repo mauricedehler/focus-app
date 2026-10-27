@@ -50,6 +50,9 @@ public enum AppRoute: Hashable, Sendable {
     /// `.neuroDrill(PhysiologicalSigh.drillId)`, the history `.neuroDrillHistory(PhysiologicalSigh.drillId)`.
     case breathModeSelection
     case breathInstructions(BreathMode)
+    /// Ready screen of a mode (cycles 1–3 for Quick Reset, optional haptics and end sound), then the guided session.
+    case breathReady(BreathMode)
+    case breathSession(BreathModeConfiguration)
     #if DEBUG && canImport(UIKit)
     /// Developer-only timing check. Not compiled into release builds.
     case timingDiagnostics

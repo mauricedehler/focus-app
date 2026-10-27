@@ -370,7 +370,9 @@ public struct BreathSessionEngine: Sendable {
     }
 
     public func trainingActiveMs(atMs ms: Double) -> Double {
-        min(trainingDurationMs, max(0, timeline.activeMs(atMs: ms) - preparationMs))
+        // After the regular end exactly the planned duration (the end is detected with a tolerance of 1e-6 ms).
+        if isFinished { return trainingDurationMs }
+        return min(trainingDurationMs, max(0, timeline.activeMs(atMs: ms) - preparationMs))
     }
 
     /// Fully completed cycles at a given time (an exhale counts only when it has ended).
@@ -653,11 +655,71 @@ public enum BreathTexts {
         "Nicht während des Autofahrens oder anderer sicherheitskritischer Tätigkeiten üben.",
     ]
 
+    // MARK: Ready, session, result (Phase C1)
+
+    public static func readySubtitle(_ mode: BreathMode) -> String {
+        switch mode {
+        case .quickReset: "Quick Reset · 1 bis 3 vollständige Atemzyklen"
+        case .dailyRegulation: "Daily Regulation · 5 Minuten, der letzte Zyklus wird vollständig ausgeatmet"
+        }
+    }
+
+    public static let readyPoints = [
+        "Sicher sitzen oder stehen, Schultern locker",
+        "Zweimal durch die Nase einatmen, lang durch den Mund ausatmen",
+        "Im eigenen Tempo atmen – ohne Anstrengung",
+    ]
+
+    /// Short safety notice before the start (the full list is the last instruction step).
+    public static let readySafety = [
+        "Ruhig und ohne Anstrengung atmen, keinen Atemzug erzwingen.",
+        "Bei Schwindel, Benommenheit, Kribbeln, Atemnot oder Unwohlsein abbrechen und normal weiteratmen.",
+        "Nicht während des Autofahrens oder anderer sicherheitskritischer Tätigkeiten üben.",
+    ]
+
+    public static let cyclesChoiceTitle = "Atemzyklen"
+    public static let hapticsTitle = "Haptik bei Phasenwechsel"
+    public static let hapticsNote = "Ein leichter Impuls zu Beginn jeder Atemphase. Standardmäßig aus."
+    public static let soundTitle = "Endton"
+    public static let soundNote = "Ein sanfter Ton am Ende. Standardmäßig aus – die Übung braucht keinen Ton."
+
+    public static func flowNote(_ configuration: BreathModeConfiguration) -> String {
+        let prep = "Nach \(Int(configuration.preparationMs / 1000)) Sekunden Vorbereitung beginnt der erste Atemzyklus. "
+        let end: String
+        switch configuration {
+        case .quickReset(let c): end = "Die Übung endet nach \(cycles(c.cycles))."
+        case .dailyRegulation: end = "Nach fünf Minuten wird der laufende Zyklus noch vollständig ausgeatmet, dann endet die Übung."
+        }
+        return prep + end + " Beim Sperren des iPhones oder Verlassen der App pausiert die Übung. " + noMeasurement
+    }
+
+    public static let noMeasurement = "Deine Atmung wird nicht gemessen."
+    public static let preparationTitle = "Gleich geht es los"
+    public static let preparationInstruction = "Atme normal und komm zur Ruhe."
+    public static let completedTitle = "Atemübung abgeschlossen"
+    public static let abortedTitle = "Atemübung beendet"
+
+    /// "1 Atemzyklus" / "3 Atemzyklen".
+    public static func cycles(_ n: Int) -> String { n == 1 ? "1 Atemzyklus" : "\(n) Atemzyklen" }
+
+    /// "26 Sekunden" below one minute, otherwise "5:08 min".
+    public static func duration(_ seconds: Double) -> String {
+        let s = Int(seconds.rounded())
+        return s < 60 ? "\(s) Sekunden" : String(format: "%d:%02d min", s / 60, s % 60)
+    }
+
+    /// Cycle progress during a session, e.g. "Zyklus 2 von 3".
+    public static func cycleProgress(_ current: Int, of total: Int) -> String { "Zyklus \(current) von \(total)" }
+
     public static var allUserFacing: [String] {
         BreathPhase.allCases.flatMap { [phaseTitle($0), announcement($0), phaseName($0), phaseInstruction($0)] }
             + BreathMode.allCases.flatMap { [modeTitle($0), modeDescription($0), modeEvidence($0), modeInstruction($0)] }
             + [ownPace, curveNote, coreStatement, introDescription, whenTitle, introNote, goal, equipment, durationTile, cardMeta, cardMetaSpoken,
                designParameterNote(), modesNote, positionTitle, position, inhaleNote, topUpNote, exhaleNote, safetyTitle]
             + whenToUse + safetyItems
+            + BreathMode.allCases.map(readySubtitle) + readyPoints + readySafety
+            + [cyclesChoiceTitle, hapticsTitle, hapticsNote, soundTitle, soundNote, noMeasurement, preparationTitle,
+               preparationInstruction, completedTitle, abortedTitle,
+               flowNote(.quickReset(.init())), flowNote(.dailyRegulation(.init()))]
     }
 }

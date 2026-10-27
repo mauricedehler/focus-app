@@ -108,3 +108,161 @@ bekommt `.breath(BreathMode)`.
 5. **Atemparameter** (Vorschlag zur Prüfung: 1. Einatmung ≈ 2,0 s, 2. ≈ 0,8 s, Ausatmen ≈ 6,0 s, Pause ≈ 1 s; das
    ergibt ca. 6 Zyklen pro Minute) sowie das Quick-Reset-Default (1, 2 oder 3 Zyklen): vom Wissenschafts-Direktor
    festlegen lassen (Balban et al. 2023, Cell Reports Medicine, Cyclic Sighing).
+
+---
+
+# Phase C – Detailplan: aktive Atemsession (Entwurf zur Freigabe)
+
+Stand: HEAD `df5aa6b` (Phase A `2315d91`, Phase B `eac31be`). Status der Entscheidungen aus §6: 2 = Science Layer,
+3 = zählt als Trainingsaktivität, 4 = Haptik aus, 5 = Designwerte 2,0 / 0,8 / 6,0 s ohne Pause.
+
+## C0. Vorab: Science Layer pro Drill für Release (Prüfergebnis, nichts umgesetzt)
+
+Heute ist der Science Layer dreifach an DEBUG gebunden: die ganze Datei `ScienceLayerPreview.swift`
+(`#if DEBUG && canImport(UIKit)`), die Route `.scienceLayerPreview` (`AppRouter`, DEBUG) und der Einstieg in
+`DrillDiscoverView` (DEBUG). Eine Freigabe **pro Drill** ist technisch einfach möglich:
+
+- `ScienceContent` bekommt `release: ScienceRelease` (`.preview` | `.released(reviewedOn:)`), Standard `.preview`.
+- Typen und Inhalte wandern aus dem DEBUG-Block; die Ansicht bleibt dieselbe. Die Route existiert in Release, der
+  Einstieg in DISCOVER erscheint in Release nur für `.released`, in DEBUG weiter für alle (mit „Vorschau“).
+- Freigabe-Regel als Test: jede Aussage `status == .verified`, keine `.unverified`/`.textbook`, Eintrag im
+  `EVIDENCE_REGISTER.md`, Prüfung durch den Wissenschafts-Direktor. BREATH-001 erfüllt die Quellen-Bedingung bereits
+  (alle sieben Aussagen geprüft), die Review fehlt.
+- Daily vs. Quick bleibt getrennt: Balban-Aussage `plausible` bezieht sich ausdrücklich auf das 5-Minuten-Protokoll,
+  Quick Reset steht als eigene `open`-Aussage; dazu die Evidenzhinweise auf den Moduskarten. Ein Test sichert die
+  Trennung (Quick Reset darf nie in einer `established`/`plausible`-Aussage vorkommen).
+- **Keine globale Freischaltung**; nur nach gesonderter Freigabe pro Drill.
+
+## C1. Ablauf und Bildschirme
+
+DISCOVER → Moduswahl → (Anleitung, beim ersten Mal Pflicht über `InstructionGate`) → **Bereit** → **Session** →
+**Abschluss** (→ Verlauf). Abbruch und Pause wie bei den anderen Drills.
+
+| Bildschirm | Inhalt | Wiederverwendung |
+|---|---|---|
+| Bereit | Modus, Kurzsicherheit (3 Punkte), bei Quick Reset 1/2/3 Zyklen (Standard 1), Schalter Haptik (aus) und Endton (aus), „Starten“ | `DrillReadyLayout`, `ReadyChecklist`, `FocusSegmentedChoice`, Toggle-Stil aus den Ready-Screens |
+| Session | Phasenwort groß (Einatmen / Nachatmen / Ausatmen), goldene Kurve mit leuchtendem Punkt, Zyklus „2 von 3“ bzw. Restzeit, Pause, Schließen | Kopf/Steuerung aus `CountdownTrainingLayout` (`ProgressTrack`, `RoundPauseButton`), `TrainingPausedOverlay` |
+| Abschluss | Modus, vollständige Zyklen, tatsächliche Dauer, optional kurze Rückmeldung, „Fertig“ | `ResultHeader(arrival:)` (eine Erfolgs-Haptik nur bei regulärem Abschluss), Feedback-Muster von Pursuit |
+| Verlauf | Liste pro Modus: Datum, Zyklen, Dauer, Status | Muster `PursuitHistoryView`, Session-Detail |
+
+## C2. Betroffene Dateien
+
+**FocusCore**
+- `Breath/PhysiologicalSigh.swift`: `BreathFeedback` (optional, nil = unbeantwortet), `BreathHistory` (Einträge pro
+  Modus, Zusammenfassung), Texte für Bereit/Session/Abschluss/VoiceOver.
+- **neu** `Breath/BreathSessionRecorder.swift`: reine, testbare Logik zwischen Engine und Record – nimmt
+  Engine-Ereignisse + Zeitstempel entgegen und schreibt Phasenwechsel (geplant / erkannt / dargestellt), Pausen,
+  Start/Ende, vollständige Zyklen, aktive Zeit, Audio-Cues in den `BreathRecord`. Der UI-Controller bleibt dünn.
+
+**FocusUI**
+- **neu** `Breathwork/BreathCurveView.swift` (UIKit-Layer, siehe C3) + `BreathCurveRepresentable`.
+- **neu** `Breathwork/BreathworkSessionController.swift` (Muster `PursuitSessionController`: `SessionClock`,
+  `CADisplayLink`, Autosave, Idle-Timer, ScenePhase, Abbruch, finaler Save).
+- **neu** `Breathwork/BreathworkSessionViews.swift`: Bereit, Session, Abschluss, Verlauf (ersetzt den Platzhalter).
+- `Breathwork/BreathworkIntroViews.swift`: Anleitung → Bereit, `InstructionGate.markCompleted`; Platzhalterhinweis weg.
+- `Navigation/AppRouter.swift`: `.breathReady(BreathMode)`, `.breathSession(BreathModeConfiguration)`.
+- `Navigation/RootView.swift`: Routen, QC-Pfade (`bready:`, `bstart:`).
+- `Support/InstructionGate.swift`: `Flow.breath(BreathMode)` (Fingerprint über die Breath-Anleitungstexte).
+- `Screens/SessionDetailView.swift`: Breathwork-Zweig in `NeuroSessionDetail` (Modus, Status, Zyklen x von y,
+  aktive und tatsächliche Dauer, Pausen, Atemparameter, Haptik/Ton, beobachtete Bildrate, Selbstauskunft,
+  Hinweis „Atmung wird nicht gemessen“).
+- `Screens/SessionHistoryView.swift`: `JournalRow` sucht den Drill in `model.drillRegistry` statt in `model.drills`
+  (sonst fehlt Name und Symbol); Untertitel mit Kategorie „Breathwork“.
+- `Screens/TabScreens.swift` (`DrillDistributionCard`): Breathwork-Zeilen mit Kategorie-Kennung
+  („Breathwork · Physiologischer Seufzer“) bzw. eigener Gruppe; Gesamtzeit enthält Breathwork bereits.
+- `Screens/HomeView.swift` (`LastTrainedCard`): zeigt die letzte abgeschlossene Session jeder Art; eine
+  Breathwork-Session erscheint dort und führt in ihren Verlauf (Route existiert). Today's Focus bleibt ohne Breathwork.
+- `Support/DisplayNames.swift`: ggf. Equipment/Labels.
+
+**Tests**: `PhysiologicalSighSessionTests.swift` (neu), Erweiterung `BreathworkTabTests`.
+
+Hinweis Zusammenarbeit: `SessionHistoryView`, `TabScreens`, `HomeView`, `FocusTheme` sind auch Arbeitsbereich der
+Design-Werkstatt. Änderungen dort minimal und als eigene Hunks; vor dem Commit Abgleich mit dem Stand der Werkstatt.
+
+## C3. Atemkurve – technische Umsetzung
+
+- **Geometrie** aus der bestehenden `BreathCurve` (eine Quelle für Bild, Anleitung und Session). Die Kurve eines
+  Zyklus wird einmal pro Layout als Pfad aus zeitgleichmäßigen Stützpunkten gebaut (≈ 240 Punkte).
+- **Darstellung** als `UIView` mit Layern (Muster `PursuitTargetView`), kein SwiftUI-Neuaufbau pro Frame:
+  `trackLayer` (ganze Kurve, Gold gedämpft), `progressLayer` (zurückgelegter Teil des laufenden Zyklus, Gold voll),
+  `dotLayer` + `glowLayer` (leuchtender Punkt, radialer Verlauf). Pro Frame nur `dot.position` und der
+  `progressLayer`-Pfad (Stützpunkte bis t) in einer `CATransaction` ohne implizite Animationen.
+- **Gold**: vorhandenes Token `FocusColor.warmGold` (#C9A66B) als Basis; feine Abstufung (Track 30 %, Glow 25 %)
+  nach Referenzgrafik – die Grafik muss dafür ins Repo (`docs/design/reference/`).
+- **Zyklusübergang**: Der Punkt springt nicht – das Ausatmen endet bei Level 0 genau dort, wo das nächste Einatmen
+  beginnt; der Fortschrittspfad wird am Zyklusende geleert (sanfter 150-ms-Fade, abgeleitet aus derselben Zeit).
+- **Reduzierte Bewegung**: Punkt bewegt sich weiter (er ist die Anleitung), aber ohne Glow-Pulsieren und ohne Fade;
+  zusätzlich größeres Phasenwort. Kein Auto-Scrollen der Kurve.
+- **Kein Messwert**: Hinweis „modellierter Verlauf“ einmal auf dem Bereit-Bildschirm, nicht in der Session.
+
+## C4. Timing und Synchronisation
+
+- **Eine Zeitquelle**: `SessionClock` (monoton, `CACurrentMediaTime`) → `BreathSessionEngine` (`PausableTimeline`).
+  Countdown, Phase, Punktposition, Fortschritt, Zyklenzahl, Ende, Haptik, VoiceOver-Ansage und Endton werden
+  **alle** aus `engine.tick/frame(atMs:)` desselben Frames abgeleitet – kein Timer, keine SwiftUI-Animation.
+- **Frame-Zeit**: `CADisplayLink`, `preferredFrameRateRange(min 60, max 120, preferred 120)`
+  (`CADisableMinimumFrameDurationOnPhone` ist bereits gesetzt). Gerechnet wird mit `link.targetTimestamp`
+  (vorhergesagter Anzeigezeitpunkt), wie bei Pursuit.
+- **Phasenwechsel** werden dreifach gespeichert (`BreathPhaseTransition`): geplant (`plannedTrainingMs` aus dem
+  Muster), erkannt (`detectedTrainingMs` des ersten Frames ab dem Wechsel), dargestellt (`PresentationTiming` aus
+  Callback-Zeit, `targetTimestamp`, Frame-Dauer). Nie „actual“.
+- **Render-Statistik** wie Pursuit (`PursuitRenderingStats` / `PursuitFrameRecorder` unverändert wiederverwendet;
+  Umbenennung in einen gemeinsamen Typ wäre eine Änderung an Pursuit – nur auf Wunsch).
+- **Pause / Hintergrund / Unterbrechung**: `scenePhase != .active`, Audio-Unterbrechung, Systemdialog → `pause`
+  mit Grund (`InterruptionReason`), Pausen-Overlay; Fortsetzen nur durch den Nutzer. Die Kurve steht während der
+  Pause exakt still (aktive Zeit eingefroren). Prozessende während der Session → bestehende Session-Recovery
+  (Autosave bei Start und bei jeder Pause).
+- **Ende**: Quick Reset nach n Zyklen; Daily nach dem Zyklus, der 300 s überschreitet (35 × 8,8 s = 308 s). Nie
+  mitten im Ausatmen.
+- **Haptik** (aus, optional): `UIImpactFeedbackGenerator(.soft)` pro Phasenbeginn, vorbereitet eine Phase vorher.
+- **Audio** (aus, optional): nur der vorhandene Endton (`CompletionGongPlayer`). Phasentöne erst mit geprüftem Asset.
+- **VoiceOver**: `UIAccessibility.post(.announcement)` pro Phase. Risiko: Nachatmen dauert nur 0,8 s – kurze
+  Ansagen („Einatmen“, „Nachatmen“, „Ausatmen“) statt der langen Texte, laufende Ansage wird nicht unterbrochen.
+  Die Phase ist zusätzlich als Text mit `.updatesFrequently` lesbar.
+
+## C5. Speicherung
+
+- `SessionRecord(kind: .training, drill: DrillReference(PhysiologicalSigh.drillId, v1))` mit `breathwork:
+  BreathRecord` – Datenformat bleibt **v3** (optionale Felder, rückwärtskompatibel). Neu nur `feedback:
+  BreathFeedback?` und `rendering: PursuitRenderingStats?` im `BreathRecord` (optional).
+- Status: `completed` (regulär), `aborted` (vorzeitig, aktive Zeit und vollständige Zyklen bleiben erhalten).
+- Gespeichert: Modus, Konfiguration inkl. Atemparameter, geplante/vollständige Zyklen, aktive und tatsächliche
+  Dauer, Pausen, Phasenwechsel, Audio-Cues, Haptik-/Ton-Einstellung, Render-Statistik, Selbstauskunft.
+- **Rückmeldung (optional)**: „Wie fühlst du dich jetzt?“ – ruhiger / unverändert / unruhiger, plus Beschwerden
+  (Schwindel, Benommenheit, Kribbeln, Atemnot, Unwohlsein). Kein Score, keine Verrechnung, unbeantwortet = nil.
+  Bei Beschwerden der Sicherheitshinweis (normal weiteratmen, ggf. abklären).
+
+## C6. Teststrategie
+
+**Kern (swift test)**
+- Recorder: Phasenwechsel vollständig und in Reihenfolge (3 pro Zyklus), geplant ≤ erkannt, dargestellte Zeit
+  übernommen; lange Frames; Pausen (Grund, Dauer, aktive Zeit eingefroren); Abbruch mitten im Zyklus
+  (vollständige Zyklen = nur fertige); regulärer Abschluss Quick 1/2/3 und Daily (35 Zyklen, 308 s).
+- Simulierte 60- und 120-Hz-Frame-Folgen (16,67 / 8,33 ms) inkl. Jitter und ausgelassener Frames: gleiche
+  Zyklen- und Phasenfolge, Erkennungsverzug ≤ 1 Frame (ohne Ausreißer).
+- Kein zweiter Zeitgeber: Quelltext-Test (kein `Timer`, kein `withAnimation`/`.animation` im Session-Code).
+- Record: Codable-Rundreise, alte Sessions ohne neue Felder, Verlauf pro Modus getrennt, Journal/Detail-Texte.
+- Haptik/Ton standardmäßig aus; Endton nur bei Einstellung und nur bei regulärem Ende.
+
+**UI (Simulator)**: iPhone 17e (390 pt) und 18 Pro; Accessibility-Größen (AX XL); VoiceOver-Ansagen; Reduce
+Motion; Hintergrund/zurück, Kontrollzentrum, Anruf-Simulation; Pause/Fortsetzen/Abbruch; Screenshots aller Zustände.
+**Gerät (manuell)**: 60 Hz (iPhone 17e) und 120 Hz (18 Pro, ProMotion) – beobachtete Bildrate und lange Intervalle
+im Session-Detail prüfen (vgl. docs/TIMING.md).
+
+## C7. Risiken
+
+1. **Referenzgrafik fehlt im Repo** – ohne sie nur Annäherung an „Gold + Glow“. Bitte unter `docs/design/reference/`.
+2. **VoiceOver bei 0,8 s Nachatmen** – Ansagen können sich überlappen (Mitigation siehe C4).
+3. **Paralleles Arbeiten mit der Design-Werkstatt** an `SessionHistoryView`, `TabScreens`, `HomeView`, Tokens –
+   Konfliktgefahr; Abstimmung vor dem Commit.
+4. **120 Hz in Simulatoren nicht prüfbar** – Aussagen zur Bildrate nur am Gerät; bis dahin als vorläufig markiert.
+5. **Synchronitätserwartung** – Nutzer könnten sich gedrängt fühlen, exakt mitzuatmen; Texte betonen das eigene Tempo,
+   die Kurve ist Orientierung.
+6. **Gold vs. Sage-Green-Designsystem** – Gold nur für die Atemkurve (Breathwork-Akzent), nicht für UI-Elemente;
+   Abstimmung mit der Design-Werkstatt.
+7. **Science Layer Release** bleibt bis zur Einzelfreigabe DEBUG; Inhalte sind in Release-Builds sonst nicht sichtbar.
+
+## C8. Schnitt (jeweils Stopp)
+
+C1 Kern (Recorder, Feedback, Verlauf, Tests) → C2 Bereit + Session + Kurve → C3 Abschluss, Verlauf, Detail,
+Journal/Fortschritt → C4 QS (Simulatoren, Accessibility, Unterbrechungen) und Gerätemessung.

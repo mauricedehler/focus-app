@@ -81,11 +81,12 @@ import Testing
 
     @Test func introUsesTheSharedComponents() throws {
         let intro = try text("Sources/FocusUI/Breathwork/BreathworkIntroViews.swift")
-        #expect(intro.contains("DrillDiscoverView(") && intro.contains("DrillInstructionsView(") && intro.contains("visual: .safety"))
-        #expect(intro.contains("BreathTexts.safetyItems") && intro.contains("NeuroIllustration(visual:"))
-        // Phase B: no session, no animation, no completion recorded.
-        for forbidden in ["SessionRecord", "CADisplayLink", "BreathSessionEngine", "model.save", "InstructionGate.markCompleted", "sensoryFeedback"] {
-            #expect(!intro.contains(forbidden), "Phase B must not contain \(forbidden)")
+        #expect(intro.contains("DrillDiscoverView(") && intro.contains("DrillInstructionsView(") && intro.contains("step.isSafety ? .safety"))
+        #expect(intro.contains("BreathInstructions.steps(mode)") && intro.contains("NeuroIllustration(visual:"))
+        #expect(BreathInstructions.steps(.quickReset).last?.paragraphs == BreathTexts.safetyItems)
+        // The intro screens carry no session logic (that lives in BreathSessionRun and the session controller).
+        for forbidden in ["SessionRecord", "CADisplayLink", "BreathSessionEngine", "model.save", "sensoryFeedback"] {
+            #expect(!intro.contains(forbidden), "intro must not contain \(forbidden)")
         }
         let discover = try text("Sources/FocusUI/Design/DrillIntroComponents.swift")
         #expect(discover.contains("var details: AnyView? = nil") && discover.contains("if let details { details }"))

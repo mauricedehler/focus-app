@@ -7,6 +7,7 @@ import FocusCore
 enum InstructionGate {
     enum Flow: Hashable {
         case saccades(SaccadeMode), convergence, peripheral(PeripheralMode), stroop(StroopMode), vor(VORMode), pursuit(PursuitMode)
+        case breath(BreathMode)
     }
 
     static let store: InstructionCompletionStore = {
@@ -25,6 +26,7 @@ enum InstructionGate {
         case .stroop(let mode): StroopIntro.steps[mode] ?? []
         case .vor(let mode): VORIntro.steps[mode] ?? []
         case .pursuit(let mode): PursuitIntro.steps[mode] ?? []
+        case .breath(let mode): BreathIntro.steps(mode)
         }
     }
 
@@ -47,6 +49,9 @@ enum InstructionGate {
         case .pursuit(let mode):
             return InstructionProtocol(drillId: SmoothPursuit.drillId, mode: mode.rawValue, drillVersion: SmoothPursuit.version,
                                        texts: texts)
+        case .breath(let mode):
+            // Same texts as the visual steps (`BreathIntro` is built from them), defined in FocusCore and tested there.
+            return BreathInstructions.instructionProtocol(mode)
         }
     }
 
@@ -58,6 +63,7 @@ enum InstructionGate {
         case .stroop(let mode): .stroopInstructions(mode)
         case .vor(let mode): .vorInstructions(mode)
         case .pursuit(let mode): .pursuitInstructions(mode)
+        case .breath(let mode): .breathInstructions(mode)
         }
     }
 
@@ -69,6 +75,7 @@ enum InstructionGate {
         case .stroop(let mode): .stroopReady(mode)
         case .vor(let mode): .vorReady(mode)
         case .pursuit(let mode): .pursuitReady(mode)
+        case .breath(let mode): .breathReady(mode)
         }
     }
 
@@ -76,6 +83,9 @@ enum InstructionGate {
     static func entryRoute(_ flow: Flow) -> AppRoute {
         store.isCompleted(instructionProtocol(flow)) ? readyRoute(flow) : instructionsRoute(flow)
     }
+
+    /// Instructions of this flow (current protocol version) were worked through before.
+    static func isCompleted(_ flow: Flow) -> Bool { store.isCompleted(instructionProtocol(flow)) }
 
     /// Only when the last step was finished – never on "Überspringen".
     static func markCompleted(_ flow: Flow) { store.markCompleted(instructionProtocol(flow)) }
