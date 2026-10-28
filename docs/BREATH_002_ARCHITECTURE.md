@@ -516,3 +516,27 @@ Werkstatt-Commit.
     Wenn gewünscht, lässt sich das später per `#if DEBUG` um die Daten ändern; nicht Teil dieser Phase.
 - **`DisplayNames.swift`:** Die Werkstatt-Änderungen sind weiter offen, daher sind die drei BREATH-002-Einträge weiter
   zurückgestellt (§13). Sie folgen nach dem Werkstatt-Commit als kleiner eigener Commit.
+
+## 15. Abschluss BREATH-002 (2026-10-28)
+
+**Commits nach dem Integrations-Commit `40cd032`:**
+
+| Commit | Inhalt |
+|---|---|
+| `afae4c1` fix: exclude box breathing science data from release builds | `BreathScienceItem` und `BoxBreathingScience` stehen in `#if DEBUG`, wie die Science-Layer-Vorschau selbst. Produktive Texte bleiben. |
+| `2acc49b` feat: add box breathing display metadata | `DisplayNames`: `neuroVisual` `.boxSquare`, `modeCount` über `BreathMode.modes(forDrill:)`, `equipment` = `BoxBreathingTexts.equipment`. Nach dem Werkstatt-Commit `96842f1` umgesetzt; BREATH-001 unverändert. |
+| `c35c84b` fix: name only active phases in box breathing ready points | `BoxBreathingTexts.readyPoints(_:)` nennt nur Phasen, die stattfinden. `readyPoints` (Classic) bleibt textgleich. |
+| `9c95e67` fix: stack box breathing facts with accessibility text sizes | `BoxFactRow` (privat in `BoxBreathingViews.swift`): bei Accessibility-Größen Bezeichnung über Wert. Gemeinsame Layouts unverändert. |
+
+**Damit erledigt:**
+- Die DisplayNames-Lücke aus §13.
+- Der Hinweis zu den Science-Texten im Release-Binary aus §14.
+
+**Unverändert:**
+- Datenformat v3, keine Migration.
+- Engine, Timing und BREATH-001 (Golden-Tests bit-identisch).
+- Hochformat-Sperre.
+- QC, Fixture und Diagnose bleiben DEBUG-only.
+
+**Prüfnachweise:** `BREATH_002_QA.md` §16, getrennt nach Unit-Tests, Simulator und Gerät. Für die externe
+Veröffentlichung stehen noch die finale Geräteabnahme und die Accessibility-Abnahme auf dem Gerät aus (QA §16.5).

@@ -373,3 +373,72 @@ mit DEBUG-QC). Die Release-Integration (Katalog und Navigation) ist **nur im Sim
 - `DisplayNames.swift` hat weiterhin offene Werkstatt-Änderungen. Die BREATH-002-Einträge (`neuroVisual`, `modeCount`,
   `equipment`) sind deshalb zurückgestellt; sie werden derzeit nirgends angezeigt (Architektur §13).
 - Release-Integration auf dem Gerät: nicht geprüft (siehe 15.2).
+
+## 16. Abschlussprüfung BREATH-002 (2026-10-28)
+
+Code-Stand der Prüfung: `9c95e67` (nach `afae4c1`, `2acc49b`, `c35c84b`).
+
+### 16.1 Unit- und Integrationstests, Builds
+
+- `swift test`: **592 Tests in 62 Suites bestanden.**
+  - Golden-Test BREATH-001 (`quick3`, `daily`, `dailyAbort`, `customSigh`) bit-identisch.
+  - Neu seit B5.2B:
+    - Science-Daten sind nur in DEBUG enthalten (Quelltextprüfung).
+    - DisplayNames-Einträge für BREATH-002.
+    - Bereit-Punkte je Muster.
+    - Faktenzeilen bei Accessibility-Schriftgrößen.
+- `xcodebuild` Debug und Release (iOS Simulator): beide `BUILD SUCCEEDED`, keine Compiler-Warnungen.
+- Release-Binary:
+  - **0 Treffer:** `FOCUS_QC_`, `xstart`, `xmodes`, `xsteps`, `xready`, `bstart`, `science:`, `v5-home`, `QCFixture`,
+    `QCLaunch`, `BREATH-VO`, `VoiceOverDiagnosis`, `TimingDiagnostics`, `ScienceLayerPreview`, `BoxBreathingScience`,
+    `BreathScienceItem` und Science-Quellen wie „Del Negro“.
+  - **Vorhanden (produktiv):** Box-Screens, Atemquadrat, Sicherheits-, Anleitungs- und Bereit-Texte.
+  - **Weiterhin enthalten, beabsichtigt:** die Evidenz-Referenzen der `DrillDefinition`. Das sind Katalog-Metadaten wie
+    bei jedem Drill und wie bei BREATH-001, nicht der Science Layer.
+- DEBUG: Der Science Layer von BREATH-002 öffnet über den QC-Pfad `science:breath-box-breathing` weiterhin
+  (5 untersucht / 2 plausibel / 4 offen).
+
+### 16.2 Simulator (Release-Build `9c95e67`, eigener Simulator „Breath QC iPhone 18 Pro“, App neu installiert, ohne QC-Route)
+
+| Prüfung | Ergebnis (aus der Oberfläche und den gespeicherten v3-Daten) |
+|---|---|
+| Classic vollständig | 12/12 Zyklen, `activeTrainingMs` 192 000, 48 Phasenwechsel, `completed`; Ergebnis 3:12 |
+| Custom 4-0-6-2, 1 min, mit Pause | Pflichtanleitung mit 5 Schritten (Haltephase entfällt), obere Seite gestrichelt; 5/5 Zyklen, 60 000 ms aktiv, 15 Phasenwechsel ohne `hold-full`, 1 Pause; Ergebnis 1:00, mit Pausen 1:08 |
+| Pause → Fortsetzen | Pause-Overlay, Fortsetzen ohne verlorene oder doppelte Phase |
+| Bereit-Punkt Custom | „Einatmen, ausatmen, halten – im ruhigen Takt“; zuvor wurde fälschlich jede Haltephase genannt, behoben in `c35c84b` |
+| BREATH-001 Quick Reset | goldene Kurve, „Zyklus 1 von 1“, 1 Zyklus, 9 s (8 800 ms); keine Box-Elemente |
+| Reduce Motion + größte Schrift (AX5), Classic | statisches Quadrat, aktuelle Seite hervorgehoben, kein Punkt, keine Füllung; Inhalt scrollbar, ✕ immer sichtbar, Pausentaste per Scrollen erreichbar; ✕ → „Training beenden“: „Atemübung beendet · Classic Box · 1 von 12“, gespeichert als `aborted` |
+| AX5 Moduswahl und Custom-Karte | Bezeichnung und Wert untereinander, kein Umbruch mitten im Wort mehr (behoben in `9c95e67`) |
+| Verlauf | Classic und Custom getrennt; BREATH-001 getrennt nach Quick Reset und Daily Regulation |
+| Neustart, Persistenz, Fortschritt | 4 Sessions erhalten; Fortschritt 4:46 gesamt, „Breathwork · Box Breathing 4:38 min“ (192 + 60 + 25,7 s) und „Physiologischer Seufzer 9 s“ |
+
+Danach sind die Einstellungen des QC-Simulators zurückgesetzt (Schrift „large“, Reduce Motion aus).
+
+**Simulator-Artefakt:** Im Simulator zählt die Rendering-Statistik fast jeden Display-Callback als verspätet. Das
+betrifft alle Sessions, auch BREATH-001, und ist kein Befund für das Gerät. Auf dem iPhone 16 Pro waren es
+0 verspätete Callbacks (§3, §12).
+
+**Kleinigkeiten, nicht behoben** (gemeinsame Komponenten, außerhalb von BREATH-002):
+- Bei AX5 trennt das System sehr lange Wörter in Fließtexten, z. B. „Achtsamkeitsübungen“.
+- Im Pause-Overlay füllt „FORTSETZEN“ die Taste fast ganz aus.
+- Abgeschnitten ist nichts. BREATH-001 verhält sich gleich.
+
+### 16.3 Gerät
+
+In dieser Abschlussprüfung gab es **keine neue Geräteprüfung**. Es gelten die Nachweise aus §3 und §12–§14 (Build
+`e35c055`/`36c95fe` mit DEBUG-QC). **Release-Integration, Bereit-Punkte und AX-Faktenzeilen sind nur im Simulator
+geprüft.**
+
+### 16.4 VoiceOver
+
+- Die Ansage-Logik der Sonderfälle ist durch Unit-Tests abgedeckt: Bei übersprungener Haltephase gibt es keine Ansage,
+  die beiden Haltephasen werden unterschieden, Ansagen werden nicht gestapelt.
+- Die echte Sprachausgabe für 3-s-Phasen, übersprungene Haltephase und BREATH-001 ist **nicht geprüft**: Der Simulator
+  hat keine VoiceOver-Sprachausgabe, und auf dem Gerät wurde die Prüfung vom Nutzer beendet (§13).
+- Das Thema bleibt Produktentscheidung: Eine eigene App-Stimme kommt ganz am Ende.
+
+### 16.5 Offen bis zur externen Veröffentlichung
+
+1. Finale End-to-End-Geräteabnahme des Release-Builds: Classic, Custom mit 0-s-Haltephase, Pause, Abbruch, Verlauf,
+   Fortschritt, BREATH-001.
+2. Accessibility-Abnahme auf dem Gerät: Reduce Motion, große Schrift und die VoiceOver-Sonderfälle aus 16.4.
