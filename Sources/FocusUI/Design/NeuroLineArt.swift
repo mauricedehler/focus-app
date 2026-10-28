@@ -40,6 +40,9 @@ enum NeuroVisual: String, CaseIterable {
     /// inhale, right side down = exhale, bottom = hold after the exhale (hero; one side highlighted for the instructions).
     /// The side lengths never stand for durations; the session animation follows later (B3).
     case boxSquare, boxInhale, boxHoldFull, boxExhale, boxHoldEmpty
+    /// Box Breathing, Science Layer hero only: the same square, small and in the top right, so the title block bottom
+    /// left stays free (the shared hero geometry is unchanged).
+    case boxSquareCompact
 }
 
 enum NeuroAsset {
@@ -284,6 +287,7 @@ struct NeuroLineArtCanvas: View {
             case .boxHoldFull: drawBoxSquare(pen, highlight: .holdFull)
             case .boxExhale: drawBoxSquare(pen, highlight: .exhale)
             case .boxHoldEmpty: drawBoxSquare(pen, highlight: .holdEmpty)
+            case .boxSquareCompact: drawBoxSquare(pen, highlight: nil, corners: Self.boxCornersCompact)
             }
         }
     }
@@ -752,12 +756,17 @@ struct NeuroLineArtCanvas: View {
 
     /// Corners in cycle order: start bottom left, inhale up, hold to the right, exhale down, hold to the left.
     static let boxCorners = [CGPoint(x: 90, y: 120), CGPoint(x: 90, y: 20), CGPoint(x: 190, y: 20), CGPoint(x: 190, y: 120)]
+    /// Science Layer hero: 52 × 52 in the top right of the design space (y ≤ 64 of 140), clear of the title block.
+    static let boxCornersCompact = [CGPoint(x: 200, y: 64), CGPoint(x: 200, y: 12), CGPoint(x: 252, y: 12), CGPoint(x: 252, y: 64)]
 
-    private func drawBoxSquare(_ pen: Pen, highlight: BreathPhase?) {
-        let c = Self.boxCorners
+    private func drawBoxSquare(_ pen: Pen, highlight: BreathPhase?, corners: [CGPoint] = NeuroLineArtCanvas.boxCorners) {
+        let c = corners
+        let side = c[3].x - c[0].x
+        let scale = side / 100
         let sides: [(BreathPhase, CGPoint, CGPoint)] = [(.inhale, c[0], c[1]), (.holdFull, c[1], c[2]), (.exhale, c[2], c[3]), (.holdEmpty, c[3], c[0])]
-        pen.glow(at: CGPoint(x: 140, y: 70), radius: 70, opacity: 0.06)
-        pen.shade(Path(roundedRect: CGRect(x: 90, y: 20, width: 100, height: 100), cornerRadius: 10), opacity: 0.06)
+        let center = CGPoint(x: (c[0].x + c[2].x) / 2, y: (c[1].y + c[0].y) / 2)
+        pen.glow(at: center, radius: 70 * scale, opacity: 0.06)
+        pen.shade(Path(roundedRect: CGRect(x: c[1].x, y: c[1].y, width: side, height: side), cornerRadius: 10 * scale), opacity: 0.06)
         for (phase, a, b) in sides {
             let skipped = skippedPhases.contains(phase)
             let emphasised = !skipped && (highlight == nil || highlight == phase)
@@ -765,10 +774,11 @@ struct NeuroLineArtCanvas: View {
             guard !skipped else { continue }
             // Small direction mark in the middle of the side (calm, no arrowheads at the corners).
             let m = CGPoint(x: (a.x + b.x) / 2, y: (a.y + b.y) / 2)
-            let d = CGPoint(x: (b.x - a.x) / 100, y: (b.y - a.y) / 100)
+            let d = CGPoint(x: (b.x - a.x) / side, y: (b.y - a.y) / side)
             let n = CGPoint(x: -d.y, y: d.x)
-            pen.line(CGPoint(x: m.x - 5 * d.x + 4 * n.x, y: m.y - 5 * d.y + 4 * n.y), m, opacity: emphasised ? 0.7 : 0.2)
-            pen.line(CGPoint(x: m.x - 5 * d.x - 4 * n.x, y: m.y - 5 * d.y - 4 * n.y), m, opacity: emphasised ? 0.7 : 0.2)
+            let k = max(0.6, scale)
+            pen.line(CGPoint(x: m.x - 5 * k * d.x + 4 * k * n.x, y: m.y - 5 * k * d.y + 4 * k * n.y), m, opacity: emphasised ? 0.7 : 0.2)
+            pen.line(CGPoint(x: m.x - 5 * k * d.x - 4 * k * n.x, y: m.y - 5 * k * d.y - 4 * k * n.y), m, opacity: emphasised ? 0.7 : 0.2)
         }
         // The guiding dot: at the start of the cycle (hero) or at the end of the highlighted side.
         let dot: CGPoint
@@ -776,8 +786,8 @@ struct NeuroLineArtCanvas: View {
         case .some(let phase): dot = sides.first { $0.0 == phase }?.2 ?? c[0]
         case nil: dot = c[0]
         }
-        pen.glow(at: dot, radius: 16)
-        pen.dot(dot, r: 4.5)
+        pen.glow(at: dot, radius: 16 * max(0.6, scale))
+        pen.dot(dot, r: 4.5 * max(0.7, scale))
     }
 
     // MARK: Lateral view of the brain (anatomical outline, main sulci, cerebellum, brainstem)

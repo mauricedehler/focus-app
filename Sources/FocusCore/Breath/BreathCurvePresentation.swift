@@ -130,7 +130,9 @@ public struct BreathSessionLabels: Sendable, Equatable {
             cycleText = nil
             targetText = BreathTexts.targetText(targetSeconds)
             targetProgress = targetMs > 0 ? min(1, f.trainingMs / targetMs) : nil
-            finishingNote = started && f.stage != .finished && f.trainingMs >= targetMs ? BreathTexts.finishingNote : nil
+            // BREATH-002 has its own wording: the last cycle simply runs to its end (no pressure to finish a hold).
+            let note = configuration.drillId == BoxBreathing.drillId ? BoxBreathingTexts.finishingNote : BreathTexts.finishingNote
+            finishingNote = started && f.stage != .finished && f.trainingMs >= targetMs ? note : nil
         }
     }
 }

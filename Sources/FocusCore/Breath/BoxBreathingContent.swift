@@ -110,6 +110,19 @@ extension BoxBreathingTexts {
     /// Text on the ready screen while the session flow is not built yet (B2).
     public static let sessionPending = "Die geführte Atemsession folgt im nächsten Entwicklungsschritt."
 
+    /// After the target time (BREATH-002 only; BREATH-001 keeps `BreathTexts.finishingNote`).
+    public static let finishingNote = "Der letzte Zyklus läuft noch zu Ende."
+
+    /// Quiet reminder shown during both holds, never forcing a hold.
+    public static let holdHint = "Locker bleiben · Nicht pressen"
+    /// The same reminder for VoiceOver (no "·").
+    public static let holdHintSpoken = "Locker bleiben, nicht pressen"
+
+    /// The hold reminder for a phase (nil outside the holds).
+    public static func holdHint(_ phase: BreathPhase?) -> String? {
+        phase == .holdFull || phase == .holdEmpty ? holdHint : nil
+    }
+
     /// Detail view of a stored box session (the figure is a modelled guide).
     public static let figureNote = "Das Quadrat zeigt einen modellierten Atemtakt, kein gemessenes Atemvolumen."
 }

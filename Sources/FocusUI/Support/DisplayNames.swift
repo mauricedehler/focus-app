@@ -126,7 +126,7 @@ extension DrillDefinition {
         case StroopClap.drillId: StroopMode.allCases.count
         case VORCancellation.drillId: VORMode.allCases.count
         case SmoothPursuit.drillId: PursuitMode.allCases.count
-        case PhysiologicalSigh.drillId: BreathMode.allCases.count
+        case PhysiologicalSigh.drillId: BreathMode.modes(forDrill: PhysiologicalSigh.drillId).count
         default: nil
         }
     }

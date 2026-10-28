@@ -289,7 +289,7 @@ public enum BoxBreathingTexts {
             + [subtitle, goal, possibleBenefit, equipment, durationTile, coreStatement, introDescription, whyFourPhasesTitle,
                whyFourPhases, selfRegulationTitle, selfRegulation, holdsTitle, holdsNote, evidenceNote, introNote, modeChoiceTitle,
                noScoreNote, designParameterNote, modesNote, skipped, unequalNote, sessionPending, figureNote, customTitle, durationTitle,
-               instructionsDone, instructionsOpen,
+               instructionsDone, instructionsOpen, finishingNote, holdHint, holdHintSpoken,
                endExplanation(.classic()), endExplanation(custom), spokenPattern(custom.pattern)]
             + readyPoints + readySafety
             + [BoxPattern.classic, custom.pattern].flatMap { BoxBreathingInstructions.steps($0).flatMap { [$0.title] + $0.paragraphs } }

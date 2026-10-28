@@ -108,13 +108,12 @@ Offene Fragen für das Gerät:
 - **Kontrast** (rechnerisch, Tokens):
   - Countdown `textPrimary` #F1F3EF und Phasenwort `accentText` #B3EED8 auf Schwarz: beide deutlich über 7:1.
   - Die Linien des Quadrats sind dekorativ und müssen kein Kontrastziel erfüllen.
-- **Querformat:** **nicht geprüft.**
-  - Die App erlaubt Querformat (`UISupportedInterfaceOrientations`).
-  - Das Session-Layout hat eine feste Höhe für das Quadrat (340 pt, 300 pt bei Accessibility-Größen). Im Querformat
-    (etwa 400 pt Höhe) dürfte es zusammen mit Kopfzeile, Ziel und Pausentaste nicht passen. **Risiko: Überlagerung
-    oder Abschneiden.**
-  - Auf dem eigenen Simulator ließ sich das nicht drehen, ohne die Simulatoren der Werkstatt zu beeinflussen. Deshalb
-    ist es nicht geprüft.
+- **Querformat:** *Korrigiert in B5.1.* Die Aussage in B4, die App erlaube Querformat, stimmte für die Sessions nicht.
+  - Die Projektdatei erlaubt Querformat, aber der App-Delegate liefert `OrientationLock.mask`, standardmäßig
+    **Hochformat**. Nur einzelne Screens fordern Querformat an (Sakkaden, Peripherie, Pursuit).
+  - Breathwork-Sessions laufen deshalb immer im Hochformat. Das Risiko „Überlagerung im Querformat“ betraf sie nie.
+  - Das adaptive Layout aus B5.1 ist im QC-Querformat geprüft (Simulator, §11). Ob die Box-Session auf dem Gerät
+    Querformat bekommen soll, ist eine offene Produktentscheidung.
 
 ## 8. Wissenschaft und Sicherheit (Texte der aktiven Session)
 
@@ -179,8 +178,24 @@ Geprüft gegen `docs/BREATH_002_SCIENCE.md`:
    - Wie wirkt der Sprung bei übersprungener Haltephase?
 4. **Bedienung auf dem Gerät:** Pause per Taste, Fortsetzen, Abbruch.
 5. **Reduce Motion und große Schrift auf dem Gerät,** auch zusammen mit VoiceOver.
-6. **Querformat** der Session prüfen und danach entscheiden: eigenes Layout oder Hochformat für die Session.
+6. **Querformat:** Das adaptive Layout ist da (B5.1). Offen ist, ob die Box-Session die bestehende Hochformat-Sperre
+   aufheben soll (Produktentscheidung).
 7. **Textvorschläge** aus §8 freigeben oder verwerfen.
 8. **Hero des Science Layers** (§9.2) freigeben oder verwerfen.
 9. **Werkstatt:** Registrierung und `modeCount` warten auf deren Commit von `DisplayNames.swift` und
    `NeuroResetTests.swift`.
+
+## 11. Nachtrag B5.1 – Simulator-QA (eigener Simulator „Breath QC iPhone 18 Pro“, keine Geräteprüfung)
+
+- **Hochformat:** großes Quadrat, Countdown und Phasenwort lesbar; „Locker bleiben · Nicht pressen“ unter dem Quadrat
+  nur in den Haltephasen, ohne den Countdown zu überdecken; Pausentaste erreichbar.
+- **Querformat** (DEBUG-Schalter `FOCUS_QC_ORIENTATION=landscape` setzt die app-eigene Sperre): kompaktes Quadrat
+  links, Texte und Steuerung rechts, nichts abgeschnitten.
+- **Sehr große Schrift und Reduce Motion:**
+  - Im Hochformat ist der Inhalt scrollbar; Kopfzeile und Quadrat bleiben ganz sichtbar, das Trainingsziel bricht um.
+  - Im Querformat liegt die runde Pausentaste im scrollbaren Bereich. Die Unterbrechen-Taste (✕) oben bleibt immer
+    sichtbar.
+- **Science-Hero:**
+  - Bei normaler Schrift steht das kompakte Quadrat oben rechts, frei vom Titel.
+  - Bei Accessibility-Schriftgrößen tritt die Figur zurück, weil der größere Titel sie sonst erreichen würde; das gilt
+    nur für BREATH-002.

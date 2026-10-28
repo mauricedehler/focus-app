@@ -127,6 +127,9 @@ struct ScienceContent {
     let claims: [ScienceClaim]
     let notMeasured: [String]
     var diplopia: DiplopiaGuide? = nil
+    /// The hero figure steps back at accessibility text sizes, where the larger title would reach it (BREATH-002's
+    /// compact square); false for every other drill, whose hero stays as it is.
+    var hidesHeroFigureAtLargeText = false
     /// Drill-specific names of the three levels (BREATH-002: studied / plausible / not sufficiently established);
     /// nil keeps the standard names of every other drill.
     var levelNames: [EvidenceLevel: (title: String, short: String, definition: String)]? = nil
@@ -261,7 +264,8 @@ extension ScienceContent {
             names[level[l]!] = (BoxBreathingScience.levelTitle(l), short[l]!, BoxBreathingScience.levelDefinition(l))
         }
         return ScienceContent(
-            drillTitle: BoxBreathing.name, visual: .boxSquare,
+            // Hero: the compact square in the top right, so it never runs into the title block (bottom left).
+            drillTitle: BoxBreathing.name, visual: .boxSquareCompact,
             figure: ScienceFigure(visual: .boxSquare,
                                   caption: "Ein Zyklus des klassischen Musters – modelliert, nicht gemessen. " + BoxBreathingTexts.designParameterNote,
                                   values: BoxBreathingTexts.protocolRows(.classic).map { ($0.title, $0.value) }),
@@ -270,12 +274,14 @@ extension ScienceContent {
                              source: item.reference, status: item.source == .checked ? .verified : .textbook)
             },
             notMeasured: BoxBreathingScience.notMeasured,
+            hidesHeroFigureAtLargeText: true,
             levelNames: names)
     }()
 }
 
 struct ScienceLayerPreview: View {
     let drillId: String
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var expanded: Set<UUID> = []
     private var content: ScienceContent { .forDrill(drillId) }
 
@@ -308,6 +314,7 @@ struct ScienceLayerPreview: View {
     private var hero: some View {
         ZStack(alignment: .bottomLeading) {
             NeuroHero(visual: content.visual, height: 168)
+                .opacity(content.hidesHeroFigureAtLargeText && dynamicTypeSize.isAccessibilitySize ? 0 : 1)
             LinearGradient(colors: [.clear, FocusColor.backgroundPrimary.opacity(0.85)], startPoint: .center, endPoint: .bottom)
             VStack(alignment: .leading, spacing: 4) {
                 SectionLabel(text: "Die Wissenschaft hinter der Übung", color: FocusColor.sageGreen)

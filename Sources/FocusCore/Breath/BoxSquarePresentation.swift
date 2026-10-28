@@ -85,6 +85,32 @@ public struct BoxSquarePresentation: Sendable, Equatable {
     }
 }
 
+// MARK: Session layout geometry (B5.1)
+
+/// Size of the breathing square on the session screen, from the available space (points). Portrait: large and central,
+/// leaving room for header, phase texts, target and pause button (more with accessibility text sizes). Landscape
+/// (compact height): smaller, on the left, at most half the width – the texts and controls sit next to it.
+public enum BoxSessionGeometry {
+    public static let maxSide: CGFloat = 340
+    public static let minSide: CGFloat = 150
+
+    public static func isLandscape(_ size: CGSize, compactHeight: Bool) -> Bool { compactHeight || size.width > size.height }
+
+    public static func portraitSide(_ size: CGSize, accessibilityText: Bool) -> CGFloat {
+        let reserved: CGFloat = accessibilityText ? 420 : 330
+        return max(180, min(maxSide, size.width - 32, size.height - reserved))
+    }
+
+    public static func landscapeSide(_ size: CGSize) -> CGFloat {
+        max(minSide, min(size.height - 64, size.width * 0.5))
+    }
+
+    /// Countdown and preparation digits scale with the square, so they always fit inside it.
+    public static func countdownPointSize(side: CGFloat) -> CGFloat { side * 0.24 }
+    /// Inner padding of the centre text.
+    public static func centerInset(side: CGFloat) -> CGFloat { side * 0.16 }
+}
+
 // MARK: Cues at a phase start (haptics, VoiceOver)
 
 /// What a phase start triggers. The controller plays exactly these – no cue of its own.

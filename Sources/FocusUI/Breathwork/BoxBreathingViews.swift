@@ -314,87 +314,134 @@ struct BoxReadyView: View {
         .tint(FocusColor.sageGreen)
     }
 }
-// MARK: Session (B3)
+// MARK: Session (B3, adaptive in B5.1)
 
-/// The session screen: the breathing square in the centre with the phase countdown and the phase word inside it, the
-/// target and its quiet progress line below, the pause button. Same header and controls as BREATH-001. All values come
-/// from the controller, which derives them from the engine frame (no timer, no animation clock).
+/// The session screen. Portrait: the large breathing square in the centre, the phase countdown and word inside it, the
+/// phase name and – during the holds – "Locker bleiben · Nicht pressen" below, then target, progress and the pause
+/// button. Landscape (compact height): a smaller square on the left, everything else on the right, so no control is cut
+/// off. The square size comes from the available space; countdown and word scale with it. All values come from the
+/// controller, which derives them from the engine frame (no timer, no animation clock).
 struct BoxSessionLayout: View {
     let controller: BreathworkSessionController
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     var body: some View {
-        let c = controller
-        let l = c.labels
-        VStack(spacing: 0) {
-            ZStack {
-                Text("TRAINING").focusFont(.screenLabel).foregroundStyle(FocusColor.textSecondary)
-                HStack {
-                    Button { c.pause() } label: {
-                        Image(systemName: "xmark").font(.system(size: 19, weight: .light)).foregroundStyle(FocusColor.textPrimary)
-                            .frame(width: 44, height: 44)
+        GeometryReader { geo in
+            let landscape = BoxSessionGeometry.isLandscape(geo.size, compactHeight: verticalSizeClass == .compact)
+            VStack(spacing: 0) {
+                header
+                if landscape {
+                    HStack(alignment: .center, spacing: FocusSpacing.l) {
+                        square(side: BoxSessionGeometry.landscapeSide(geo.size))
+                        ScrollView(.vertical) { details.padding(.vertical, FocusSpacing.s) }
+                            .scrollBounceBehavior(.basedOnSize)
+                            .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Training unterbrechen")
-                    .opacity(c.isPaused ? 0 : 1)
-                    Spacer()
+                    .padding(.horizontal, FocusSpacing.l)
+                    .frame(maxHeight: .infinity)
+                } else {
+                    // Centred when it fits; scrollable with large text sizes, so neither the square nor the controls are cut off.
+                    ScrollView(.vertical) {
+                        VStack(spacing: 0) {
+                            Spacer(minLength: FocusSpacing.s)
+                            square(side: BoxSessionGeometry.portraitSide(geo.size, accessibilityText: dynamicTypeSize.isAccessibilitySize))
+                            details.padding(.top, FocusSpacing.s)
+                            Spacer(minLength: FocusSpacing.s)
+                        }
+                        .frame(minHeight: max(0, geo.size.height - 56))
+                    }
+                    .scrollBounceBehavior(.basedOnSize)
                 }
             }
-            .padding(.horizontal, FocusSpacing.xs)
-            Spacer(minLength: FocusSpacing.s)
-            ZStack {
-                BoxSquareRepresentable(view: c.figure)
-                center(c, l)
-                    .padding(FocusSpacing.xl)
-            }
-            .frame(height: dynamicTypeSize.isAccessibilitySize ? 300 : 340)
-            .padding(.horizontal, FocusSpacing.s)
-            if let phase = l.phase {
-                Text(BoxBreathingTexts.phaseTitle(phase)).focusFont(.secondary).foregroundStyle(FocusColor.textSecondary)
-                    .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, FocusSpacing.l).padding(.top, FocusSpacing.s)
-                    .accessibilityHidden(true)                                // part of the centre element
-            }
-            Spacer(minLength: FocusSpacing.s)
-            VStack(spacing: FocusSpacing.s) {
-                if let target = l.targetText {
-                    Text(target).focusFont(.secondary).foregroundStyle(FocusColor.textSecondary).monospacedDigit()
-                    ProgressTrack(value: c.targetProgress, height: 3).frame(width: 200).accessibilityHidden(true)
-                    if let note = l.finishingNote {
-                        Text(note).focusFont(.statLabel).foregroundStyle(FocusColor.textMuted).multilineTextAlignment(.center)
-                    }
-                }
-                Text(BoxBreathingTexts.figureNote).focusFont(.statLabel).foregroundStyle(FocusColor.textMuted)
-                    .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-            }
-            .padding(.horizontal, FocusSpacing.l)
-            RoundPauseButton(action: { c.pause() })
-                .opacity(c.isPaused ? 0 : 1)
-                .disabled(c.isPaused)
-                .padding(.top, FocusSpacing.l)
-                .padding(.bottom, FocusSpacing.xl)
+            .frame(width: geo.size.width, height: geo.size.height)
         }
     }
 
-    /// Inside the square: preparation countdown, or the phase countdown with the phase word below it.
+    private var header: some View {
+        let c = controller
+        return ZStack {
+            Text("TRAINING").focusFont(.screenLabel).foregroundStyle(FocusColor.textSecondary)
+            HStack {
+                Button { c.pause() } label: {
+                    Image(systemName: "xmark").font(.system(size: 19, weight: .light)).foregroundStyle(FocusColor.textPrimary)
+                        .frame(width: 44, height: 44)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Training unterbrechen")
+                .opacity(c.isPaused ? 0 : 1)
+                Spacer()
+            }
+        }
+        .padding(.horizontal, FocusSpacing.xs)
+    }
+
+    /// The square with the countdown inside; the drawing itself is the layer view (`BoxSquareView`).
+    private func square(side: CGFloat) -> some View {
+        ZStack {
+            BoxSquareRepresentable(view: controller.figure)
+            center(controller, controller.labels, side: side)
+                .padding(BoxSessionGeometry.centerInset(side: side))
+        }
+        .frame(width: side, height: side)
+        .frame(maxWidth: .infinity)
+    }
+
+    /// Phase name, the hold reminder, target and progress, the pause button.
+    private var details: some View {
+        let c = controller
+        let l = c.labels
+        return VStack(spacing: FocusSpacing.s) {
+            if let phase = l.phase {
+                Text(BoxBreathingTexts.phaseTitle(phase)).focusFont(.secondary).foregroundStyle(FocusColor.textSecondary)
+                    .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                    .accessibilityHidden(true)                                // part of the centre element
+            }
+            // Always the same height, so nothing moves when a hold starts; read by VoiceOver when focused (never announced).
+            Text(BoxBreathingTexts.holdHint).focusFont(.statLabel).foregroundStyle(FocusColor.accentText.opacity(0.8))
+                .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                .opacity(BoxBreathingTexts.holdHint(l.phase) == nil ? 0 : 1)
+                .accessibilityLabel(BoxBreathingTexts.holdHintSpoken)
+                .accessibilityHidden(BoxBreathingTexts.holdHint(l.phase) == nil)
+            if let target = l.targetText {
+                Text(target).focusFont(.secondary).foregroundStyle(FocusColor.textSecondary).monospacedDigit()
+                    .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, FocusSpacing.xs)
+                ProgressTrack(value: c.targetProgress, height: 3).frame(width: 200).accessibilityHidden(true)
+                if let note = l.finishingNote {
+                    Text(note).focusFont(.statLabel).foregroundStyle(FocusColor.textMuted).multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            Text(BoxBreathingTexts.figureNote).focusFont(.statLabel).foregroundStyle(FocusColor.textMuted)
+                .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+            RoundPauseButton(action: { c.pause() })
+                .opacity(c.isPaused ? 0 : 1)
+                .disabled(c.isPaused)
+                .padding(.top, FocusSpacing.s)
+                .padding(.bottom, FocusSpacing.m)
+        }
+        .padding(.horizontal, FocusSpacing.l)
+    }
+
+    /// Inside the square: preparation countdown, or the phase countdown with the phase word below it; both scale with
+    /// the square, so the countdown is never cut off.
     @ViewBuilder
-    private func center(_ c: BreathworkSessionController, _ l: BreathSessionLabels) -> some View {
+    private func center(_ c: BreathworkSessionController, _ l: BreathSessionLabels, side: CGFloat) -> some View {
         VStack(spacing: FocusSpacing.xs) {
             if let n = c.countdown {
                 Text(BreathTexts.preparationTitle).focusFont(.secondary).foregroundStyle(FocusColor.textSecondary)
-                Text("\(n)").font(.system(size: 56, weight: .ultraLight).monospacedDigit()).foregroundStyle(FocusColor.textPrimary)
-            } else if let phase = l.phase {
+                    .lineLimit(2).minimumScaleFactor(0.6).multilineTextAlignment(.center)
+                Text("\(n)").font(.system(size: side * 0.2, weight: .ultraLight).monospacedDigit()).foregroundStyle(FocusColor.textPrimary)
+            } else if l.phase != nil {
                 Text(c.phaseSeconds.map(String.init) ?? "")
-                    .font(.system(size: dynamicTypeSize.isAccessibilitySize ? 64 : 76, weight: .ultraLight).monospacedDigit())
+                    .font(.system(size: BoxSessionGeometry.countdownPointSize(side: side), weight: .ultraLight).monospacedDigit())
                     .foregroundStyle(FocusColor.textPrimary)
                     .lineLimit(1).minimumScaleFactor(0.5)
                 Text(l.phaseWord ?? "").tracking(4)
                     .focusFont(.cardTitle).foregroundStyle(FocusColor.accentText)
-                    .lineLimit(1).minimumScaleFactor(0.6)
+                    .lineLimit(1).minimumScaleFactor(0.5)
                     .accessibilityHidden(true)
-                Color.clear.frame(height: 0)
-                    .accessibilityHidden(true)
-                    .id(phase)
             }
         }
         .accessibilityElement(children: .ignore)

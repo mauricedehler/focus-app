@@ -411,3 +411,55 @@ bewerten.
 
 **Nicht sichtbar bis zur Registrierung:** Box-Sessions erscheinen im Box-Verlauf, aber nicht in der Breathwork-Karte
 des Fortschritts. `BreathworkActivity` liest `DrillCatalog.breathworkDrillIds`, und dort steht BREATH-002 noch nicht.
+
+## 12. Stand nach B5.1 (2026-10-27, nicht committet) und Voraussetzungen für B5.2
+
+B4 ist als `c3d84c2` committet. Die Werkstatt hat `b1c1c41` committet; `DisplayNames.swift` und
+`NeuroResetTests.swift` sind frei.
+
+**Umgesetzt in B5.1:**
+- **Sicherheitstexte, nur BREATH-002:**
+  - Hinweis nach dem Trainingsziel: „Der letzte Zyklus läuft noch zu Ende.“ (`BoxBreathingTexts.finishingNote`;
+    BREATH-001 behält „Letzten Atemzyklus vollständig beenden.“);
+  - in beiden Haltephasen „Locker bleiben · Nicht pressen“, unter dem Quadrat, mit festem Platz und für VoiceOver
+    lesbar, wird aber nie angesagt.
+- **Science-Hero:** kompakte Variante `boxSquareCompact` oben rechts, nur für BREATH-002. Bei Accessibility-
+  Schriftgrößen tritt sie zurück. Die gemeinsame Hero-Geometrie ist unverändert.
+- **Adaptives Session-Layout:**
+  - Die Größen stehen in `BoxSessionGeometry` (Kern, getestet).
+  - Hochformat: großes Quadrat, scrollbar bei großer Schrift. Querformat: kompaktes Quadrat links, Steuerung rechts.
+  - Keine neue Ausrichtungssperre; die bestehende `OrientationLock` (Hochformat) gilt weiter.
+- **`modeCount`:** BREATH-001 zählt wieder seine eigenen 2 Modi
+  (`BreathMode.modes(forDrill: PhysiologicalSigh.drillId).count`).
+- **QC (nur DEBUG):** `FOCUS_QC_ORIENTATION=landscape` für Screenshots des adaptiven Layouts.
+
+**Warum BREATH-002 noch nicht registriert ist:** Jede Registrierung würde die Übung in Release sichtbar machen.
+- In `DrillCatalog.registry()`, aber nicht im Breathwork-Katalog: `AppModel.drills` zeigt jeden registrierten Drill
+  außerhalb von `breathworkDrillIds` im **Trainingsbereich**.
+- Im Breathwork-Katalog: `AppModel.breathworkDrills` zeigt eine Karte im **Breathwork-Tab**.
+
+**Benötigte Änderungen für B5.2 (öffentliche Freischaltung, erst nach der Abnahme):**
+1. `DrillCatalog.breathwork = [PhysiologicalSigh.drill, BoxBreathing.drill]`. Damit folgen automatisch:
+   - `registry()`,
+   - `breathworkDrillIds`, also `BreathworkActivity` (Fortschrittskarte, Home-Zeile),
+   - das Breathwork-Symbol in `SessionHistoryView`,
+   - die Verteilung „Breathwork · Box Breathing“.
+2. `NeuroResetTests`: die erwartete Registry-Liste um `BoxBreathing.drillId` ergänzen.
+3. DEBUG-Sperren aufheben:
+   - `BoxBreathingViews.swift` und `BoxSquareView.swift` ohne `#if DEBUG`;
+   - in `AppRouter` die Box-Routen aus dem DEBUG-Block holen;
+   - in `RootView` die Ziele `.neuroDrill(BoxBreathing.drillId)` und `.neuroDrillHistory(BoxBreathing.drillId)` sowie
+     die Box-Routen aus `#if DEBUG` holen, ebenso den Zweig `#else` für Plattformen ohne UIKit;
+   - in `BreathworkSessionViews` (Figur und Layout) das `#if DEBUG` entfernen.
+   - Die QC-Pfade bleiben in DEBUG.
+4. `DisplayNames.swift` (keine Werkstatt-Datei mehr in Arbeit):
+   - `neuroVisual`: `case BoxBreathing.drillId: .boxSquare`;
+   - `modeCount`: `case BoxBreathing.drillId: BreathMode.modes(forDrill: BoxBreathing.drillId).count`;
+   - `equipment`: `BoxBreathingTexts.equipment`.
+5. `BreathworkViews` (Kartenmetadaten): `breathworkSubtitle` „Atmen im Quadrat“, `breathworkMeta` „3 Min oder
+   1–5 Min“ und die gesprochene Fassung.
+6. Science Layer bleibt in Release gesperrt, wie bei BREATH-001.
+7. Tests anpassen, die heute „nicht erreichbar“ festschreiben (`BoxBreathingIntroTests`, `BoxBreathingSessionTests`,
+   `BoxBreathingQualityTests`): Erreichbarkeit nur über den Katalog, Release-Binary mit Box-UI, QC weiterhin ohne.
+8. **Voraussetzung:** abgeschlossene Geräteabnahme (VoiceOver, Haptik, Subjektives, Pause und Fortsetzen per Tipp,
+   Reduce Motion auf dem Gerät) und die Entscheidung zum Querformat.

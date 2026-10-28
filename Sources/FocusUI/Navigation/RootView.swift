@@ -176,6 +176,11 @@ enum QCLaunch {
                                                    ("profile", .profile)].first(where: { $0.0 == tab })?.1 {
             router.selectedTab = t
         }
+        // `FOCUS_QC_ORIENTATION=landscape`: the app's own orientation lock (`OrientationLock`, portrait by default) is set to
+        // landscape for QC screenshots of adaptive layouts on the own simulator; no simulator or system setting changes.
+        if env["FOCUS_QC_ORIENTATION"] == "landscape" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { OrientationLock.set(.landscapeRight) }
+        }
         guard let path = env["FOCUS_QC_PATH"], router.path.isEmpty else { return }
         for item in path.split(separator: ",").map(String.init) {
             let parts = item.split(separator: ":", maxSplits: 1).map(String.init)
