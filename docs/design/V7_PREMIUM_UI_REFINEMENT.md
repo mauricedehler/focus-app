@@ -230,3 +230,202 @@ Scroll-Schutz, Kalenderlogik und Daten, fünf Tabs.
 - **Gefunden und behoben:** Bei `.xxLarge` stießen „Breathwork“ und „Fortschritt“ auf dem 17e aneinander. Ein
   Innenabstand von 3 pt und eine Mindestskalierung von 0,75 halten jetzt einen Zwischenraum.
 - **Tests:** drei neue V7.2-Regressionstests in `HomeV7Tests` für Header, Kalender und Navigation.
+
+## 9. V7.3 – Trainingsliste und Icon-System (Stand 28.10.2026, nicht committed)
+
+**Unverändert:**
+- Hero, Header, Kalender, Navigation, Scroll-Schutz.
+- Empfehlungs- und Auswahlregel, Reihenfolge, Ziel beim Antippen, Protokolle, Daten.
+- Kategorienamen (siehe Vorschlag unten, wartet auf Freigabe).
+
+**Gestaltung:**
+- **Karte:** in der Türkis-Familie der Hero-Karte, aber leiser – leichter vertikaler Verlauf, feiner Mint-Rand (bei
+  „Kontrast erhöhen“ Haarlinie), Radius 22. Kein Lichtraum, kein Glow, damit die Hero-Karte führt.
+- **Zeilen:** mindestens 66 pt. Titel 16,5 pt semibold, Unterzeile 13 pt (vorher 12) für bessere Lesbarkeit;
+  Trennlinien eingerückt.
+- **Icon-Kachel `DrillTile`:** 44 pt, Radius 13, tieftürkiser Verlauf und feiner Lichtrand oben – Tiefe ohne Schein.
+  Symbole einheitlich 20 pt medium, einfarbig Mint.
+
+### Icon-Konzept (SF Symbols, eine Familie, eine Farbe)
+
+| Übung | Symbol | Bezug zur Aufgabe |
+|---|---|---|
+| Präzise Sakkaden | `eye` | Blick als Werkzeug; Blicksprünge zwischen zwei Zielen |
+| Konvergenz & Divergenz | `arrow.down.right.and.arrow.up.left` | zusammen- und auseinanderlaufende Pfeile = nah ↔ fern |
+| Peripheres Sehen & Tippen | `scope` | zentrale Fixation mit Blickfeld und Randmarken |
+| Stroop-Klatschen | `hands.clap` | Klatschen bei Konflikt (Go/No-Go, Realitätsmodus) |
+| VOR-Unterdrückung | `gyroscope` (neu, vorher `arrow.left.and.right`) | Drehung und Gleichgewicht: Kopf und Ziel drehen gemeinsam; die App misst im Display-Modus die Gerätedrehung |
+| Unendlicher Daumen-Kreis | `infinity` | liegende Acht, der der Blick folgt |
+
+- `rotate.3d` geprüft und verworfen: wirkt in 20 pt wie ein Globus.
+- **Ehrliche Grenze:** `gyroscope` ist das detailreichste Symbol und in 20 pt etwas unruhig. `eye` ist korrekt, aber
+  allgemein.
+- **Vorschlag zur Freigabe, noch nicht erstellt:** ein eigenes Linien-Icon-Set für alle sechs, abgeleitet aus den
+  bestehenden Instruktions-Illustrationen (`NeuroLineArt`), mit einheitlicher Strichstärke von 1,8 pt bei 24 pt:
+  - zwei Punkte mit Sprungbogen (Sakkaden),
+  - liegende Acht mit Punkt (Daumen-Kreis),
+  - Finger zur Nase (Konvergenz),
+  - Kreuz mit Randpunkt (Peripher),
+  - Kopf mit Drehpfeil und Zielpunkt (VOR),
+  - Farbwort-Karte (Stroop).
+
+  Das wäre ein neues Asset bzw. neuer Zeichencode und braucht deine Freigabe.
+
+### Kategorienamen – Vorschlag (nicht übernommen)
+
+| Übung | Bisher (`shortDisplayName`) | Vorschlag | Fachliche Begründung |
+|---|---|---|---|
+| Präzise Sakkaden | Okulomotorische Kontrolle | **Blicksprünge** | Protokoll: gezielte horizontale Sakkaden zwischen zwei Zielen mit ruhiger Fixation; beschreibt die Tätigkeit, keine Wirkung |
+| Konvergenz & Divergenz | Visuelle Kontrolle | **Nah-Fern-Fixation** | Protokoll: binokulare Nahfixation bei wechselndem Abstand (Finger zur Nase und zurück) |
+| Peripheres Sehen & Tippen | Visuelle Aufmerksamkeitskontrolle | **Zentrale Fixation & Rand** | Protokoll: zentral fixieren, Ziele oder Bewegungen im Randbereich wahrnehmen; der bisherige Begriff ist zu lang (bricht auf dem 17e um, bei AX mitten im Wort) |
+| Stroop-Klatschen | Fokussierte / Selektive Aufmerksamkeit | **Wort-Farb-Konflikt** | Protokoll: Wort und Schriftfarbe vergleichen (passt/Konflikt) bzw. Klatschen bei Konflikt; beschreibt die Aufgabe statt eines Konstrukts |
+| VOR-Unterdrückung | Vestibulookuläre Koordination | **Kopf-Blick-Koordination** | Protokoll: Ziel fixieren, Kopf, Rumpf und Ziel drehen gemeinsam; Alltagssprache, keine Aussage über eine VOR-Messung |
+| Unendlicher Daumen-Kreis | Okulomotorische Kontrolle | **Blickfolge** | Protokoll: einem gleichmäßig bewegten Ziel auf einer liegenden Acht mit den Augen folgen (Smooth Pursuit) |
+
+- Alle Vorschläge beschreiben, was man tut, nicht was im Gehirn passiert. Sie behaupten keine Wirkung und keine
+  Messung.
+- **Umsetzung nach Freigabe:** nur als Home-Anzeigetext (wie die Kurztitel). Die fachlichen Kategorien im
+  Datenmodell, in der Bibliothek und in den Einführungen bleiben unverändert.
+
+**Weitere Befunde und Prüfung:**
+- **Befund:** Mit der größeren Unterzeile bricht „Visuelle Aufmerksamkeitskontrolle“ auf dem 17e zweizeilig um. Bei
+  AX-Größe trennt iOS das Wort ohne Bindestrich; das gab es schon in V6. Die kürzeren Kategorien würden beides lösen.
+- **Tests:** zwei neue V7.3-Tests (Liste, eindeutige Icons). `HomeV6Tests` Zeilenhöhe 64 → 66 pt.
+- **Ergebnis:** isoliert 583/583 grün, vier Builds erfolgreich.
+
+### V7.3 – Freigegebene Home-Kategorien (28.10.2026, umgesetzt)
+
+`DisplayNames.homeCategory` gilt nur in der Home-Trainingsliste, für Anzeige und VoiceOver. Unverändert bleiben
+Drill-Namen, Anleitungen, Bibliothek (`category.shortDisplayName`), Datenmodell, Empfehlung und Speicherung.
+
+| Übung | Home-Kategorie |
+|---|---|
+| Präzise Sakkaden | Blicksprünge |
+| Konvergenz & Divergenz | Nah-Fern-Sehen |
+| Peripheres Sehen & Tippen | Zentrum & Peripherie |
+| Stroop-Klatschen | Wort-Farb-Konflikt |
+| Unendlicher Daumen-Kreis | Blickfolgebewegung |
+| VOR-Unterdrückung | *vorläufig unverändert:* Vestibulookuläre Koordination |
+
+**Prüfung VOR-Unterdrückung** (gegen `VORCancellationTexts`):
+- **Protokoll:** einen Punkt bzw. den Daumennagel fixieren und Kopf, Oberkörper und Gerät bzw. Hände **gemeinsam**
+  langsam nach links und rechts drehen. Ausdrücklich nicht das Gerät unabhängig vom Kopf schwenken.
+- **„Kopf-Blick-Koordination“:** nicht falsch, aber unscharf. Der Begriff passt genauso auf die normale VOR-Übung
+  (Kopf bewegt sich, Ziel steht), also gerade das Gegenteil dieser Aufgabe. Er unterscheidet die Übung nicht.
+- **Vorschlag:** **„Fixation bei Kopfdrehung“**, alternativ „Mitbewegtes Ziel“.
+  - Beschreibt genau die Tätigkeit: Blick hält ein Ziel, das sich mit dem Kopf mitdreht.
+  - Behauptet keine Messung oder Unterdrückung des Reflexes.
+  - Passt einzeilig auf den 17e („40 s · Fixation bei Kopfdrehung“).
+- Bis zur Freigabe bleibt die bisherige Kategorie.
+
+**Einzeiligkeit 17e (Standardschrift):** Alle neuen Unterzeilen sind einzeilig, im Simulator und per Test gemessen
+(Textbreite ≤ 246 pt bei 13 pt). Bei großen Schriftgrößen brechen sie natürlich an Wortgrenzen und Bindestrichen um,
+nichts wird abgeschnitten. Die bisherige Silbentrennung mitten in „Aufmerksamkeitskontrolle“ entfällt.
+
+### V7.3 – FOCUS-Icon-System (Entwurf, nicht integriert)
+
+Konzepttafel `docs/design/screenshots/v7-3-icons/icon_entwurf.png`:
+- SF aktuell und neuer Entwurf nebeneinander;
+- Kachel 44 pt bei normalem und bei erhöhtem Kontrast;
+- 24 pt, 20 pt und ohne Farbe.
+
+Raster 24 pt, Linie 1,8 pt, runde Enden, eine Farbe; gefüllte Punkte nur für das Ziel bzw. den Reiz.
+
+| Übung | Motiv |
+|---|---|
+| Präzise Sakkaden | zwei Fixationsziele mit einem Sprungbogen und Pfeil (schneller, gezielter Blicksprung) |
+| Konvergenz & Divergenz | zwei Augen, deren Sehachsen auf ein nahes Ziel zulaufen; die Ferne gestrichelt |
+| Peripheres Sehen & Tippen | Fixationskreuz im Zentrum, gestricheltes Blickfeld, Reiz am Rand |
+| Stroop-Klatschen | Wortkarte mit Textzeilen und einem Farbpunkt, der nicht dazu passt (Konflikt) |
+| VOR-Unterdrückung | Kopf im Profil, Blick auf ein mitgeführtes Ziel, Bogen mit Pfeil (gemeinsame Drehung) |
+| Unendlicher Daumen-Kreis | liegende Acht mit einem wandernden Ziel |
+
+Keine Hirn- oder Aktivierungsmotive. Alle sechs sind auch einfarbig unterscheidbar.
+
+**Ehrliche Bewertung:**
+- **Konvergenz** und **Peripher** sind stärker als die SF-Symbole.
+- **Sakkaden** und **Daumen-Kreis** sind gleichwertig bis etwas besser; sie zeigen die Bewegung statt nur ein Auge.
+- **Stroop** ist abstrakter als die Hände.
+- **VOR** ist das schwierigste Motiv; bei 20 pt bleibt das Kopfprofil klein.
+
+Vor einer Integration sollten VOR und Stroop noch eine Feinrunde bekommen.
+- **Umsetzung nach Freigabe:** als eigene SwiftUI-`Shape`-Icons (vektoriell, Dynamic-Type-fähig, ohne Bild-Assets).
+
+### V7.3 – VOR-Kategorie und Icon-Runde 2 (28.10.2026)
+
+- **VOR-Kategorie auf Home:** **„Mitbewegtes Ziel“** (freigegeben). Auf dem 17e bei Standardschrift einzeilig
+  (Simulator und Test); bei `.xxLarge` natürlicher Umbruch; VoiceOver liest die Kategorie mit. Drill-Name
+  „VOR-Unterdrückung“ unverändert (Test).
+- **Icon-Runde 2** (`docs/design/screenshots/v7-3-icons/icon_entwurf_r2.png`, nicht integriert):
+  - Linie einheitlich **2,0 pt** (R1: 1,8 pt), Motive optisch im Bereich 3–21 zentriert.
+  - Gefüllte Punkte nur für Ziel bzw. Reiz.
+  - Sakkaden: Zielpunkt gefüllt (Richtung des Sprungs). Konvergenz: Augen als Kreise statt Mandelformen. Peripher und
+    Daumen-Kreis: kräftigere Linie und größerer Reiz.
+  - **Stroop R2-A:** Wortkarte (Reiz) und Klatschen (Reaktion). **Stroop R2-B:** Wortkarte mit zwei Antworten ✓ / ✕.
+  - **VOR R2-A:** Kopf und Ziel über einem gemeinsamen Drehbogen. **VOR R2-B:** Kopf und Ziel fest verbunden, darüber
+    ein Drehpfeil.
+
+**Empfehlungen:**
+- **Stroop: R2-B.** Bei 20 pt eindeutig (Haken und Kreuz stehen für „passt/Konflikt“) und ohne Buchstaben.
+  - Es fehlt der motorische Anteil des Klatschens.
+  - R2-A zeigt beides, ist aber bei 20 pt zu kleinteilig; die Klatschstriche lesen sich wie Schraffur.
+  - Ehrlich: Das SF-Symbol `hands.clap` ist bei 20 pt **besser erkennbar** als R2-A. R2-B ist gleichwertig, aber
+    inhaltlich präziser, weil der Kern der Aufgabe der Vergleich ist.
+- **VOR: R2-B.** Die durchgezogene Verbindungslinie zwischen Kopf und Ziel zeigt „bewegen sich als Einheit“. Damit gibt
+  es keine Verwechslung mit Blickstabilisierung bei feststehendem Ziel; dort wäre das Ziel getrennt und
+  ortsfest.
+  - Bei 20 pt bleibt R2-B klar (ein Kreis, ein Punkt, eine Linie, ein Pfeil).
+  - R2-A wirkt bei 20 pt wie ein Gesicht.
+
+**Technische Architektur – Vergleich (noch keine Entscheidung):**
+
+| | A · SwiftUI-`Shape` | B · Vektor-Assets (SVG/PDF im Asset-Katalog) |
+|---|---|---|
+| Skalierung | verlustfrei, Strichstärke pro Größe steuerbar | verlustfrei; Strich skaliert mit, außer bei Symbol-Template |
+| Wartbarkeit | Code-Review und Tests im Repo; Änderungen ohne Design-Tool | Pflege im Design-Tool; Diffs schwer lesbar |
+| Performance | vernachlässigbar (wenige Pfade) | vernachlässigbar |
+| Konsistenz | Raster und Linie zentral als Konstanten | je Datei, Konsistenz manuell |
+| Wiederverwendung | überall in SwiftUI; nicht in Widgets ohne Code, nicht außerhalb der App | überall, auch Widgets, Website, Marketing; als **SF Custom Symbol** sogar mit Dynamic Type und Gewichten |
+| Accessibility | eigene Beschriftung je Verwendung | als Custom Symbol identisch zu SF Symbols (Large Content Viewer, Gewichte) |
+
+**Tendenz:** **B als SF Custom Symbols**. Es passt zur bestehenden SF-Symbol-Nutzung, skaliert mit Dynamic Type und
+ist außerhalb der App wiederverwendbar. A ist schneller zu iterieren und bleibt für Entwürfe sinnvoll. Die
+Entscheidung liegt bei dir.
+
+### V7.3 – Abschluss (28.10.2026)
+
+- **Freigegeben und integriert:** Trainingsliste (V7.3-Gestaltung) und die sechs Home-Kategorien:
+  - Blicksprünge
+  - Nah-Fern-Sehen
+  - Zentrum & Peripherie
+  - Wort-Farb-Konflikt
+  - Mitbewegtes Ziel
+  - Blickfolgebewegung
+- **In der App bleiben vorerst die SF Symbols.**
+- **Freigegebene Icon-Richtungen** (nur Entwurf, `screenshots/v7-3-icons/icon_entwurf_r2.png`):
+  - Sakkaden R2, Konvergenz R2, Peripherie R2, Daumen-Kreis R2
+  - **Stroop B:** Wortkarte mit ✓ und ✕
+  - **VOR B:** Kopf und Ziel verbunden, mit Drehpfeil
+
+## 10. Nächste Phase – FOCUS-Icon-System (Plan, nicht begonnen)
+
+**Technischer Prototyp zuerst für Stroop B und VOR B** als wiederverwendbare Vektor-Assets, bevorzugt **SF Custom
+Symbols**. Dazu wird aus den R2-SVG-Pfaden ein Symbol-Template exportiert und in den Asset-Katalog von `FocusUI`
+übernommen (`Image("…", bundle: .module)`).
+
+**Prüfkriterien:**
+- **Lesbarkeit:** bei 20 und 24 pt in der 44-pt-Kachel sowie bei 17 und 28 pt (Navigation, große Schrift).
+- **Skalierung:** Dynamic Type von xSmall bis AX5 mit `.imageScale` bzw. `.font`-Bindung. Prüfen, ob die 2-pt-Linie
+  mitskaliert oder auf Mindeststärke bleibt.
+- **Gewichtsstufen:** ein Custom Symbol braucht mindestens Regular-Varianten in S, M und L; Ultralight/Black optional.
+  Prüfen, ob die Interpolation aus Light und Bold (Template 4+) saubere Mittelgewichte ergibt.
+- **Erhöhter Kontrast:** Darstellung in der Kachel mit Haarlinie, monochrom und hierarchisch.
+- **Wiederverwendbarkeit:** dieselben Assets für Home-Liste, Trainingsbibliothek, Einführungen und Widgets.
+- **Wartbarkeit:** Quell-SVGs und Exportskript im Repo, damit Änderungen nachvollziehbar sind.
+- **Kompatibilität:** iOS-Mindestziel 17.
+  - Custom Symbols werden seit iOS 13 unterstützt.
+  - Variable Gewichtsinterpolation und Symbol-Effekte erst ab iOS 17; die Effekte nutzen wir nicht.
+  - Zu prüfen ist die SwiftPM-Ressourcenverarbeitung (`.process("Resources")`) für `.symbolset`.
+
+**Abnahme:** Vergleich SF ↔ Custom in echten Simulator-Screenshots (17e, Pro Max), Kontrast und große Schrift; erst
+danach Entscheidung zur Asset-Architektur und schrittweise Übernahme der übrigen vier Icons.

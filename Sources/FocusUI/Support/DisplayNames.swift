@@ -172,14 +172,31 @@ extension DrillDefinition {
         }
     }
 
-    /// Home V6: SF Symbol of the quick list (line icon like the tab bar; one colour for all drills).
+    /// Home V7.3: short category of the Home training list (approved 28.10.2026) – describes what the user does, makes
+    /// no claim about brain function. Home only: drill names, introductions, library categories and the data model keep
+    /// `category`. VOR: head, trunk and target move together – "Mitbewegtes Ziel" describes the task, not the reflex.
+    var homeCategory: String {
+        switch id {
+        case PreciseSaccades.drillId: "Blicksprünge"
+        case Convergence.drillId: "Nah-Fern-Sehen"
+        case PeripheralAttention.drillId: "Zentrum & Peripherie"
+        case StroopClap.drillId: "Wort-Farb-Konflikt"
+        case SmoothPursuit.drillId: "Blickfolgebewegung"
+        case VORCancellation.drillId: "Mitbewegtes Ziel"
+        default: category.shortDisplayName
+        }
+    }
+
+    /// Home V6/V7.3: SF Symbol of the quick list – one line-icon family, one colour, each showing the task:
+    /// gaze (saccades), lying eight (pursuit), near ↔ far (convergence), central fixation with field (peripheral),
+    /// balance and rotation (VOR, head and target turn together), clap (Stroop go/no-go).
     var homeSymbol: String {
         switch id {
         case PreciseSaccades.drillId: "eye"
         case SmoothPursuit.drillId: "infinity"
         case Convergence.drillId: "arrow.down.right.and.arrow.up.left"
         case PeripheralAttention.drillId: "scope"
-        case VORCancellation.drillId: "arrow.left.and.right"
+        case VORCancellation.drillId: "gyroscope"
         case StroopClap.drillId: "hands.clap"
         default: "circle"
         }

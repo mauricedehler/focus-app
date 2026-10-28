@@ -88,6 +88,11 @@ enum FocusColor {
     static let ctaText = Color(hex: 0x04241A)
     /// V7.2 week strip: weekday initials (quiet, tracked) and future days.
     static let weekdayLabel = Color(hex: 0x7E918A)
+    /// V7.3 training list: card body and the icon tile (same turquoise family as the hero, quieter).
+    static let listTop = Color(hex: 0x0F1C18)
+    static let listBase = Color(hex: 0x0B1512)
+    static let tileTop = Color(hex: 0x1F4A3D)
+    static let tileBase = Color(hex: 0x10261F)
     /// Illustration stage (`NeuroHeroBackdrop`) top-leading → bottom-trailing.
     static let stageTop = Color(hex: 0x0F1A16)
     static let stageBottom = Color(hex: 0x0A110E)
@@ -235,7 +240,7 @@ import UIKit
 /// Sentence case everywhere; letter-spaced capitals only for the wordmark (`screenLabel`).
 enum FocusFont {
     case greeting, screenTitle, screenLabel, eyebrow, cardLabel, cardTitle, trainingTitle, body, secondary, metric,
-         metricUnit, statValue, statLabel, axis, button, tab, arrivalMetric, homeGreeting, heroTitle, heroButton, heroDescription, sectionTitle
+         metricUnit, statValue, statLabel, axis, button, tab, arrivalMetric, homeGreeting, heroTitle, heroButton, heroDescription, sectionTitle, rowTitle, rowDetail
     /// Frozen pre-V5 styles of the running training (EXECUTE) – see `TrainingChrome`.
     case trainingScreenTitle, trainingButton
 
@@ -251,6 +256,9 @@ enum FocusFont {
         case .heroDescription: (15, .regular, .subheadline, 0, false)
         /// Home V6 section heading ("Dein Training").
         case .sectionTitle: (20, .semibold, .title3, -0.2, false)
+        /// V7.3 training list rows: title and detail line (duration · category).
+        case .rowTitle: (16.5, .semibold, .callout, -0.2, false)
+        case .rowDetail: (13, .regular, .footnote, 0, false)
         /// Left-aligned title of a tab root ("Training", "Fortschritt").
         case .screenTitle: (28, .semibold, .title1, -0.4, false)
         /// Letter-spaced capitals: wordmark and the frozen training header only.

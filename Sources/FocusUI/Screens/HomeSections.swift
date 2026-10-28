@@ -81,6 +81,7 @@ struct StatusBarScrollFade: View {
 /// as direct entries to the existing drill flow; "Alle Übungen" opens the full library. Not a training plan.
 struct HomeQuickList: View {
     @Environment(AppRouter.self) private var router
+    @Environment(\.colorSchemeContrast) private var contrast
     let drills: [DrillDefinition]
 
     var body: some View {
@@ -103,46 +104,70 @@ struct HomeQuickList: View {
             }
             .padding(.horizontal, 4)
 
+            // V7.3: one card in the hero's turquoise family, quieter than the hero (no light space, no glow): a soft
+            // vertical body gradient, a fine mint rim (a plain hairline with Increase Contrast), inset separators.
+            let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
             VStack(spacing: 0) {
                 ForEach(Array(drills.enumerated()), id: \.element.id) { index, drill in
                     if index > 0 {
-                        Rectangle().fill(FocusColor.hairline).frame(height: 1).padding(.leading, 68)
+                        Rectangle().fill(FocusColor.hairline).frame(height: 1).padding(.leading, 74)
                     }
                     row(drill)
                 }
             }
-            .focusCardSurface(cornerRadius: 20)
+            .background(LinearGradient(colors: [FocusColor.listTop, FocusColor.listBase], startPoint: .top, endPoint: .bottom), in: shape)
+            .clipShape(shape)
+            .overlay(shape.strokeBorder(contrast == .increased ? FocusColor.hairline : FocusColor.accentText.opacity(0.10), lineWidth: 1))
         }
     }
 
     private func row(_ drill: DrillDefinition) -> some View {
         Button { router.show(.neuroDrill(drill.id)) } label: {
-            HStack(spacing: 14) {
-                Image(systemName: drill.homeSymbol).font(.system(size: FocusIconSize.large, weight: .light))
-                    .foregroundStyle(FocusColor.accentText)
-                    .frame(width: 40, height: 40)
-                    .background(FocusColor.surfaceSelected.opacity(0.55), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(FocusColor.accentText.opacity(0.12), lineWidth: 1))
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(drill.homeTitle).focusFont(.body).fontWeight(.semibold).foregroundStyle(FocusColor.textPrimary)
+            HStack(spacing: 16) {
+                DrillTile(symbol: drill.homeSymbol)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(drill.homeTitle).focusFont(.rowTitle).foregroundStyle(FocusColor.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
-                    Text("\(Int(drill.nominalDurationSeconds)) s · \(drill.category.shortDisplayName)")
-                        .focusFont(.statLabel).foregroundStyle(FocusColor.textMuted)
+                    Text("\(Int(drill.nominalDurationSeconds)) s · \(drill.homeCategory)")
+                        .focusFont(.rowDetail).foregroundStyle(FocusColor.textMuted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.right").font(.system(size: FocusIconSize.small, weight: .semibold))
                     .foregroundStyle(FocusColor.textMuted).accessibilityHidden(true)
             }
-            .padding(.horizontal, 14).padding(.vertical, 10)
-            .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
+            .padding(.horizontal, 14).padding(.vertical, 11)
+            .frame(maxWidth: .infinity, minHeight: 66, alignment: .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(PressableCardStyle())
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(drill.name), \(Int(drill.nominalDurationSeconds)) Sekunden, \(drill.category.shortDisplayName)")
+        .accessibilityLabel("\(drill.name), \(Int(drill.nominalDurationSeconds)) Sekunden, \(drill.homeCategory)")
         .accessibilityHint("Öffnet die Einführung")
+    }
+}
+
+/// V7.3 icon tile: 44 pt, deep turquoise gradient with a fine light edge at the top (depth without glow), the drill's
+/// line icon in mint at a uniform size and weight. Decorative – the row's label carries the meaning.
+struct DrillTile: View {
+    @Environment(\.colorSchemeContrast) private var contrast
+    let symbol: String
+
+    var body: some View {
+        let tile = RoundedRectangle(cornerRadius: 13, style: .continuous)
+        Image(systemName: symbol)
+            .font(.system(size: 20, weight: .medium))
+            .symbolRenderingMode(.monochrome)
+            .foregroundStyle(FocusColor.accentText)
+            .frame(width: 44, height: 44)
+            .background(LinearGradient(colors: [FocusColor.tileTop, FocusColor.tileBase], startPoint: .topLeading, endPoint: .bottomTrailing),
+                        in: tile)
+            .overlay(tile.strokeBorder(contrast == .increased
+                                       ? AnyShapeStyle(FocusColor.hairline)
+                                       : AnyShapeStyle(LinearGradient(colors: [FocusColor.accentText.opacity(0.30), FocusColor.accentText.opacity(0.06)],
+                                                                      startPoint: .top, endPoint: .bottom)),
+                                       lineWidth: 1))
+            .accessibilityHidden(true)
     }
 }
 #endif

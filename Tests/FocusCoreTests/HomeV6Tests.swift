@@ -178,7 +178,7 @@ import Testing
         // Quick list: existing drill route, "Alle Übungen" opens the library tab, 44 pt target.
         let list = sections.components(separatedBy: "struct HomeQuickList: View {")[1]
         #expect(list.contains("router.show(.neuroDrill(drill.id))") && list.contains("router.selectedTab = .training"))
-        #expect(list.contains("Text(\"Alle Übungen\")") && list.contains(".frame(minHeight: 44)") && list.contains("minHeight: 64"))
+        #expect(list.contains("Text(\"Alle Übungen\")") && list.contains(".frame(minHeight: 44)") && list.contains("minHeight: 66"))   // V7.3: 66 pt rows (was 64)
         // Real duration from the definition, never invented minutes.
         #expect(list.contains("Int(drill.nominalDurationSeconds)) s") && !list.contains(" min ·") && !list.contains(" min\""))
         // One colour for all tiles: no blue (measurement) or violet (skill model), no gold.

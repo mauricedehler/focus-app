@@ -1,5 +1,8 @@
 import Foundation
 import Testing
+#if canImport(AppKit)
+import AppKit
+#endif
 @testable import FocusCore
 
 /// FOCUS V7.1 – premium hero card and scroll protection (docs/design/V7_PREMIUM_UI_REFINEMENT.md §3.1, §3.4).
@@ -117,5 +120,67 @@ import Testing
         #expect(bar.contains(".lineLimit(1).minimumScaleFactor(0.75)") && bar.contains(".padding(.horizontal, 3)"))
         // No glow in the navigation.
         #expect(!bar.contains(".shadow(") && !bar.contains(".blur("))
+    }
+
+    // MARK: V7.3 – training list and icon system
+
+    /// List card in the hero's turquoise family but quieter (no light space, no glow), rows ≥ 66 pt, uniform icon tiles;
+    /// tap target, route, order, recommendation and labels unchanged; category names unchanged until approved.
+    @Test func trainingListV73() throws {
+        let sections = try text("Sources/FocusUI/Screens/HomeSections.swift")
+        let list = sections.components(separatedBy: "struct HomeQuickList: View {")[1].components(separatedBy: "\n}\n")[0]
+        #expect(list.contains(".background(LinearGradient(colors: [FocusColor.listTop, FocusColor.listBase]"))
+        #expect(list.contains("contrast == .increased ? FocusColor.hairline : FocusColor.accentText.opacity(0.10)"))
+        #expect(list.contains("DrillTile(symbol: drill.homeSymbol)") && list.contains("minHeight: 66"))
+        #expect(list.contains(".focusFont(.rowTitle)") && list.contains(".focusFont(.rowDetail)"))
+        #expect(list.contains("router.show(.neuroDrill(drill.id))") && list.contains(".accessibilityHint(\"Öffnet die Einführung\")"))
+        #expect(list.contains("s · \\(drill.homeCategory)") && list.contains("Sekunden, \\(drill.homeCategory)"))   // visible = spoken
+        #expect(!list.contains(".shadow(") && !list.contains(".blur("))                 // no glow in the list
+        let tile = sections.components(separatedBy: "struct DrillTile: View {")[1].components(separatedBy: "\n}\n")[0]
+        #expect(tile.contains(".font(.system(size: 20, weight: .medium))") && tile.contains(".frame(width: 44, height: 44)"))
+        #expect(tile.contains("contrast == .increased") && tile.contains(".accessibilityHidden(true)"))
+        let theme = try text("Sources/FocusUI/Design/FocusTheme.swift")
+        #expect(theme.contains("case .rowTitle: (16.5, .semibold, .callout, -0.2, false)") && theme.contains("case .rowDetail: (13, .regular, .footnote, 0, false)"))
+        // The quick-pick rule and the home sections are unchanged.
+        #expect(try text("Sources/FocusUI/Screens/HomeView.swift").contains("HomeQuickList(drills: HomeQuickPicks.drills(model.drills, suggested: suggested))"))
+    }
+
+    /// Icon system: six distinct SF Symbols, one family, each showing the task – no duplicates, no placeholder.
+    @Test func drillIconsAreDistinctAndMeaningful() throws {
+        let names = try text("Sources/FocusUI/Support/DisplayNames.swift")
+        let block = names.components(separatedBy: "var homeSymbol: String {")[1].components(separatedBy: "\n    }\n")[0]
+        let expected = ["PreciseSaccades.drillId: \"eye\"", "SmoothPursuit.drillId: \"infinity\"",
+                        "Convergence.drillId: \"arrow.down.right.and.arrow.up.left\"", "PeripheralAttention.drillId: \"scope\"",
+                        "VORCancellation.drillId: \"gyroscope\"", "StroopClap.drillId: \"hands.clap\""]
+        for e in expected { #expect(block.contains(e), "\(e)") }
+        let symbols = expected.map { $0.components(separatedBy: "\"")[1] }
+        #expect(Set(symbols).count == 6)
+    }
+
+    /// V7.3 Home categories (approved): short, activity-describing, Home only. VOR keeps its category for now.
+    /// Library, introductions and the data model keep the original categories.
+    @Test func homeCategoriesAreShortAndHomeOnly() throws {
+        let names = try text("Sources/FocusUI/Support/DisplayNames.swift")
+        let block = names.components(separatedBy: "var homeCategory: String {")[1].components(separatedBy: "\n    }\n")[0]
+        let expected = ["PreciseSaccades.drillId: \"Blicksprünge\"", "Convergence.drillId: \"Nah-Fern-Sehen\"",
+                        "PeripheralAttention.drillId: \"Zentrum & Peripherie\"", "StroopClap.drillId: \"Wort-Farb-Konflikt\"",
+                        "SmoothPursuit.drillId: \"Blickfolgebewegung\"", "VORCancellation.drillId: \"Mitbewegtes Ziel\""]
+        for e in expected { #expect(block.contains(e), "\(e)") }
+        #expect(block.contains("default: category.shortDisplayName"))
+        #expect(VORCancellation.name == "VOR-Unterdrückung")                            // drill name unchanged
+        for word in ["Gehirn", "Hirn", "aktiviert", "neuronal", "verbessert"] { #expect(!block.contains(word), "\(word)") }
+        // Home only: library (Training tab) and the stored category stay untouched.
+        let tabs = try text("Sources/FocusUI/Screens/TabScreens.swift")
+        #expect(!tabs.contains("homeCategory") && tabs.contains("drill.category.shortDisplayName"))
+        #expect(PreciseSaccades.drill.category == .oculomotorControl && VORCancellation.drill.category == .vestibuloOcularCoordination)
+        #if canImport(AppKit)
+        // One line on the iPhone 17e at the standard size: row text width ≈ 358 − 2·14 − 44 − 16 − 24 = 246 pt (13 pt regular).
+        let font = NSFont.systemFont(ofSize: 13, weight: .regular)
+        for (seconds, category) in [(30, "Blicksprünge"), (30, "Nah-Fern-Sehen"), (40, "Zentrum & Peripherie"),
+                                    (45, "Wort-Farb-Konflikt"), (40, "Blickfolgebewegung"), (40, "Mitbewegtes Ziel")] {
+            let width = NSAttributedString(string: "\(seconds) s · \(category)", attributes: [.font: font]).size().width
+            #expect(width <= 246, "\(category): \(width) pt")
+        }
+        #endif
     }
 }
