@@ -402,20 +402,23 @@ struct FocusTabBar: View {
         let active = selection == tab
         return Button { selection = tab } label: {
             VStack(spacing: 3) {
+                // V7.2: icons 21 pt regular (active semibold and filled where SF Symbols has a fill), labels 10.5 pt.
                 if icon == NeuroTabGlyph.name {
-                    NeuroTabGlyph().frame(width: 24, height: 22)
+                    NeuroTabGlyph(lineWidth: active ? 1.8 : 1.45).frame(width: 25, height: 23)
                 } else {
-                    Image(systemName: active ? activeIcon : icon).font(.system(size: 18, weight: .light)).frame(height: 22)
+                    Image(systemName: active ? activeIcon : icon).font(.system(size: 21, weight: active ? .semibold : .regular))
+                        .frame(height: 23)
                 }
                 // Five labels: the longest ("Breathwork") may shrink slightly instead of being truncated. Active state:
                 // dot (shape), colour and a semibold label (D4) – never colour alone.
-                Text(title).focusFont(.tab).fontWeight(active ? .semibold : .medium).lineLimit(1).minimumScaleFactor(0.8)
+                Text(title).focusFont(.tab).fontWeight(active ? .semibold : .medium).lineLimit(1).minimumScaleFactor(0.75)
+                    .padding(.horizontal, 3)                     // keeps a gap between neighbouring labels at xLarge
             }
             .foregroundStyle(active ? FocusColor.accentText : FocusColor.textMuted)
             .frame(maxWidth: .infinity, minHeight: 44)
             // Active tab: the fixation dot above the icon – state is shown by shape, not by colour alone (D-010).
             .overlay(alignment: .top) {
-                if active { Circle().fill(FocusColor.sageGreen).frame(width: 4, height: 4).offset(y: -5) }
+                if active { Circle().fill(FocusColor.sageGreen).frame(width: 4, height: 4).offset(y: -6) }
             }
             .contentShape(Rectangle())
         }

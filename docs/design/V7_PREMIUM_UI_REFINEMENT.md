@@ -206,3 +206,27 @@ Start-Button, Statuszeile, Kartenhöhe.
   Alle Werte liegen über 4,5 : 1.
 - **Helligkeit über dem Gehirn** (17e, mittleres Grün): V7.1 38 → A 45 → B 61.
 - **Gleichheit:** Gehirn und Licht sind bei allen sechs Empfehlungen pixelgleich (A und B, 17e und Pro Max).
+
+## 8. V7.2 – Header, Wochenkalender, Navigation (Stand 28.10.2026)
+
+**Unverändert:** Hero-Karte (B5, Reference Glow, Typografie, Button, Kartenhöhe, Position, Kante, Statuszeile),
+Scroll-Schutz, Kalenderlogik und Daten, fünf Tabs.
+
+- **Header:**
+  - Begrüßung **30 pt bold** (vorher 28 semibold), neutral ohne Namen; Datum darüber unverändert.
+  - Profilkreis 42 pt (Treffer 44 pt) mit tieftürkiser Füllung, Mint-Ring und Mint-Symbol, ohne Glow.
+- **Wochenkalender:**
+  - Wochentag-Buchstaben semibold mit Laufweite; der heutige Buchstabe in Mint.
+  - Tageszahlen 18 pt medium: vergangen hell, zukünftig gedämpft.
+  - **Heute** als Mint-Kachel in derselben Lichtsprache wie der Start-Button (38 pt, dunkle fette Zahl); der weiche
+    Schatten fällt bei „Kontrast erhöhen“ weg.
+  - Echte Trainingstage als 5-pt-Mint-Punkt.
+  - Weiterhin nicht interaktiv. Es gibt keinen „ausgewählten Tag“, nur heute und echte Aktivität.
+- **Navigation:**
+  - Symbole 21 pt: regular, aktiv semibold und gefüllt, wo SF Symbols das bietet. Das eigene Training-Symbol bekommt
+    eine kräftigere Linie (aktiv 1,8, sonst 1,45).
+  - Labels 10,5 pt mit kleinem Innenabstand.
+  - Aktiver Zustand weiter über Punkt, Farbe und Gewicht (D4); kein Glow.
+- **Gefunden und behoben:** Bei `.xxLarge` stießen „Breathwork“ und „Fortschritt“ auf dem 17e aneinander. Ein
+  Innenabstand von 3 pt und eine Mindestskalierung von 0,75 halten jetzt einen Zwischenraum.
+- **Tests:** drei neue V7.2-Regressionstests in `HomeV7Tests` für Header, Kalender und Navigation.

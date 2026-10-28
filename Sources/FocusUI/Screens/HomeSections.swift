@@ -5,6 +5,7 @@ import FocusCore
 /// Home V6 week strip (V6_HOME_LAYOUT.md §4.2): Monday to Sunday of the current week, today highlighted, a small dot
 /// under each day with real training (`TrainingWeek`). Not interactive, no appointments, no plan, no streak.
 struct HomeWeekStrip: View {
+    @Environment(\.colorSchemeContrast) private var contrast
     let days: [TrainingWeekDay]
 
     /// German weekday initials by `Calendar` weekday (1 = Sunday); the app is German-only.
@@ -14,19 +15,24 @@ struct HomeWeekStrip: View {
     var body: some View {
         HStack(spacing: 0) {
             ForEach(days) { day in
-                VStack(spacing: 6) {
+                // V7.2: tracked semibold initials; medium day numbers (past bright, future quiet); today as the luminous
+                // mint tile of the start button (dark bold number); real training days as a small mint dot.
+                VStack(spacing: 7) {
                     Text(Self.initials[Calendar.current.component(.weekday, from: day.date) - 1])
-                        .focusFont(.statLabel).fontWeight(.medium).foregroundStyle(FocusColor.textMuted)
+                        .focusFont(.statLabel).fontWeight(.semibold).tracking(0.4)
+                        .foregroundStyle(day.isToday ? FocusColor.accentText : FocusColor.weekdayLabel)
                     Text("\(Calendar.current.component(.day, from: day.date))")
-                        .focusFont(.cardTitle).fontWeight(day.isToday ? .semibold : .regular)
-                        .foregroundStyle(day.isToday ? FocusColor.textOnAccent : day.isFuture ? FocusColor.textMuted : FocusColor.textPrimary)
-                        .frame(minWidth: 36, minHeight: 36)
+                        .focusFont(.cardTitle).fontWeight(day.isToday ? .bold : .medium)
+                        .foregroundStyle(day.isToday ? FocusColor.ctaText : day.isFuture ? FocusColor.textMuted : FocusColor.textPrimary)
+                        .frame(minWidth: 38, minHeight: 38)
                         .background {
                             if day.isToday {
-                                RoundedRectangle(cornerRadius: 11, style: .continuous).fill(FocusColor.primaryGradient)
+                                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                    .fill(LinearGradient(colors: [FocusColor.ctaTop, FocusColor.ctaBottom], startPoint: .top, endPoint: .bottom))
+                                    .shadow(color: FocusColor.ctaBottom.opacity(contrast == .increased ? 0 : 0.25), radius: 6, y: 2)
                             }
                         }
-                    Circle().fill(day.trained ? FocusColor.accentPrimary : .clear).frame(width: 4, height: 4)
+                    Circle().fill(day.trained ? FocusColor.accentBright : .clear).frame(width: 5, height: 5)
                 }
                 .frame(maxWidth: .infinity)
             }

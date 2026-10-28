@@ -73,4 +73,49 @@ import Testing
         #expect(fade.contains(".allowsHitTesting(false)") && fade.contains(".accessibilityHidden(true)"))
         #expect(!fade.contains("47") && !fade.contains("59") && !fade.contains("62"))   // no hard-coded status-bar heights
     }
+
+    // MARK: V7.2 – header, week calendar, navigation
+
+    /// Header: 30 pt bold greeting (neutral, no name), date line above; profile 42 pt disc in a 44 pt target.
+    @Test func headerV72() throws {
+        let theme = try text("Sources/FocusUI/Design/FocusTheme.swift")
+        #expect(theme.contains("case .homeGreeting: (30, .bold, .largeTitle, -0.6, false)"))
+        let home = try text("Sources/FocusUI/Screens/HomeView.swift")
+        #expect(home.contains("Text(Self.greeting(for: .now)).focusFont(.homeGreeting)"))
+        #expect(home.contains("\"Guten Morgen.\"") && !home.contains("userName") && !home.contains("model.name"))
+        let profile = home.components(separatedBy: "private var profileButton: some View {")[1].components(separatedBy: "\n    }\n")[0]
+        #expect(profile.contains(".frame(width: 42, height: 42)") && profile.contains(".frame(width: 44, height: 44)"))
+        #expect(profile.contains("router.selectedTab = .profile") && !profile.contains(".shadow("))       // no glow
+    }
+
+    /// Week strip: same data and logic; today = luminous mint tile (shadow off with Increase Contrast), real training
+    /// days = small mint dot; seven columns capped at .xxxLarge with the full content in one VoiceOver element.
+    @Test func weekStripV72() throws {
+        let strip = try text("Sources/FocusUI/Screens/HomeSections.swift").components(separatedBy: "struct HomeWeekStrip: View {")[1]
+            .components(separatedBy: "\n}\n")[0]
+        #expect(strip.contains(".fill(LinearGradient(colors: [FocusColor.ctaTop, FocusColor.ctaBottom]"))
+        #expect(strip.contains(".shadow(color: FocusColor.ctaBottom.opacity(contrast == .increased ? 0 : 0.25)"))
+        #expect(strip.contains("Circle().fill(day.trained ? FocusColor.accentBright : .clear).frame(width: 5, height: 5)"))
+        #expect(strip.contains(".frame(minWidth: 38, minHeight: 38)") && strip.contains("fontWeight(day.isToday ? .bold : .medium)"))
+        #expect(strip.contains(".dynamicTypeSize(...DynamicTypeSize.xxxLarge)") && strip.contains(".accessibilityElement(children: .ignore)"))
+        #expect(!strip.contains("Button") && !strip.contains("onTapGesture"))                         // still not interactive
+        let home = try text("Sources/FocusUI/Screens/HomeView.swift")
+        #expect(home.contains("HomeWeekStrip(days: TrainingWeek.days(model.sessions, now: .now))"))      // same data source
+    }
+
+    /// Navigation: five tabs unchanged; 21 pt icons (active semibold/filled), 10.5 pt labels, dot + colour + weight for
+    /// the active state, 44 pt targets, labels capped at xLarge with the Large Content Viewer.
+    @Test func tabBarV72() throws {
+        let bar = try text("Sources/FocusUI/Design/FocusComponents.swift").components(separatedBy: "struct FocusTabBar: View {")[1]
+        #expect(bar.contains(".font(.system(size: 21, weight: active ? .semibold : .regular))"))
+        #expect(bar.contains("NeuroTabGlyph(lineWidth: active ? 1.8 : 1.45)"))
+        #expect(bar.contains("if active { Circle().fill(FocusColor.sageGreen).frame(width: 4, height: 4)"))
+        #expect(bar.contains(".frame(maxWidth: .infinity, minHeight: 44)") && bar.contains(".dynamicTypeSize(...DynamicTypeSize.xLarge)"))
+        #expect(bar.contains(".accessibilityShowsLargeContentViewer") && bar.contains("[.isSelected, .isButton]"))
+        #expect(try text("Sources/FocusUI/Design/FocusTheme.swift").contains("case .tab: (10.5, .medium, .caption2, 0.1, false)"))
+        // Neighbouring labels never touch at the largest tab text size (found at .xxLarge on the 17e).
+        #expect(bar.contains(".lineLimit(1).minimumScaleFactor(0.75)") && bar.contains(".padding(.horizontal, 3)"))
+        // No glow in the navigation.
+        #expect(!bar.contains(".shadow(") && !bar.contains(".blur("))
+    }
 }

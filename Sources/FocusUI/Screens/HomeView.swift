@@ -82,13 +82,16 @@ struct HomeView: View {
         .padding(.top, FocusSpacing.xs)
     }
 
+    /// V7.2: a quiet 42 pt disc with a deep turquoise fill and a fine mint ring – part of the hero's light language,
+    /// clearly secondary to it (no glow). 44 pt touch target.
     private var profileButton: some View {
         Button { router.selectedTab = .profile } label: {
-            Image(systemName: "person").font(.system(size: FocusIconSize.medium, weight: .regular))
-                .foregroundStyle(FocusColor.textSecondary)
-                .frame(width: 40, height: 40)
-                .background(FocusColor.surfaceElevated.opacity(0.7), in: Circle())
-                .overlay(Circle().strokeBorder(FocusColor.accentText.opacity(0.28), lineWidth: 1))
+            Image(systemName: "person").font(.system(size: FocusIconSize.medium, weight: .medium))
+                .foregroundStyle(FocusColor.accentText)
+                .frame(width: 42, height: 42)
+                .background(RadialGradient(colors: [FocusColor.heroDeepTop, FocusColor.heroDeepBase], center: UnitPoint(x: 0.35, y: 0.3),
+                                           startRadius: 0, endRadius: 30), in: Circle())
+                .overlay(Circle().strokeBorder(FocusColor.accentText.opacity(0.35), lineWidth: 1))
                 .frame(width: 44, height: 44)
                 .contentShape(Circle())
         }

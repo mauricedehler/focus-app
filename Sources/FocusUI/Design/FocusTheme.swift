@@ -86,6 +86,8 @@ enum FocusColor {
     static let ctaTop = Color(hex: 0x78F2CC)
     static let ctaBottom = Color(hex: 0x2FB58A)
     static let ctaText = Color(hex: 0x04241A)
+    /// V7.2 week strip: weekday initials (quiet, tracked) and future days.
+    static let weekdayLabel = Color(hex: 0x7E918A)
     /// Illustration stage (`NeuroHeroBackdrop`) top-leading → bottom-trailing.
     static let stageTop = Color(hex: 0x0F1A16)
     static let stageBottom = Color(hex: 0x0A110E)
@@ -241,7 +243,7 @@ enum FocusFont {
         switch self {
         case .greeting: (30, .semibold, .largeTitle, -0.5, false)
         /// Home V6: large line of the header (the time-of-day greeting).
-        case .homeGreeting: (28, .semibold, .largeTitle, -0.4, false)
+        case .homeGreeting: (30, .bold, .largeTitle, -0.6, false)
         /// Home V6 hero: drill title and its one-sentence description.
         case .heroTitle: (27, .bold, .title1, -0.6, false)
         /// V7.1 start button label.
@@ -266,7 +268,7 @@ enum FocusFont {
         case .statLabel: (12, .regular, .caption1, 0, false)
         case .axis: (12, .regular, .caption1, 0, false)
         case .button: (16, .semibold, .callout, -0.1, false)
-        case .tab: (10, .medium, .caption2, 0.1, false)
+        case .tab: (10.5, .medium, .caption2, 0.1, false)
         /// The one number of the result arrival (D-007), SF Rounded.
         case .arrivalMetric: (44, .semibold, .largeTitle, -0.5, true)
         case .trainingScreenTitle: (26, .semibold, .title1, 0, false)
