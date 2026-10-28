@@ -113,6 +113,7 @@ extension DrillDefinition {
         case VORCancellation.drillId: .vor
         case SmoothPursuit.drillId: .infinity
         case PhysiologicalSigh.drillId: .breathCurve
+        case BoxBreathing.drillId: .boxSquare
         default: nil
         }
     }
@@ -127,6 +128,7 @@ extension DrillDefinition {
         case VORCancellation.drillId: VORMode.allCases.count
         case SmoothPursuit.drillId: PursuitMode.allCases.count
         case PhysiologicalSigh.drillId: BreathMode.modes(forDrill: PhysiologicalSigh.drillId).count
+        case BoxBreathing.drillId: BreathMode.modes(forDrill: BoxBreathing.drillId).count
         default: nil
         }
     }
@@ -141,6 +143,7 @@ extension DrillDefinition {
         case VORCancellation.drillId: "iPhone oder Daumen"
         case SmoothPursuit.drillId: "iPhone oder Daumen"
         case PhysiologicalSigh.drillId: BreathTexts.equipment
+        case BoxBreathing.drillId: BoxBreathingTexts.equipment
         default: nil
         }
     }
