@@ -147,6 +147,16 @@ import Testing
         #expect(try text("Sources/FocusUI/Breathwork/BoxBreathingViews.swift").hasPrefix("#if canImport(UIKit)"))
         #expect(try text("Sources/FocusUI/Breathwork/BoxSquareView.swift").hasPrefix("#if canImport(UIKit)"))
         #expect(try text("Sources/FocusUI/Screens/ScienceLayerPreview.swift").hasPrefix("#if DEBUG && canImport(UIKit)"))
+        // The science statements (FocusCore data of the Science Layer) are compiled into debug builds only …
+        let content = try text("Sources/FocusCore/Breath/BoxBreathingContent.swift")
+        let science = content.components(separatedBy: "// MARK: UNDERSTAND")[1]
+        let guarded = science.components(separatedBy: "#if DEBUG\n")[1].components(separatedBy: "#endif\n")[0]
+        #expect(!science.components(separatedBy: "#if DEBUG\n")[0].contains("public ")
+            && guarded.contains("public struct BreathScienceItem") && guarded.contains("public enum BoxBreathingScience")
+            && guarded.hasSuffix("\"Herzfrequenz und HRV\"]\n}\n"))
+        // … while the productive DISCOVER, safety and instruction texts stay outside it.
+        let productive = content.components(separatedBy: "// MARK: UNDERSTAND")[0]
+        #expect(!productive.contains("#if DEBUG") && productive.contains("evidenceNote") && productive.contains("enum BoxBreathingInstructions"))
         let discover = try text("Sources/FocusUI/Design/DrillIntroComponents.swift")
         let scienceEntry = discover.components(separatedBy: "Label(\"Die Wissenschaft hinter der Übung · Vorschau\"")[0]
         #expect(scienceEntry.components(separatedBy: "#if DEBUG").count > scienceEntry.components(separatedBy: "#endif").count)

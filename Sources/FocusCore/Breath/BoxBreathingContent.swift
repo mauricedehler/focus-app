@@ -184,6 +184,8 @@ public enum BoxBreathingInstructions {
 }
 
 // MARK: UNDERSTAND – science (Science Layer, DEBUG preview like BREATH-001)
+// Debug builds only: the Science Layer is a debug preview, so its statements and references stay out of release binaries.
+#if DEBUG
 
 /// One scientific statement, sorted into what was studied, what is physiologically plausible and what is not
 /// sufficiently established (docs/BREATH_002_SCIENCE.md §3–§5).
@@ -290,6 +292,7 @@ public enum BoxBreathingScience {
     /// What the exercise does not measure.
     public static let notMeasured = ["Atemfrequenz", "Atemvolumen", "CO₂-Werte", "Herzfrequenz und HRV"]
 }
+#endif
 
 extension BreathTexts {
     /// Detail-view note about the figure of the session's drill (BREATH-001 unchanged: `curveNote`).
