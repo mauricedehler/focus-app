@@ -113,6 +113,7 @@ extension DrillDefinition {
     var breathworkSubtitle: String? {
         switch id {
         case PhysiologicalSigh.drillId: PhysiologicalSigh.englishName
+        case BoxBreathing.drillId: BoxBreathingTexts.subtitle
         default: nil
         }
     }
@@ -120,6 +121,7 @@ extension DrillDefinition {
     var breathworkMeta: String? {
         switch id {
         case PhysiologicalSigh.drillId: BreathTexts.cardMeta
+        case BoxBreathing.drillId: BoxBreathingTexts.cardMeta
         default: nil
         }
     }
@@ -127,10 +129,12 @@ extension DrillDefinition {
     var breathworkMetaSpoken: String? {
         switch id {
         case PhysiologicalSigh.drillId: BreathTexts.cardMetaSpoken
+        case BoxBreathing.drillId: BoxBreathingTexts.cardMetaSpoken
         default: nil
         }
     }
 
-    var breathworkSymbol: String { "wind" }
+    /// Card and history symbol: the wind for BREATH-001, a square for BREATH-002 (Sage Green like every breathwork icon).
+    var breathworkSymbol: String { id == BoxBreathing.drillId ? "square" : "wind" }
 }
 #endif

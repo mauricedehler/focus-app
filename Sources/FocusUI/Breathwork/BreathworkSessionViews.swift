@@ -100,13 +100,10 @@ struct BreathSessionView: View {
 
     private func back() { router.path = [.neuroDrill(configuration.drillId)] }
 
-    /// The drill's guide: BREATH-001 the golden curve (nil = controller default), BREATH-002 the breathing square (debug
-    /// builds only until the drill is released).
+    /// The drill's guide: BREATH-001 the golden curve (nil = controller default), BREATH-002 the breathing square.
     private static func figure(_ c: BreathModeConfiguration) -> BreathFigureView? {
-        #if DEBUG
         if case .classicBox(let b) = c { return BoxSquareView(pattern: b.pattern) }
         if case .customBox(let b) = c { return BoxSquareView(pattern: b.pattern) }
-        #endif
         return nil
     }
 
@@ -134,11 +131,7 @@ struct BreathSessionView: View {
 
     @ViewBuilder
     private func layout(_ c: BreathworkSessionController) -> some View {
-        #if DEBUG
         if c.configuration.drillId == BoxBreathing.drillId { BoxSessionLayout(controller: c) } else { BreathSessionLayout(controller: c) }
-        #else
-        BreathSessionLayout(controller: c)
-        #endif
     }
 
     private func breathing(_ c: BreathworkSessionController) -> some View {

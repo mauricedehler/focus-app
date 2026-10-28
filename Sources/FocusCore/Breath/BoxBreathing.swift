@@ -4,8 +4,7 @@ import Foundation
 // breathwork engine (`BreathSequence`, `BreathSessionEngine`, `BreathSessionRun`, `BreathRecord`). No UI, no score.
 // Science and limits: docs/BREATH_002_SCIENCE.md; architecture: docs/BREATH_002_ARCHITECTURE.md.
 //
-// Not yet in `DrillCatalog.breathwork` / `registry()`: that would show the card in the Breathwork tab (no screens
-// before C1) and needs `NeuroResetTests`, which the design workshop is editing (B1 conflict note in the architecture doc).
+// In `DrillCatalog.breathwork` since B5.2A: registered like every drill and offered in the Breathwork tab only.
 
 public enum BoxBreathing {
     public static let drillId = "breath-box-breathing"
@@ -289,7 +288,7 @@ public enum BoxBreathingTexts {
             + [subtitle, goal, possibleBenefit, equipment, durationTile, coreStatement, introDescription, whyFourPhasesTitle,
                whyFourPhases, selfRegulationTitle, selfRegulation, holdsTitle, holdsNote, evidenceNote, introNote, modeChoiceTitle,
                noScoreNote, designParameterNote, modesNote, skipped, unequalNote, sessionPending, figureNote, customTitle, durationTitle,
-               instructionsDone, instructionsOpen, finishingNote, holdHint, holdHintSpoken,
+               instructionsDone, instructionsOpen, finishingNote, holdHint, holdHintSpoken, cardMeta, cardMetaSpoken,
                endExplanation(.classic()), endExplanation(custom), spokenPattern(custom.pattern)]
             + readyPoints + readySafety
             + [BoxPattern.classic, custom.pattern].flatMap { BoxBreathingInstructions.steps($0).flatMap { [$0.title] + $0.paragraphs } }

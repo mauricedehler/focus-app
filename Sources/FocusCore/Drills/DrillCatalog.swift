@@ -19,7 +19,7 @@ public enum DrillCatalog {
 
     /// Breathwork drills: active (registered, so their sessions are visible), but offered in the Breathwork tab only –
     /// never in the neuro-athletic library above, the Training tab or Today's Focus.
-    public static let breathwork: [DrillDefinition] = [PhysiologicalSigh.drill]
+    public static let breathwork: [DrillDefinition] = [PhysiologicalSigh.drill, BoxBreathing.drill]
     public static var breathworkDrillIds: Set<String> { Set(breathwork.map(\.id)) }
 
     /// Registry with all active drills (each validated on registration).

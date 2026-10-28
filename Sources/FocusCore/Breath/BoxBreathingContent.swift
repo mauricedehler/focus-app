@@ -15,6 +15,9 @@ extension BoxBreathingTexts {
     public static let possibleBenefit = "Kurzfristig weniger Stress"
     public static let equipment = "Nur deine Atmung"
     public static let durationTile = "3 Min oder 1–5 Min"
+    /// Breathwork-tab card: modes and durations, written and spoken.
+    public static let cardMeta = "Classic 3 Min · Custom 1–5 Min"
+    public static let cardMetaSpoken = "Classic 3 Minuten oder Custom 1 bis 5 Minuten"
 
     /// The one sentence that explains the technique.
     public static let coreStatement = "Einatmen, halten, ausatmen, halten – vier ruhige Phasen in einem gleichmäßigen Takt."

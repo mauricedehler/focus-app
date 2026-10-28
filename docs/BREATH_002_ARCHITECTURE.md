@@ -463,3 +463,56 @@ B4 ist als `c3d84c2` committet. Die Werkstatt hat `b1c1c41` committet; `DisplayN
    `BoxBreathingQualityTests`): Erreichbarkeit nur über den Katalog, Release-Binary mit Box-UI, QC weiterhin ohne.
 8. **Voraussetzung:** abgeschlossene Geräteabnahme (VoiceOver, Haptik, Subjektives, Pause und Fortsetzen per Tipp,
    Reduce Motion auf dem Gerät) und die Entscheidung zum Querformat.
+
+## 13. Stand nach B5.2A (2026-10-28, nicht committet)
+
+B5.1 ist als `36c95fe` committet.
+
+**Integration:**
+- **Katalog:** `DrillCatalog.breathwork = [PhysiologicalSigh.drill, BoxBreathing.drill]`.
+  - Damit folgen `registry()` (eindeutig; eine zweite Registrierung wird abgelehnt), `breathworkDrillIds`,
+    `BreathworkActivity` (Fortschritt, Verteilung „Breathwork · Box Breathing“, Home-Zeile) und das
+    Breathwork-Symbol im Verlauf.
+  - `AppModel.drills` filtert Breathwork weiterhin aus; die Übung erscheint also weder im Trainingsbereich noch bei
+    „Today's Focus“.
+- **Breathwork-Karte** (`BreathworkViews`): Untertitel „Atmen im Quadrat“, Metadaten „Classic 3 Min · Custom 1–5 Min“,
+  Symbol `square`. Die Karte von BREATH-001 ist unverändert.
+- **DEBUG-Sperren aufgehoben** für die produktiven Teile: `BoxBreathingViews.swift` (Einführung, Moduswahl, Custom,
+  Anleitung, Bereit, Session-Layout), `BoxSquareView.swift`, die Box-Routen in `AppRouter` und `RootView` sowie Figur und
+  Layout in `BreathworkSessionViews`.
+- **Weiterhin nur DEBUG:** QC-Pfade (`xmodes`, `xsteps`, `xready`, `xstart`), Fixture-Modus, die QC-Schalter
+  (`FOCUS_QC_BOX_HAPTICS`, `FOCUS_QC_ORIENTATION`) und der Science Layer samt seinem DISCOVER-Link.
+- **Daten:** unverändert v3; `BreathSessionEngine`, `BreathSessionRun` und `BreathRecord` werden gemeinsam genutzt.
+  Keine Migration.
+
+**Nicht umgesetzt – Konflikt mit der Werkstatt:** `DisplayNames.swift` hat offene Werkstatt-Änderungen
+(`homeSymbol`, V7). Deshalb fehlen dort noch die Einträge für BREATH-002: `neuroVisual` (`.boxSquare`), `modeCount`
+(`BreathMode.modes(forDrill:).count`) und `equipment` (`BoxBreathingTexts.equipment`). Sie werden derzeit **nirgends
+angezeigt**: Diese Felder erscheinen nur in der Trainingsbibliothek und bei „Today's Focus“, und beide zeigen kein
+Breathwork. Die Modi kommen ohnehin aus `BreathMode.modes(forDrill:)`, zwei je Übung. Die Einträge folgen nach dem
+Werkstatt-Commit.
+
+**Release-Durchlauf** (Release-Build, eigener QC-Simulator, ohne QC-Route, frische App ohne Daten):
+- Breathwork-Tab mit Box-Breathing-Karte → Einführung (ohne Science-Link) → Moduswahl → Custom → Bereit →
+  „Training starten“ → Pflichtanleitung (6 Schritte, kein Überspringen) → Bereit → Session (Quadrat, Countdown, Hinweis)
+  → ✕ → „Training beenden“.
+- Ergebnis: „Atemübung beendet · Custom Box“, 1 von 12 Zyklen, 30 s aktiv, 41 s mit Pausen.
+- „Fertig“ führt zur Einführung, der Verlauf zeigt Classic und Custom getrennt und den Eintrag „Abgebrochen“.
+- Nach dem App-Neustart ist die Session erhalten; im Fortschritt stehen 30 s, „Breathwork · Box Breathing“,
+  1 Session und 1 Atemzyklus.
+- BREATH-001 ist daneben unverändert erreichbar.
+
+## 14. Stand nach B5.2B (2026-10-28, nicht committet)
+
+- **Keine Code-Änderung gegenüber B5.2A.** B5.2B ist reine Abnahme, siehe `BREATH_002_QA.md` §15.
+  - Release-Durchlauf im Simulator: Classic vollständig (12 Zyklen, 192 000 ms) und Quick Reset (1 Zyklus).
+  - Getrennter Verlauf je Modus, getrennte `drillId` und `modeId`, Fortschritt für beide Übungen, Persistenz nach
+    Neustart.
+  - 590 Tests grün, Debug- und Release-Build grün.
+- **Release-Grenze bestätigt:**
+  - Enthalten: Box-Screens.
+  - Nicht enthalten: QC-Pfade, Fixture, Diagnose und die Science-Layer-Ansicht.
+  - Die Science-Texte von `BoxBreathingScience` liegen als FocusCore-Daten im Binary, sind aber nicht erreichbar.
+    Wenn gewünscht, lässt sich das später per `#if DEBUG` um die Daten ändern; nicht Teil dieser Phase.
+- **`DisplayNames.swift`:** Die Werkstatt-Änderungen sind weiter offen, daher sind die drei BREATH-002-Einträge weiter
+  zurückgestellt (§13). Sie folgen nach dem Werkstatt-Commit als kleiner eigener Commit.

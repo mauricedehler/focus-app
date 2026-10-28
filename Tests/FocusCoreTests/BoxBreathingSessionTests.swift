@@ -255,9 +255,9 @@ import Testing
 
     // Timing, figure and reachability (source checks)
 
-    @Test func squareUsesTheOneTimeBaseNoGoldAndStaysDebugOnly() throws {
+    @Test func squareUsesTheOneTimeBaseAndNoGold() throws {
         let view = try text("Sources/FocusUI/Breathwork/BoxSquareView.swift")
-        #expect(view.hasPrefix("#if DEBUG && canImport(UIKit)") && view.contains("CATransaction.setDisableActions(true)"))
+        #expect(view.hasPrefix("#if canImport(UIKit)") && view.contains("CATransaction.setDisableActions(true)"))
         #expect(view.contains("UIColor(FocusColor.accentPrimary)") && !view.contains("warmGold") && !view.contains("Gold)"))
         #expect(view.contains("BoxSquarePresentation(frame: frame, pattern: pattern, style: style)"))
         let layout = try text("Sources/FocusUI/Breathwork/BoxBreathingViews.swift")
@@ -272,12 +272,12 @@ import Testing
         #expect(controller.contains("run.advance(toMs: targetMs, at: .now, presentation: timing)") && controller.components(separatedBy: "CADisplayLink(").count == 2)
         #expect(controller.contains("protocol BreathFigureView") && !controller.contains("BoxSquareView(") && !controller.contains("BoxSessionLayout"))
         let session = try text("Sources/FocusUI/Breathwork/BreathworkSessionViews.swift")
-        let debug = session.components(separatedBy: "private static func figure(")[1].components(separatedBy: "#endif")[0]
-        #expect(debug.contains("#if DEBUG") && debug.contains("BoxSquareView(pattern: b.pattern)"))
+        let figure = session.components(separatedBy: "private static func figure(")[1].components(separatedBy: "\n    }\n")[0]
+        #expect(!figure.contains("#if DEBUG") && figure.contains("BoxSquareView(pattern: b.pattern)"))
         #expect(session.contains("if c.configuration.drillId == BoxBreathing.drillId { BoxSessionLayout(controller: c) } else { BreathSessionLayout(controller: c) }"))
         #expect(session.contains("router.path = [.neuroDrill(configuration.drillId)]"))
-        // Still not public: no catalog entry, box screens only in debug builds.
-        #expect(!DrillCatalog.breathworkDrillIds.contains(BoxBreathing.drillId))
+        // B5.2A: public through the catalog; the QC start path stays debug-only (RootView QC block).
+        #expect(DrillCatalog.breathworkDrillIds.contains(BoxBreathing.drillId))
         let root = try text("Sources/FocusUI/Navigation/RootView.swift")
         #expect(root.contains("case \"xstart\": router.show(.breathSession(boxConfiguration(arg)))"))
     }

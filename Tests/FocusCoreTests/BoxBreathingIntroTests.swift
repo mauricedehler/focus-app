@@ -32,7 +32,7 @@ import Testing
 
     @Test func discoverScreenUsesTheSharedComponentsWithoutGold() throws {
         let v = try text("Sources/FocusUI/Breathwork/BoxBreathingViews.swift")
-        #expect(v.hasPrefix("#if DEBUG && canImport(UIKit)") && v.hasSuffix("#endif\n"))       // not in release builds yet
+        #expect(v.hasPrefix("#if canImport(UIKit)") && v.hasSuffix("#endif\n") && !v.hasPrefix("#if DEBUG"))  // B5.2A: in release builds
         #expect(v.contains("DrillDiscoverView(") && v.contains("subtitle: BoxBreathingTexts.subtitle") && v.contains("visual: .boxSquare"))
         for t in ["whyFourPhases", "selfRegulation", "holdsNote", "evidenceNote"] { #expect(v.contains("BoxBreathingTexts.\(t)"), "\(t)") }
         // B3: the session layout reads the shared controller; no own clock, no gold, no curve here.
@@ -199,28 +199,32 @@ import Testing
 
     // MARK: Modes per drill, reachability, BREATH-001
 
-    @Test func modeListsArePerDrillAndBoxIsNotReachableYet() throws {
+    @Test func modeListsArePerDrillAndBoxIsReachable() throws {
         #expect(BreathMode.modes(forDrill: BoxBreathing.drillId) == [.classicBox, .customBox])
         #expect(BreathMode.modes(forDrill: PhysiologicalSigh.drillId) == [.quickReset, .dailyRegulation])
         let v = try text("Sources/FocusUI/Breathwork/BoxBreathingViews.swift")
         #expect(v.contains("ForEach(BreathMode.modes(forDrill: BoxBreathing.drillId)"))
         let sigh = try text("Sources/FocusUI/Breathwork/BreathworkIntroViews.swift")
         #expect(sigh.contains("ForEach(BreathMode.modes(forDrill: PhysiologicalSigh.drillId)") && !sigh.contains("BoxBreathing"))
-        // Not in the catalog (no Breathwork-tab card), box routes only in debug builds, start disabled (no session in B2).
-        #expect(!DrillCatalog.breathworkDrillIds.contains(BoxBreathing.drillId))
+        // B5.2A: in the catalog (Breathwork-tab card); the box routes are regular routes, outside the debug-only block.
+        #expect(DrillCatalog.breathworkDrillIds.contains(BoxBreathing.drillId))
         let router = try text("Sources/FocusUI/Navigation/AppRouter.swift")
+        let regular = router.components(separatedBy: "#if DEBUG && canImport(UIKit)")[0]
         let debugRoutes = router.components(separatedBy: "#if DEBUG && canImport(UIKit)")[1].components(separatedBy: "#endif")[0]
-        #expect(debugRoutes.contains("case boxModeSelection") && debugRoutes.contains("case boxInstructions(BreathModeConfiguration)")
-            && debugRoutes.contains("case boxReady(BreathModeConfiguration)"))
+        #expect(regular.contains("case boxModeSelection") && regular.contains("case boxInstructions(BreathModeConfiguration)")
+            && regular.contains("case boxReady(BreathModeConfiguration)") && !debugRoutes.contains("case box"))
         let root = try text("Sources/FocusUI/Navigation/RootView.swift")
-        let boxDestination = root.components(separatedBy: "case .neuroDrill(BoxBreathing.drillId)")[0]
-        #expect(boxDestination.hasSuffix("#if DEBUG\n        // BREATH-002 (B2): reachable only in debug builds (QC paths) until the session flow and the catalog entry exist.\n        "))
-        // B3: start only in this debug-only file, and only after the instructions of exactly this pattern.
+        let destinations = root.components(separatedBy: "private func destination(")[1].components(separatedBy: "#if DEBUG && canImport(UIKit)")[0]
+        #expect(destinations.contains("case .neuroDrill(BoxBreathing.drillId): BoxIntroductionView()")
+            && destinations.contains("case .boxReady(let configuration): BoxReadyView(configuration: configuration)")
+            && destinations.components(separatedBy: "case .neuroDrill(BoxBreathing.drillId)")[0].components(separatedBy: "#if DEBUG\n").count == 1)
+        // Start only after the instructions of exactly this pattern.
         #expect(v.contains("router.show(BoxIntro.isCompleted(c) ? .breathSession(c) : .boxInstructions(c))")
             && !v.contains("startUnavailableNote: BoxBreathingTexts.sessionPending"))
-        // The Breathwork tab lists the catalog only.
+        // The Breathwork tab lists the catalog; the box card has its own subtitle, metadata and square symbol.
         let tab = try text("Sources/FocusUI/Breathwork/BreathworkViews.swift")
-        #expect(tab.contains("ForEach(model.breathworkDrills)") && !tab.contains("BoxBreathing"))
+        #expect(tab.contains("ForEach(model.breathworkDrills)") && tab.contains("case BoxBreathing.drillId: BoxBreathingTexts.subtitle")
+            && tab.contains("var breathworkSymbol: String { id == BoxBreathing.drillId ? \"square\" : \"wind\" }"))
     }
 
     @Test func breath001DetailAndHistoryTextsStayTheSame() throws {

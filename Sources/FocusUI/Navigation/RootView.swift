@@ -73,11 +73,12 @@ public struct RootView: View {
         case .about: AboutView()
         #if canImport(UIKit)
         case .trash: TrashView()
-        #if DEBUG
-        // BREATH-002 (B2): reachable only in debug builds (QC paths) until the session flow and the catalog entry exist.
+        // BREATH-002 Box Breathing (catalog entry → Breathwork tab).
         case .neuroDrill(BoxBreathing.drillId): BoxIntroductionView()
         case .neuroDrillHistory(BoxBreathing.drillId): BreathHistoryView(drillId: BoxBreathing.drillId)
-        #endif
+        case .boxModeSelection: BoxModeSelectionView()
+        case .boxInstructions(let configuration): BoxInstructionsView(configuration: configuration)
+        case .boxReady(let configuration): BoxReadyView(configuration: configuration)
         case .neuroDrill(PhysiologicalSigh.drillId): BreathIntroductionView()
         case .neuroDrillHistory(PhysiologicalSigh.drillId): BreathHistoryView()
         case .breathModeSelection: BreathModeSelectionView()
@@ -130,7 +131,7 @@ public struct RootView: View {
              .peripheralReady, .trash, .stroopModeSelection, .stroopInstructions, .stroopReady, .stroopSession,
              .vorModeSelection, .vorInstructions, .vorReady, .vorSession,
              .pursuitModeSelection, .pursuitInstructions, .pursuitReady, .pursuitSession, .breathModeSelection,
-             .breathInstructions, .breathReady, .breathSession:
+             .breathInstructions, .breathReady, .breathSession, .boxModeSelection, .boxInstructions, .boxReady:
             Text("Nur auf iOS verfügbar.")
         #endif
         #if DEBUG && canImport(UIKit)
@@ -138,9 +139,6 @@ public struct RootView: View {
             if QCFixture.requestedName() == nil { TimingDiagnosticsView() }
             else { Text("Timing-Diagnose ist im QC-Fixture-Modus deaktiviert.").padding() }
         case .scienceLayerPreview(let id): ScienceLayerPreview(drillId: id)
-        case .boxModeSelection: BoxModeSelectionView()
-        case .boxInstructions(let configuration): BoxInstructionsView(configuration: configuration)
-        case .boxReady(let configuration): BoxReadyView(configuration: configuration)
         #endif
         }
     }

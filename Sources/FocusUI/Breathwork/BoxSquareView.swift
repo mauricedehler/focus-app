@@ -1,9 +1,9 @@
-#if DEBUG && canImport(UIKit)
+#if canImport(UIKit)
 import SwiftUI
 import UIKit
 import FocusCore
 
-/// The breathing square of a BREATH-002 session (B3, DEBUG until the drill is released): a quiet square track, the
+/// The breathing square of a BREATH-002 session: a quiet square track, the
 /// current side highlighted, the sides done in this cycle faint, skipped 0-s holds dashed, a schematic light fill inside
 /// and a glowing Sage Green dot moving clockwise. Drawn with layers and updated once per display frame by the session
 /// controller from the engine's frame (`BoxSquarePresentation`) – no animation of its own, no implicit layer

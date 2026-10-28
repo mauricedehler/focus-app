@@ -262,7 +262,8 @@ import Testing
         let back = try #require(loaded.sessions.first)
         #expect(back == r.session && back.schemaVersion == 3 && back.breathwork?.configuration == .classicBox(.classic()))
         #expect(BreathHistory.entries([back], mode: .classicBox).count == 1 && BreathHistory.entries([back], mode: .quickReset).isEmpty)
-        #expect(BreathHistory.title(.classicBox) == "Box Breathing – Classic Box" && BreathworkActivity.isBreathwork(back) == false)
+        // B5.2A: counted as breathwork (progress card, history symbol) like BREATH-001.
+        #expect(BreathHistory.title(.classicBox) == "Box Breathing – Classic Box" && BreathworkActivity.isBreathwork(back))
     }
 
     // MARK: BREATH-002 data
@@ -293,18 +294,16 @@ import Testing
         }
     }
 
-    @Test func boxDrillIsValidE1AndNotYetVisible() throws {
+    @Test func boxDrillIsValidE1AndRegisteredOnce() throws {
         let d = BoxBreathing.drill
         #expect(d.validationIssues().isEmpty && d.id == "breath-box-breathing" && BoxBreathing.code == "BREATH-002")
         #expect(d.evidence.tier == .e1Mechanistic && d.scoring == nil && d.progression.allowedVariables.isEmpty && d.paradigm == .pacedBreathing)
         #expect(d.safety.neverDuring == UnsafeContext.allCases && (d.safety.notes ?? "").contains("water") && (d.safety.notes ?? "").contains("shortened or skipped"))
-        // Registers next to every existing drill (unique id) …
+        // B5.2A: registered exactly once through the breathwork catalog – a second registration is refused.
         var registry = try DrillCatalog.registry()
-        try registry.register(d)
-        #expect(registry.drill(id: BoxBreathing.drillId) == d)
-        // … but is not in the catalog yet: no Breathwork-tab card before C1 (see the architecture doc).
-        let current = try DrillCatalog.registry()
-        #expect(!DrillCatalog.breathworkDrillIds.contains(BoxBreathing.drillId) && current.drill(id: BoxBreathing.drillId) == nil)
+        #expect(registry.drill(id: BoxBreathing.drillId) == d && DrillCatalog.breathworkDrillIds.contains(BoxBreathing.drillId))
+        #expect(throws: DrillRegistryError.duplicateId(BoxBreathing.drillId)) { try registry.register(d) }
+        #expect(DrillCatalog.breathwork.map(\.id).filter { $0 == BoxBreathing.drillId }.count == 1 && !DrillCatalog.all.contains(d))
         #expect(BreathMode.modes(forDrill: BoxBreathing.drillId) == [.classicBox, .customBox])
         #expect(BreathInstructions.steps(.classicBox).count == 6) // B2: the four-phase instructions (classic pattern)
     }

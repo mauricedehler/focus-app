@@ -303,3 +303,73 @@ geprüft (§11).
 **Aufgeräumt:** Die temporäre VoiceOver-Diagnose (`BREATH-VO`) ist wieder entfernt. Der Haptik-QC-Schalter
 `FOCUS_QC_BOX_HAPTICS` bleibt im DEBUG-Block von `RootView.swift`. Das Release-Binary enthält keinen QC-Schalter, keine
 Diagnose und keine Box-Screens.
+
+## 15. Finale Integrationsabnahme B5.2B (2026-10-28, nicht committet)
+
+Die Aussage in §14, das Release-Binary enthalte „keine Box-Screens“, gilt für `36c95fe`. Seit B5.2A ist BREATH-002 im
+Katalog, und die Box-Screens sind im Release enthalten und erreichbar.
+
+### 15.1 Simulator (Release-Build, eigener Simulator „Breath QC iPhone 18 Pro“, iOS-Simulator)
+
+Bedingungen: Die App wurde vorher deinstalliert, startete also ohne Daten. Es gab keine QC-Route, keinen Fixture-Modus
+und keine Verkürzung. Navigiert wurde nur über die reguläre Oberfläche.
+
+**Classic Box, vollständig:**
+- Breathwork-Tab → Karte „Box Breathing · Atmen im Quadrat · Classic 3 Min · Custom 1–5 Min“ → Einführung ohne
+  Science-Link → „Training vorbereiten“ → Moduswahl → Classic „Anleitung ansehen“ → 6 Pflichtschritte → „Zur
+  Vorbereitung“ → Bereit („Classic Box · 3:12 min · 12 Atemzyklen“) → „Training starten“.
+- Session, per Stichproben-Screenshots geprüft:
+  - Einatmen: Füllung steigt, Punkt links aufwärts.
+  - Halten: Punkt oben, Hinweis „Locker bleiben · Nicht pressen“.
+  - Ausatmen: Füllung sinkt, Punkt rechts abwärts.
+  - Countdown 3-2-1, Fortschrittsbalken, Trainingsziel 3:00 Min.
+- Ergebnis: „Atemübung abgeschlossen“, Classic Box, 12 vollständige Zyklen, tatsächliche Dauer 3:12 min.
+- Gespeichert (v3): `modeId classic-box`, 12/12 Zyklen, `activeTrainingMs` 192 000 (geplant 192 000),
+  48 Phasenwechsel, 0 Pausen, Lebenszyklus `completed`.
+- Verlauf: Classic „12 Atemzyklen · 3:12 min“; Custom getrennt („Noch keine Sessions“).
+
+**BREATH-001 Quick Reset, 1 Zyklus (Regression):**
+- Einführung, Moduswahl (Quick Reset / Daily Regulation), Anleitung mit 5 Schritten, Bereit und Session sind
+  unverändert. Die Session zeigt die goldene Kurve, „Zyklus 1 von 1“, Einatmen und Ausatmen; es gibt keine Box-Texte
+  und keine Box-Grafik.
+- „Nachatmen“ wurde im Screenshot nicht eingefangen (Phase 0,8 s). In den Daten ist es belegt: 3 Phasenwechsel.
+- Ergebnis: Quick Reset, 1 Zyklus, 9 s, mit dem Kurven-Hinweis („modellierter Atemverlauf“).
+- Gespeichert (v3): `modeId quick-reset`, 1/1 Zyklus, `activeTrainingMs` 8 800.
+- Verlauf: Quick Reset „1 Atemzyklus · 9 Sekunden“; Daily Regulation getrennt.
+
+**Parallele Daten und Persistenz (nach hartem Beenden und Neustart der App):**
+- Zwei Session-Dateien mit getrennten `drillId` (`breath-box-breathing`, `breath-physiological-sigh`) und getrennten
+  `modeId`; keine Vermischung.
+- Fortschritt:
+  - Woche 3 min 21 s (192 s + 9 s), 2 Sessions, 1 Trainingstag.
+  - Verteilung: „Breathwork · Box Breathing 3:12 min“ und „Breathwork · Physiologischer Seufzer 9 s“.
+  - Breathwork-Sektion: 2 Sessions, 13 Atemzyklen, „Trainingsvolumen, kein Leistungswert“.
+- Aus B5.2A (gleicher Simulator, frühere Installation): Custom abgebrochen nach 1 von 12 Zyklen mit 30 s aktiv, im
+  Verlauf als „Abgebrochen“ gespeichert und nach dem Neustart erhalten.
+
+### 15.2 Gerät
+
+In B5.2B gab es keine neue Geräteprüfung. Es gelten die Gerätenachweise aus §3, §12–§14 (Build `e35c055`/`36c95fe`
+mit DEBUG-QC). Die Release-Integration (Katalog und Navigation) ist **nur im Simulator** geprüft.
+
+### 15.3 Unit- und Integrationstests, Builds
+
+- `swift test`: 590 Tests in 62 Suites bestanden, darunter:
+  - Golden-Test BREATH-001 (`quick3`, `daily`, `dailyAbort`, `customSigh`), bit-identisch;
+  - `BoxBreathingIntegrationTests` (Registrierung, Erreichbarkeit, Sessions je Übung und Modus, Fortschritt für beide,
+    BREATH-001-Karte unverändert, Trennung Debug/Release).
+- `xcodebuild` Debug und Release (iOS Simulator): beide `BUILD SUCCEEDED`, keine Compiler-Warnungen; nur der bekannte
+  Hinweis `appintentsmetadataprocessor`.
+- Strings im Release-Binary:
+  - **0 Treffer:** `FOCUS_QC_`, `xstart`, `xmodes`, `xsteps`, `xready`, `bstart`, `science:`, `v5-home`, `BREATH-VO`,
+    `VoiceOverDiagnosis`, `ScienceLayerPreview`.
+  - **Vorhanden:** `BoxSquareView`, `BoxModeSelection`, `BoxSessionLayout`, „Atmen im Quadrat“, „Classic 3 Min“,
+    „Locker bleiben“.
+- **Hinweis:** Die Science-*Texte* (`BoxBreathingScience`, FocusCore-Daten) liegen seit B2 im Binary. Ohne die
+  DEBUG-only-Ansicht sind sie nicht erreichbar.
+
+### 15.4 Offen
+
+- `DisplayNames.swift` hat weiterhin offene Werkstatt-Änderungen. Die BREATH-002-Einträge (`neuroVisual`, `modeCount`,
+  `equipment`) sind deshalb zurückgestellt; sie werden derzeit nirgends angezeigt (Architektur §13).
+- Release-Integration auf dem Gerät: nicht geprüft (siehe 15.2).

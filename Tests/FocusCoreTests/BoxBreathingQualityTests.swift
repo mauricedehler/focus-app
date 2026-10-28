@@ -173,10 +173,13 @@ import Testing
 
     // 10, 11: DEBUG / release separation, mode count
 
-    @Test func boxStaysDebugOnlyAndTheSighCountsItsTwoModes() throws {
+    @Test func productiveBoxScreensAreReleasedQCStaysDebugOnlyAndModesCountTwo() throws {
+        // B5.2A: the productive screens are compiled into release builds …
         for path in ["Sources/FocusUI/Breathwork/BoxBreathingViews.swift", "Sources/FocusUI/Breathwork/BoxSquareView.swift"] {
-            #expect(try text(path).hasPrefix("#if DEBUG && canImport(UIKit)"), "\(path)")
+            #expect(try text(path).hasPrefix("#if canImport(UIKit)"), "\(path)")
         }
+        // … the Science Layer stays debug-only.
+        #expect(try text("Sources/FocusUI/Screens/ScienceLayerPreview.swift").hasPrefix("#if DEBUG && canImport(UIKit)"))
         let root = try text("Sources/FocusUI/Navigation/RootView.swift")
         let qc = root.components(separatedBy: "enum QCLaunch {")[1]
         // The whole QC entry (box paths included) sits in the debug-only block.
@@ -184,7 +187,8 @@ import Testing
         #expect(before.components(separatedBy: "#if DEBUG && canImport(UIKit)").last?.contains("#endif") == false)
         #expect(qc.contains("private static func boxConfiguration(") && qc.contains("case \"xstart\""))
         let registry = try DrillCatalog.registry()
-        #expect(!DrillCatalog.breathworkDrillIds.contains(BoxBreathing.drillId) && registry.drill(id: BoxBreathing.drillId) == nil)
+        #expect(DrillCatalog.breathworkDrillIds.contains(BoxBreathing.drillId) && registry.drill(id: BoxBreathing.drillId) == BoxBreathing.drill)
+        #expect(BreathMode.modes(forDrill: BoxBreathing.drillId).count == 2)
         // Mode count: BREATH-001 shows its own two modes again (not every breathwork mode).
         let names = try text("Sources/FocusUI/Support/DisplayNames.swift")
         #expect(names.contains("case PhysiologicalSigh.drillId: BreathMode.modes(forDrill: PhysiologicalSigh.drillId).count")

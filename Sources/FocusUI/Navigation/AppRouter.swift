@@ -53,17 +53,17 @@ public enum AppRoute: Hashable, Sendable {
     /// Ready screen of a mode (cycles 1–3 for Quick Reset, optional haptics and end sound), then the guided session.
     case breathReady(BreathMode)
     case breathSession(BreathModeConfiguration)
+    /// BREATH-002 Box Breathing: mode selection, the instructions of a configuration (they follow the chosen holds) and
+    /// the ready screen. DISCOVER and history use `.neuroDrill(BoxBreathing.drillId)` / `.neuroDrillHistory(BoxBreathing.drillId)`;
+    /// the session is the shared `.breathSession`.
+    case boxModeSelection
+    case boxInstructions(BreathModeConfiguration)
+    case boxReady(BreathModeConfiguration)
     #if DEBUG && canImport(UIKit)
     /// Developer-only timing check. Not compiled into release builds.
     case timingDiagnostics
     /// Science Layer prototype (Home V4 / Science Layer review only).
     case scienceLayerPreview(String)
-    /// BREATH-002 Box Breathing (B2, DEBUG only until the session flow exists): mode selection, the instructions of a
-    /// configuration (they follow the chosen holds) and the ready screen. DISCOVER and history use
-    /// `.neuroDrill(BoxBreathing.drillId)` / `.neuroDrillHistory(BoxBreathing.drillId)`.
-    case boxModeSelection
-    case boxInstructions(BreathModeConfiguration)
-    case boxReady(BreathModeConfiguration)
     #endif
 }
 

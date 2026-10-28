@@ -1,12 +1,12 @@
-#if DEBUG && canImport(UIKit)
+#if canImport(UIKit)
 import SwiftUI
 import FocusCore
 
 // BREATH-002 Box Breathing – B2: DISCOVER, mode selection with the Custom configuration, the mandatory instructions and
 // the ready screen, built from the shared drill-intro components; B3: the guided session (`BoxSessionLayout`) on the
-// shared `BreathSessionView` / `BreathworkSessionController`. DEBUG only (QC paths `drill:breath-box-breathing`,
-// `xmodes`, `xsteps:<mode>`, `xready:<mode>`, `xstart:<mode>`): not in the catalog, not in release builds. Texts, limits
-// and instructions come from FocusCore (BoxBreathingContent.swift). Sage Green, no gold.
+// shared `BreathSessionView` / `BreathworkSessionController`. Reached from the Breathwork tab (catalog entry, B5.2A);
+// the QC paths (`xmodes`, `xsteps:`, `xready:`, `xstart:`) stay debug-only in RootView. Texts, limits and instructions
+// come from FocusCore (BoxBreathingContent.swift). Sage Green, no gold.
 
 enum BoxIntro {
     /// The instructions of a pattern with their visuals: the square, then one highlighted side per shown phase (a hold
