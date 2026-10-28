@@ -199,3 +199,107 @@ Geprüft gegen `docs/BREATH_002_SCIENCE.md`:
   - Bei normaler Schrift steht das kompakte Quadrat oben rechts, frei vom Titel.
   - Bei Accessibility-Schriftgrößen tritt die Figur zurück, weil der größere Titel sie sonst erreichen würde; das gilt
     nur für BREATH-002.
+
+## 12. Geräteabnahme B5.1 (2026-10-28, iPhone 16 Pro, iOS 27.0.1, Build `e35c055` + QC-Schalter)
+
+Der Debug-Build stammt aus `e35c055` und enthält zusätzlich den DEBUG-QC-Schalter `FOCUS_QC_BOX_HAPTICS=1`, der die
+optionale Haptik für den Test einschaltet; die Haptiklogik selbst ist unverändert. Gemessen wurde nur im isolierten
+QC-Fixture-Modus. **Subjektive Angaben stammen vom Nutzer und sind als solche gekennzeichnet.**
+
+**Bedienung (gemessen, Custom 3-3-3-3, 2 min, Haptik an):**
+
+| Prüfung | Ergebnis |
+|---|---|
+| Pause per Taste | `userPaused` bei 16,9 s, Dauer 1,6 s |
+| Fortsetzen | danach lief die Session weiter |
+| ✕ → Beenden | zweite Pause (1,2 s), dann gespeichert als „aborted“ |
+| Zeit in der Pause | läuft nicht weiter: 26,86 s Wandzeit − 2,81 s Pausen = 24 053 ms aktiv, exakt so gespeichert |
+| Doppelzählung | 9 Phasenwechsel, 0 Duplikate; nach dem Fortsetzen keine wiederholte Phase |
+| Ergebnisseite, „Fertig“, Rückkehr zur Übung | laut Nutzer wie erwartet |
+
+**Hinweis:** Ein erster Durchgang (Classic mit Haptik) lief laut Daten vollständig ohne Pause durch (12/12 Zyklen),
+obwohl die Rückmeldung „alles funktioniert“ lautete. Er zählt deshalb nicht als Bedientest. Die Bedienung wurde
+anschließend wiederholt, siehe oben.
+
+**Haptik A** (Impuls bei jedem Phasenwechsel), *subjektiv, Nutzer:* angenehm und passend. Variante A bleibt; B wurde
+nicht implementiert und nicht verglichen.
+
+**Visueller Eindruck** (Classic, normale Einstellungen), *subjektiv, Nutzer:* ruhig und hochwertig.
+
+**VoiceOver – nicht bestanden:**
+- Gemessen: 3-3-3-3 und 4-0-6-2 liefen je vollständig (5/5 Zyklen, 120 Hz, 0 verspätete Callbacks). Bei 4-0-6-2 gibt
+  es keinen Phasenwechsel „hold-full“.
+- *Subjektiv, Nutzer:* **keine einzige Ansage gehört**, in beiden Sessions.
+- **Ursache unbekannt.** Die gespeicherte Umgebung erfasst VoiceOver nicht, daher lässt sich nicht prüfen, ob
+  `UIAccessibility.isVoiceOverRunning` während der Session wahr war.
+- Mögliche Ursachen, keine davon belegt:
+  - VoiceOver war nicht aktiv;
+  - iOS verwirft Ansagen, während VoiceOver ein fokussiertes Element liest;
+  - die Ansage-Schwelle `isVoiceOverRunning` oder `applicationState`;
+  - die Ansage wird gar nicht ausgelöst.
+- **BREATH-001 nutzt denselben Mechanismus** und ist auf dem Gerät ebenfalls nie mit echter Sprachausgabe geprüft
+  worden.
+- **Diagnosevorschlag:**
+  1. In einem Debug-Lauf protokolliert ein DEBUG-only-Log je Phasenstart `isVoiceOverRunning`, `applicationState` und
+     den Ansagetext.
+  2. Der Lauf wird über `devicectl … --console` mitgeschnitten, und VoiceOver ist nachweislich aktiv: Der Nutzer hört
+     die Bedienelemente vorgelesen.
+  3. Danach wird entschieden, ob die Ansage robuster werden muss, z. B. per `UIAccessibility.post` mit
+     Wiederholungslogik oder als Fokusänderung.
+
+**Reduce Motion und große Schrift auf dem Gerät:** keine Rückmeldung, daher **offen**. Im Simulator sind beide
+geprüft (§11).
+
+## 13. VoiceOver-Diagnose und Produktentscheidung (2026-10-28)
+
+- **Systemweit:** VoiceOver spricht; der Nutzer hat das auf dem Home-Bildschirm bestätigt.
+- **Diagnose:** Es gibt eine DEBUG-only-Konsolenzeile je Phasenstart (`BREATH-VO`). Test A (Classic 4-4-4-4) ergab:
+  - Die App erkennt VoiceOver (`voiceOver=true`, `foreground=true`).
+  - Sie fordert jede Phasenansage an (`requested=true`).
+  - Gehört hat der Nutzer alle vier Ansagen, vollständig. „Angefordert“ belegt dabei nicht, dass iOS gesprochen hat;
+    gehört wurde es laut Nutzer.
+- **Ursprüngliches „nichts gehört“ (§12):** nicht reproduzierbar, Ursache nicht belegt. Wahrscheinlich war VoiceOver
+  damals nicht aktiv.
+- **Nicht mehr geprüft:** 3-s-Phasen, übersprungene Haltephase, BREATH-001 mit VoiceOver. Der Nutzer hat abgebrochen.
+- **Produktentscheidung (Nutzer):** keine weitere VoiceOver-Arbeit. Später entsteht eine eigene, zur App passende
+  Stimme, **ganz am Ende** des Projekts. VoiceOver ist deshalb kein Release-Blocker mehr. Die bestehenden Ansagen
+  bleiben unverändert.
+
+## 14. Abschlussstand der Geräte-QA (2026-10-28)
+
+**Technisch auf dem Gerät nachgewiesen** (gespeicherte Session-Daten, iPhone 16 Pro, iOS 27.0.1):
+- Classic bei 60 Hz und 120 Hz: 12/12 Zyklen, 192 000 ms; Custom 4-0-6-2, 3-2-5-0, 6-6-8-6 und 3-3-3-3 jeweils
+  vollständig; keine verspäteten Callbacks; übersprungene Haltephasen ohne Phasenwechsel und ohne Zusatzzyklus (§3, §12).
+- Pause per Taste, Fortsetzen, ✕ → Beenden (Custom 3-3-3-3, §12):
+  - Die Zeit lief in der Pause nicht weiter (24 053 ms aktiv = Wandzeit minus Pausen).
+  - Es gab keine Doppelzählung, und die Session ist als „aborted“ gespeichert.
+- Unterbrechung durch Hintergrund: sofort pausiert und gespeichert (§4, §12).
+- VoiceOver-Erkennung und Anforderung der Ansagen (DEBUG-Diagnose, Test A Classic; §13).
+
+**Vom Nutzer manuell oder subjektiv bestätigt:**
+- VoiceOver: alle vier Phasenansagen im Classic-Test vollständig gehört (§13).
+- Haptik A (Impuls bei jedem Phasenwechsel): angenehm und passend.
+- Visueller Eindruck bei normalen Einstellungen: ruhig und hochwertig.
+- Reduce Motion: wie erwartet. Statisches Quadrat, aktuelle Seite hervorgehoben, Countdown und Phase lesbar.
+- Große Accessibility-Schrift: wie erwartet; Bedienelemente erreichbar, nichts abgeschnitten.
+- Ergebnisseite, „Fertig“, Rückkehr zur Übung (§12).
+
+**Nicht technisch belegt:**
+- Die beiden letzten Durchgänge mit Reduce Motion und großer Schrift (11:35:58 und 21:07:22) wurden nach 25 s bzw.
+  1,3 s unterbrochen (`appBackgrounded`), weder fortgesetzt noch beendet. Für **diese Durchgänge** gibt es keinen
+  gespeicherten Nachweis von Pause, Fortsetzen, Abbruch oder Ergebnis.
+- Die visuelle Bestätigung von Reduce Motion und großer Schrift beruht daher auf der Nutzerangabe. Die Bedienung selbst
+  ist im früheren Durchgang technisch belegt (siehe oben).
+
+**Nicht getestet:**
+- VoiceOver bei 3-s-Phasen, bei übersprungener Haltephase und bei BREATH-001 (vom Nutzer abgebrochen).
+- Haptik B (nur Beginn von Ein- und Ausatmen): nicht implementiert, nicht verglichen.
+- Querformat auf dem Gerät: Die App bleibt im Hochformat (Produktentscheidung); nur im Simulator per QC geprüft.
+
+**Bewusst verschoben:**
+- Eine eigene, zur App passende Stimme statt VoiceOver-Ansagen (Produktentscheidung, ganz am Projektende). Die
+  bestehenden VoiceOver-Ansagen bleiben unverändert.
+
+**Aufgeräumt:** Die temporäre VoiceOver-Diagnose (`BREATH-VO`) ist wieder entfernt. Der Haptik-QC-Schalter
+`FOCUS_QC_BOX_HAPTICS` bleibt im DEBUG-Block von `RootView.swift`. Das Release-Binary enthält keinen QC-Schalter, keine
+Diagnose und keine Box-Screens.

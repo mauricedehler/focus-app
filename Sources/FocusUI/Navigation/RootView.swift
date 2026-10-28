@@ -161,13 +161,16 @@ enum QCLaunch {
     /// A BREATH-002 configuration from the QC argument: Classic, Custom "custom-box" (4-0-6-2, 2 min: one hold skipped), or
     /// "custom-<in>-<hold>-<out>-<hold>-<min>" for device QA (e.g. custom-3-2-5-0-1); values are clamped like the steppers.
     private static func boxConfiguration(_ arg: String) -> BreathModeConfiguration {
+        // `FOCUS_QC_BOX_HAPTICS=1`: the optional phase-change haptics switched on, as on the ready screen (device QA).
+        let haptics = ProcessInfo.processInfo.environment["FOCUS_QC_BOX_HAPTICS"] == "1"
         let v = arg.split(separator: "-").dropFirst().compactMap { Int($0) }
         if arg.hasPrefix("custom-"), v.count == 5 {
-            return .customBox(.custom(inhaleSeconds: v[0], holdFullSeconds: v[1], exhaleSeconds: v[2], holdEmptySeconds: v[3], durationMinutes: v[4]))
+            return .customBox(.custom(inhaleSeconds: v[0], holdFullSeconds: v[1], exhaleSeconds: v[2], holdEmptySeconds: v[3], durationMinutes: v[4],
+                                      hapticCues: haptics))
         }
         return arg == BreathMode.customBox.rawValue
-            ? .customBox(.custom(inhaleSeconds: 4, holdFullSeconds: 0, exhaleSeconds: 6, holdEmptySeconds: 2, durationMinutes: 2))
-            : .classicBox(.classic())
+            ? .customBox(.custom(inhaleSeconds: 4, holdFullSeconds: 0, exhaleSeconds: 6, holdEmptySeconds: 2, durationMinutes: 2, hapticCues: haptics))
+            : .classicBox(.classic(hapticCues: haptics))
     }
 
     @MainActor static func apply(to router: AppRouter) {
