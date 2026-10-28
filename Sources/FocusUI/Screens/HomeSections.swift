@@ -49,6 +49,28 @@ struct HomeWeekStrip: View {
     }
 }
 
+/// V7.1 scroll protection under the status bar: the page background over the whole top safe area, then a short soft
+/// fade. Its height comes from the device's safe area (no fixed value); it never takes touches and is invisible to
+/// VoiceOver.
+struct StatusBarScrollFade: View {
+    static let fadeLength: CGFloat = 14
+
+    var body: some View {
+        GeometryReader { proxy in
+            let top = proxy.safeAreaInsets.top
+            LinearGradient(stops: [.init(color: FocusColor.backgroundPrimary, location: 0),
+                                   .init(color: FocusColor.backgroundPrimary.opacity(0.94), location: top / max(top + Self.fadeLength, 1)),
+                                   .init(color: FocusColor.backgroundPrimary.opacity(0), location: 1)],
+                           startPoint: .top, endPoint: .bottom)
+                .frame(height: top + Self.fadeLength)
+                .offset(y: -top)
+        }
+        .frame(height: 0)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
 /// Home V6 quick list "Dein Training" (§4.4): the drills of `HomeQuickPicks` (suggested drill first, then catalog order)
 /// as direct entries to the existing drill flow; "Alle Übungen" opens the full library. Not a training plan.
 struct HomeQuickList: View {

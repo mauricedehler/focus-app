@@ -38,6 +38,8 @@ struct HomeView: View {
             .padding(.bottom, FocusSpacing.l)
         }
         .scrollIndicators(.hidden)
+        // V7.1 scroll protection: content fades out under the status bar instead of running under the clock.
+        .overlay(alignment: .top) { StatusBarScrollFade() }
         .background(FocusColor.backgroundPrimary.ignoresSafeArea())
         .confirmationDialog("Nicht abgeschlossene Session", isPresented: Binding(
             get: { selectedRecovery != nil }, set: { if !$0 { selectedRecovery = nil } }

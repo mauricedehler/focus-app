@@ -37,8 +37,9 @@ struct TodaysFocusCard: View {
     private var status: TodaysFocusStatus { TodaysFocusStatus(drillId: drill.id, sessions: model.sessions) }
 
     var body: some View {
-        // Subview order = drawing order: the brain first, so text and button always lie above it.
+        // Subview order = drawing order: the light space behind the brain, the brain, then text and button above it.
         HeroContentLayout(title: drill.homeTitle, dynamicTypeSize: dynamicTypeSize) {
+            TodaysFocusLight()
             TodaysFocusVisual(visual: drill.neuroVisual ?? .brain)
             statusRow
             VStack(alignment: .leading, spacing: FocusSpacing.xs) {
@@ -97,14 +98,55 @@ struct TodaysFocusCard: View {
     }
 }
 
-/// Card surface: dark base with a soft key light from the top left. No glow behind the brain.
+/// Card surface (V7.1): deep turquoise body, darker towards the bottom right, a faint key light from the top left.
 private struct TodaysFocusSurface: View {
     var body: some View {
         ZStack {
-            LinearGradient(colors: [FocusColor.heroTop, FocusColor.heroMiddle, FocusColor.heroBase], startPoint: .top, endPoint: .bottom)
-            RadialGradient(colors: [FocusColor.accentPrimary.opacity(0.10), .clear], center: UnitPoint(x: 0.05, y: 0),
+            LinearGradient(colors: [FocusColor.heroDeepTop, FocusColor.heroDeepMiddle, FocusColor.heroDeepBase],
+                           startPoint: .topLeading, endPoint: .bottomTrailing)
+            RadialGradient(colors: [FocusColor.accentPrimary.opacity(0.08), .clear], center: UnitPoint(x: 0.05, y: 0),
                            startRadius: 0, endRadius: 320)
         }
+        .accessibilityHidden(true)
+    }
+}
+
+/// V7.1 hero light ("Reference Glow", approved 28.10.2026). The approved B5 rendering is untouched; only the space
+/// around it is lit: a turquoise light centred behind the brain, a wider halo over the right half of the card that fades
+/// out softly towards the text side, and a very faint warm reflection that echoes the brain's own golden light points
+/// (no region, no new points). Decorative – off with Increase Contrast. Text contrast measured: title ≥ 9.8 : 1,
+/// description ≥ 5.0 : 1 (docs/design/V7_PREMIUM_UI_REFINEMENT.md §7).
+enum HeroLight {
+    /// Peak opacity of the turquoise core, of the wide halo and of the warm reflection.
+    static let core = 0.72, halo = 0.40, warm = 0.12
+    /// Size of the light area relative to the visible brain (width, height).
+    static let spread = CGSize(width: 2.4, height: 1.9)
+    /// Brightness of the light edge at the top right.
+    static let rimPeak = 0.62
+
+    /// Soft, Gaussian-like falloff (no hard edge, no neon ring): share of the peak at each radius.
+    static let falloff: [(location: CGFloat, share: Double)] =
+        [(0, 1), (0.18, 0.82), (0.36, 0.55), (0.55, 0.28), (0.72, 0.11), (0.86, 0.035), (1, 0)]
+
+    static func stops(_ color: Color, peak: Double) -> [Gradient.Stop] {
+        falloff.map { Gradient.Stop(color: color.opacity(peak * $0.share), location: $0.location) }
+    }
+}
+
+private struct TodaysFocusLight: View {
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    var body: some View {
+        ZStack {
+            EllipticalGradient(stops: HeroLight.stops(FocusColor.heroLight, peak: HeroLight.halo), center: .center,
+                               startRadiusFraction: 0, endRadiusFraction: 0.5)
+            EllipticalGradient(stops: HeroLight.stops(FocusColor.heroLight, peak: HeroLight.core), center: UnitPoint(x: 0.52, y: 0.48),
+                               startRadiusFraction: 0, endRadiusFraction: 0.42)
+            EllipticalGradient(stops: HeroLight.stops(FocusColor.heroWarm, peak: HeroLight.warm), center: UnitPoint(x: 0.6, y: 0.62),
+                               startRadiusFraction: 0, endRadiusFraction: 0.3)
+        }
+        .opacity(contrast == .increased ? 0 : 1)
+        .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
 }
@@ -134,17 +176,26 @@ private struct HeroContentLayout: Layout {
     let title: String
     let dynamicTypeSize: DynamicTypeSize
 
-    private struct Frames { var height: CGFloat; var status, text, button, brain: CGRect }
+    private struct Frames { var height: CGFloat; var status, text, button, brain: CGRect
+        /// Light area: centred on the visible brain (slightly to the right), `spread` × its size; the card clips it.
+        /// Towards the text side only the faint outer falloff remains (text contrast measured, see V7 doc).
+        func light(_ b: CGRect, side: CGFloat, spread: CGSize) -> CGRect {
+            let visible = CGRect(x: brain.minX + b.minX * side, y: brain.minY + b.minY * side,
+                                 width: b.width * side, height: b.height * side)
+            let w = visible.width * spread.width, h = visible.height * spread.height
+            return CGRect(x: visible.midX + visible.width * 0.05 - w / 2, y: visible.midY - h / 2, width: w, height: h)
+        }
+    }
 
     private func frames(width w: CGFloat, subviews: Subviews) -> Frames {
         let slot = HeroSlot(cardWidth: w, title: title, dynamicTypeSize: dynamicTypeSize)
         let b = slot.bounds
         let pad = HeroSlot.padding
         let inner = w - 2 * pad
-        let statusHeight = subviews[1].sizeThatFits(ProposedViewSize(width: inner, height: nil)).height
-        let textHeight = subviews[2].sizeThatFits(ProposedViewSize(width: slot.column, height: nil)).height
+        let statusHeight = subviews[2].sizeThatFits(ProposedViewSize(width: inner, height: nil)).height
+        let textHeight = subviews[3].sizeThatFits(ProposedViewSize(width: slot.column, height: nil)).height
         let buttonWidth = slot.stacked ? inner : max(slot.column, HeroSlot.minButtonWidth)
-        let buttonHeight = subviews[3].sizeThatFits(ProposedViewSize(width: buttonWidth, height: nil)).height
+        let buttonHeight = subviews[4].sizeThatFits(ProposedViewSize(width: buttonWidth, height: nil)).height
         let statusFrame = CGRect(x: pad, y: pad, width: inner, height: statusHeight)
 
         if slot.stacked {
@@ -178,7 +229,8 @@ private struct HeroContentLayout: Layout {
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         let f = frames(width: bounds.width, subviews: subviews)
-        for (index, frame) in [f.brain, f.status, f.text, f.button].enumerated() {
+        let slot = HeroSlot(cardWidth: bounds.width, title: title, dynamicTypeSize: dynamicTypeSize)
+        for (index, frame) in [f.light(slot.bounds, side: slot.side, spread: HeroLight.spread), f.brain, f.status, f.text, f.button].enumerated() {
             subviews[index].place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY),
                                   proposal: ProposedViewSize(width: frame.width, height: frame.height))
         }
@@ -250,7 +302,7 @@ struct HeroSlot: Equatable {
     }
 
     private static func font(_ dynamicTypeSize: DynamicTypeSize) -> UIFont {
-        UIFont.systemFont(ofSize: FocusFont.heroTitle.pointSize(for: dynamicTypeSize), weight: .semibold)
+        UIFont.systemFont(ofSize: FocusFont.heroTitle.pointSize(for: dynamicTypeSize), weight: .bold)
     }
 
     /// Width as rendered: same font and the same tracking as `FocusFont.heroTitle` (without it a long word such as
@@ -316,28 +368,49 @@ enum HeroImageBounds {
     #endif
 }
 
-/// Hairline rim, brighter at the top edge like light catching the card.
+/// V7.1 light edge: very fine; quiet on the left, turquoise towards the top right (the brain side) with a soft glow
+/// there. A plain hairline with Increase Contrast.
 private struct TodaysFocusRim: View {
+    @Environment(\.colorSchemeContrast) private var contrast
+
     var body: some View {
-        RoundedRectangle(cornerRadius: FocusRadius.hero, style: .continuous)
-            .strokeBorder(LinearGradient(colors: [Color.white.opacity(0.13), FocusColor.sageGreen.opacity(0.16), Color.white.opacity(0.05)],
-                                         startPoint: .top, endPoint: .bottom), lineWidth: 1)
+        let shape = RoundedRectangle(cornerRadius: FocusRadius.hero, style: .continuous)
+        if contrast == .increased {
+            shape.strokeBorder(FocusColor.hairline, lineWidth: 1)
+        } else {
+            let edge = LinearGradient(stops: [.init(color: Color.white.opacity(0.05), location: 0),
+                                              .init(color: Color.white.opacity(0.05), location: 0.4),
+                                              .init(color: FocusColor.accentBright.opacity(0.22), location: 0.66),
+                                              .init(color: FocusColor.accentBright.opacity(HeroLight.rimPeak), location: 1)],
+                                      startPoint: .bottomLeading, endPoint: .topTrailing)
+            shape.strokeBorder(edge, lineWidth: 1)
+                .overlay {
+                    shape.stroke(LinearGradient(stops: [.init(color: .clear, location: 0.5),
+                                                        .init(color: FocusColor.accentBright.opacity(0.45), location: 1)],
+                                                startPoint: .bottomLeading, endPoint: .topTrailing), lineWidth: 2)
+                        .blur(radius: 3)
+                }
+        }
     }
 }
 
-/// Start capsule (V6): 48 pt, brand gradient, sentence case, a faint inner top highlight, 120 ms press.
+/// Start capsule (V7.1): ~50 pt, luminous mint with dark bold text, a fine inner top highlight and a restrained
+/// shadow (none with Increase Contrast), 120 ms press.
 struct HeroPrimaryButtonStyle: ButtonStyle {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorSchemeContrast) private var contrast
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .labelStyle(HeroButtonLabelStyle())
-            .focusFont(.button)
-            .foregroundStyle(FocusColor.textOnAccent)
+            .focusFont(.heroButton)
+            .foregroundStyle(FocusColor.ctaText)
             .padding(.horizontal, FocusSpacing.m)
-            .frame(maxWidth: .infinity, minHeight: 48)
-            .background(FocusColor.primaryGradient, in: Capsule())
-            .overlay(Capsule().strokeBorder(LinearGradient(colors: [Color.white.opacity(0.32), .clear], startPoint: .top, endPoint: .center),
+            .frame(maxWidth: .infinity, minHeight: 50)
+            .background(LinearGradient(colors: [FocusColor.ctaTop, FocusColor.ctaBottom], startPoint: .top, endPoint: .bottom),
+                        in: Capsule())
+            .overlay(Capsule().strokeBorder(LinearGradient(colors: [Color.white.opacity(0.55), .clear], startPoint: .top, endPoint: .center),
                                             lineWidth: 1))
+            .shadow(color: FocusColor.ctaBottom.opacity(contrast == .increased ? 0 : 0.28), radius: 8, y: 3)
             .contentShape(Capsule())
             .scaleEffect(configuration.isPressed && !reduceMotion ? 0.985 : 1)
             .opacity(configuration.isPressed ? 0.9 : 1)
@@ -349,7 +422,7 @@ struct HeroPrimaryButtonStyle: ButtonStyle {
 private struct HeroButtonLabelStyle: LabelStyle {
     func makeBody(configuration: Configuration) -> some View {
         HStack(spacing: 9) {
-            configuration.icon.font(.system(size: FocusIconSize.small, weight: .semibold)).accessibilityHidden(true)
+            configuration.icon.font(.system(size: FocusIconSize.small, weight: .bold)).accessibilityHidden(true)
             configuration.title
         }
     }

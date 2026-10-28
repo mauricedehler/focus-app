@@ -75,6 +75,17 @@ enum FocusColor {
     static let heroTop = Color(hex: 0x13221B)
     static let heroMiddle = Color(hex: 0x0E1814)
     static let heroBase = Color(hex: 0x0C1311)
+    /// V7.1 hero: deep turquoise card body (diagonal) and the light colour of the space behind the brain.
+    static let heroDeepTop = Color(hex: 0x123128)
+    static let heroDeepMiddle = Color(hex: 0x0B1B17)
+    static let heroDeepBase = Color(hex: 0x08130F)
+    static let heroLight = Color(hex: 0x2FB58A)
+    /// V7.1b: very faint warm reflection in the hero light (echoes the brain's golden points; decorative only).
+    static let heroWarm = Color(hex: 0xE8A24A)
+    /// V7.1 start button: luminous mint with dark text (contrast ≥ 7 : 1 at the top, ≥ 4.5 : 1 at the bottom, tested).
+    static let ctaTop = Color(hex: 0x78F2CC)
+    static let ctaBottom = Color(hex: 0x2FB58A)
+    static let ctaText = Color(hex: 0x04241A)
     /// Illustration stage (`NeuroHeroBackdrop`) top-leading → bottom-trailing.
     static let stageTop = Color(hex: 0x0F1A16)
     static let stageBottom = Color(hex: 0x0A110E)
@@ -222,7 +233,7 @@ import UIKit
 /// Sentence case everywhere; letter-spaced capitals only for the wordmark (`screenLabel`).
 enum FocusFont {
     case greeting, screenTitle, screenLabel, eyebrow, cardLabel, cardTitle, trainingTitle, body, secondary, metric,
-         metricUnit, statValue, statLabel, axis, button, tab, arrivalMetric, homeGreeting, heroTitle, heroDescription, sectionTitle
+         metricUnit, statValue, statLabel, axis, button, tab, arrivalMetric, homeGreeting, heroTitle, heroButton, heroDescription, sectionTitle
     /// Frozen pre-V5 styles of the running training (EXECUTE) – see `TrainingChrome`.
     case trainingScreenTitle, trainingButton
 
@@ -232,7 +243,9 @@ enum FocusFont {
         /// Home V6: large line of the header (the time-of-day greeting).
         case .homeGreeting: (28, .semibold, .largeTitle, -0.4, false)
         /// Home V6 hero: drill title and its one-sentence description.
-        case .heroTitle: (26, .semibold, .title1, -0.4, false)
+        case .heroTitle: (27, .bold, .title1, -0.6, false)
+        /// V7.1 start button label.
+        case .heroButton: (17, .bold, .headline, -0.2, false)
         case .heroDescription: (15, .regular, .subheadline, 0, false)
         /// Home V6 section heading ("Dein Training").
         case .sectionTitle: (20, .semibold, .title3, -0.2, false)
