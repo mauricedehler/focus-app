@@ -201,4 +201,20 @@ import Testing
         #expect(names.contains("case PhysiologicalSigh.drillId: .breathCurve") && names.contains("case PhysiologicalSigh.drillId: BreathTexts.equipment"))
         #expect(BoxBreathingTexts.equipment == "Nur deine Atmung")
     }
+
+    // Ready screen: the phase line follows the pattern (a skipped 0-s hold is not named)
+
+    @Test func readyPointsNameOnlyThePhasesThatHappen() throws {
+        #expect(BoxBreathingTexts.readyPoints == BoxBreathingTexts.readyPoints(.classic))
+        #expect(BoxBreathingTexts.readyPoints[1] == "Einatmen, halten, ausatmen, halten – im ruhigen Takt")
+        let skipFull = BoxPattern(inhaleMs: 4000, holdFullMs: 0, exhaleMs: 6000, holdEmptyMs: 2000)
+        let skipEmpty = BoxPattern(inhaleMs: 4000, holdFullMs: 2000, exhaleMs: 6000, holdEmptyMs: 0)
+        let noHolds = BoxPattern(inhaleMs: 4000, holdFullMs: 0, exhaleMs: 6000, holdEmptyMs: 0)
+        #expect(BoxBreathingTexts.readyPoints(skipFull)[1] == "Einatmen, ausatmen, halten – im ruhigen Takt")
+        #expect(BoxBreathingTexts.readyPoints(skipEmpty)[1] == "Einatmen, halten, ausatmen – im ruhigen Takt")
+        #expect(BoxBreathingTexts.readyPoints(noHolds)[1] == "Einatmen, ausatmen – im ruhigen Takt")
+        for p in [skipFull, skipEmpty, noHolds] { #expect(BoxBreathingTexts.readyPoints(p).count == 3) }
+        let view = try text("Sources/FocusUI/Breathwork/BoxBreathingViews.swift")
+        #expect(view.contains("points: BoxBreathingTexts.readyPoints(box.pattern)"))
+    }
 }

@@ -290,7 +290,7 @@ public enum BoxBreathingTexts {
                noScoreNote, designParameterNote, modesNote, skipped, unequalNote, sessionPending, figureNote, customTitle, durationTitle,
                instructionsDone, instructionsOpen, finishingNote, holdHint, holdHintSpoken, cardMeta, cardMetaSpoken,
                endExplanation(.classic()), endExplanation(custom), spokenPattern(custom.pattern)]
-            + readyPoints + readySafety
+            + readyPoints + readyPoints(custom.pattern) + readySafety
             + [BoxPattern.classic, custom.pattern].flatMap { BoxBreathingInstructions.steps($0).flatMap { [$0.title] + $0.paragraphs } }
     }
 }

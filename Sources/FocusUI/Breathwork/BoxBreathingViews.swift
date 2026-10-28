@@ -234,7 +234,7 @@ struct BoxReadyView: View {
             facts: [("Atemmuster", BreathTexts.timing(c)), ("Ein Zyklus", BoxBreathingTexts.cycleDuration(box.pattern)),
                     ("Trainingsziel", BoxBreathingTexts.targetDuration(box)),
                     ("Tatsächliche Dauer", "\(BoxBreathingTexts.actualDuration(box)) · \(BreathTexts.cycles(box.plannedCycles))")],
-            points: BoxBreathingTexts.readyPoints,
+            points: BoxBreathingTexts.readyPoints(box.pattern),
             safety: BoxBreathingTexts.readySafety,
             flowNote: BreathTexts.flowNote(c),
             options: {

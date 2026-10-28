@@ -96,11 +96,18 @@ extension BoxBreathingTexts {
         protocolRows(p).map { "\($0.title) \($0.value)" }.joined(separator: ", ")
     }
 
-    public static let readyPoints = [
-        "Bequem sitzen oder liegen, Schultern locker",
-        "Einatmen, halten, ausatmen, halten – im ruhigen Takt",
-        "Jede Atempause darf kürzer sein – nichts erzwingen",
-    ]
+    /// Ready-screen points of the classic pattern.
+    public static var readyPoints: [String] { readyPoints(.classic) }
+
+    /// Ready-screen points of a pattern: the phase line names only the phases that happen (a 0-s hold is skipped).
+    public static func readyPoints(_ p: BoxPattern) -> [String] {
+        let phases = ["Einatmen", p.holdFullMs > 0 ? "halten" : nil, "ausatmen", p.holdEmptyMs > 0 ? "halten" : nil]
+        return [
+            "Bequem sitzen oder liegen, Schultern locker",
+            phases.compactMap { $0 }.joined(separator: ", ") + " – im ruhigen Takt",
+            "Jede Atempause darf kürzer sein – nichts erzwingen",
+        ]
+    }
 
     /// Short safety notice before the start (the full list is the last instruction step).
     public static var readySafety: [String] { [safetyItems[2], safetyItems[3], safetyItems[4]] }
