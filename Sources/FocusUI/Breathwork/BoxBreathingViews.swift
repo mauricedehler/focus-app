@@ -162,15 +162,36 @@ private struct BoxProtocolList: View {
     var body: some View {
         VStack(alignment: .leading, spacing: FocusSpacing.xxs) {
             ForEach(BoxBreathingTexts.protocolRows(configuration.pattern), id: \.phase) { row in
-                LabeledContent(row.title, value: row.value)
+                BoxFactRow(title: row.title, value: row.value)
             }
-            LabeledContent("Ein Zyklus", value: BoxBreathingTexts.cycleDuration(configuration.pattern))
-            LabeledContent("Trainingsziel", value: BoxBreathingTexts.targetDuration(configuration))
-            LabeledContent("Tatsächliche Dauer", value: "\(BoxBreathingTexts.actualDuration(configuration)) · \(BreathTexts.cycles(configuration.plannedCycles))")
+            BoxFactRow(title: "Ein Zyklus", value: BoxBreathingTexts.cycleDuration(configuration.pattern))
+            BoxFactRow(title: "Trainingsziel", value: BoxBreathingTexts.targetDuration(configuration))
+            BoxFactRow(title: "Tatsächliche Dauer", value: "\(BoxBreathingTexts.actualDuration(configuration)) · \(BreathTexts.cycles(configuration.plannedCycles))")
             Text(BoxBreathingTexts.endExplanation(configuration)).foregroundStyle(FocusColor.textMuted)
                 .fixedSize(horizontal: false, vertical: true).padding(.top, FocusSpacing.xxs)
         }
         .focusFont(.statLabel).foregroundStyle(FocusColor.textSecondary)
+    }
+}
+
+/// One protocol fact: label and value side by side; stacked with accessibility text sizes, so no word is split mid-word.
+private struct BoxFactRow: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    let title: String
+    let value: String
+
+    var body: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                Text(value).foregroundStyle(FocusColor.textPrimary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, FocusSpacing.xxs)
+            .accessibilityElement(children: .combine)
+        } else {
+            LabeledContent(title, value: value)
+        }
     }
 }
 
@@ -266,13 +287,13 @@ struct BoxReadyView: View {
             secondsStepper(.exhale, $exhale, BoxPattern.exhaleSeconds)
             secondsStepper(.holdEmpty, $holdEmpty, BoxPattern.holdEmptySeconds)
             Stepper(value: $minutes, in: BoxBreathingConfiguration.customDurationMinutes) {
-                LabeledContent(BoxBreathingTexts.durationTitle, value: "\(minutes) min")
+                BoxFactRow(title: BoxBreathingTexts.durationTitle, value: "\(minutes) min")
             }
             .accessibilityValue("\(minutes) Minuten")
             .padding(.top, FocusSpacing.xs)
             Rectangle().fill(FocusColor.borderDefault).frame(height: 1).padding(.vertical, FocusSpacing.s)
-            LabeledContent("Ein Zyklus", value: BoxBreathingTexts.cycleDuration(box.pattern))
-            LabeledContent("Tatsächliche Dauer", value: "\(BoxBreathingTexts.actualDuration(box)) · \(BreathTexts.cycles(box.plannedCycles))")
+            BoxFactRow(title: "Ein Zyklus", value: BoxBreathingTexts.cycleDuration(box.pattern))
+            BoxFactRow(title: "Tatsächliche Dauer", value: "\(BoxBreathingTexts.actualDuration(box)) · \(BreathTexts.cycles(box.plannedCycles))")
             if !box.pattern.isEqualSided {
                 Text(BoxBreathingTexts.unequalNote).focusFont(.statLabel).foregroundStyle(FocusColor.textMuted)
                     .fixedSize(horizontal: false, vertical: true).padding(.top, FocusSpacing.xs)
@@ -284,7 +305,7 @@ struct BoxReadyView: View {
     private func secondsStepper(_ phase: BreathPhase, _ value: Binding<Int>, _ range: ClosedRange<Int>) -> some View {
         let text = value.wrappedValue == 0 ? "0 s · \(BoxBreathingTexts.skipped)" : "\(value.wrappedValue) s"
         return Stepper(value: value, in: range) {
-            LabeledContent(BoxBreathingTexts.phaseTitle(phase), value: text)
+            BoxFactRow(title: BoxBreathingTexts.phaseTitle(phase), value: text)
         }
         .accessibilityValue(value.wrappedValue == 0 ? "0 Sekunden, \(BoxBreathingTexts.skipped)" : "\(value.wrappedValue) Sekunden")
         .padding(.top, FocusSpacing.xxs)

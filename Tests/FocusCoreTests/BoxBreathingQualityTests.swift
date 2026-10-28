@@ -217,4 +217,17 @@ import Testing
         let view = try text("Sources/FocusUI/Breathwork/BoxBreathingViews.swift")
         #expect(view.contains("points: BoxBreathingTexts.readyPoints(box.pattern)"))
     }
+
+    // Accessibility text sizes: the protocol facts stack label over value instead of splitting words
+
+    @Test func protocolFactsStackWithAccessibilityTextSizes() throws {
+        let view = try text("Sources/FocusUI/Breathwork/BoxBreathingViews.swift")
+        let row = try #require(view.components(separatedBy: "private struct BoxFactRow: View {").last)
+        #expect(row.contains("if dynamicTypeSize.isAccessibilitySize {") && row.contains("VStack(alignment: .leading")
+            && row.contains(".accessibilityElement(children: .combine)") && row.contains("LabeledContent(title, value: value)"))
+        // Every box fact uses it (protocol list, Custom steppers and totals); the shared BREATH-001 layouts are untouched.
+        #expect(view.components(separatedBy: "LabeledContent(").count == 2 && view.components(separatedBy: "BoxFactRow(title:").count == 9)
+        let sigh = try text("Sources/FocusUI/Breathwork/BreathworkIntroViews.swift")
+        #expect(!sigh.contains("BoxFactRow"))
+    }
 }
