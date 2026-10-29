@@ -429,3 +429,140 @@ Symbols**. Dazu wird aus den R2-SVG-Pfaden ein Symbol-Template exportiert und in
 
 **Abnahme:** Vergleich SF ↔ Custom in echten Simulator-Screenshots (17e, Pro Max), Kontrast und große Schrift; erst
 danach Entscheidung zur Asset-Architektur und schrittweise Übernahme der übrigen vier Icons.
+
+## 11. V7.3.1 – FOCUS Custom Symbols, Prototyp (29.10.2026, nicht committed, nicht aktiviert)
+
+**Machbarkeit (geprüft):**
+- **Paketstruktur:** SF Custom Symbols funktionieren im bestehenden Swift-Paket ohne Architekturänderung.
+  - `Sources/FocusUI/Resources/FocusSymbols.xcassets` wird über `.process("Resources")` von `swift build` und
+    `xcodebuild` mit `actool` übersetzt.
+  - Beide Symbole liegen im `Assets.car` als **Vector Glyph**, auch im Release-Bundle.
+  - Laden über `Image(name, bundle: .module)`.
+- **iOS 17:** Custom Symbols gibt es seit iOS 13. Verwendet werden nur Größe und Gewicht per `.font` sowie Farbe per
+  `.foregroundStyle`; keine Symbol-Effekte.
+- **Bestehende Ressourcenprüfungen:** Die Tests auf `neuro-*` greifen nicht, weil der Katalog `FocusSymbols` heißt.
+
+**Quellen (nachvollziehbar, editierbar):**
+- `design/icons/source/focus-icons.swift`: Vektorquelle im 24er-Raster, Linie 2,0, runde Enden. Sie wandelt die
+  Striche in gefüllte Konturen um (CoreGraphics `copy(strokingWithWidth:)` und `union`) und schreibt die
+  SF-Symbol-Vorlage.
+- `design/icons/templates/*.svg`: erzeugte Vorlagen. Ein Test stellt sicher, dass Vorlage und Katalog identisch sind.
+- Erneut erzeugen: `swift design/icons/source/focus-icons.swift design/icons/templates`, dann in die `.symbolset`
+  kopieren.
+
+**Schnittstelle:** `FocusSymbol` (`Design/FocusSymbols.swift`).
+- `.stroopConflict` und `.vorMovingTarget`.
+- `image` liefert das Custom Symbol oder automatisch das SF-Fallback (`hands.clap`, `gyroscope`).
+- `forDrill(_:)` ordnet Übungen ihr Symbol zu.
+- `preview(for:)` aktiviert die Symbole nur in DEBUG mit `FOCUS_QC_FOCUS_ICONS=1`.
+- `DrillTile(symbol:custom:)` nimmt das Custom Symbol optional entgegen.
+- **Release:** Der Schalter ist nicht enthalten (geprüft); die reguläre App zeigt unverändert SF Symbols.
+- **Eignung:** Home, Trainingsbibliothek und Einführungen über dasselbe `FocusSymbol.image`. Widgets bräuchten den
+  Katalog im Widget-Target; das Swift-Paket kann dort mit eingebunden werden. Noch nicht integriert.
+
+**Optische Größe:** Erste Fassung (Raster → 84 Einheiten) wirkte bei 20 pt nur 15 pt groß; angepasst auf 115 Einheiten
+(≈ 1,15 × Punktgröße). Gemessen im System-Renderer: Stroop 20 × 21 pt, VOR 19 × 20 pt bei 20 pt; SF `gyroscope`
+24 × 24 pt, `hands.clap` 31 × 29 pt.
+
+**Gewichte und Skalierung:**
+- **Gewichte:** Nur die Regular-M-Vorlage ist nötig. Ultralight und Black zeigen dieselbe Kontur (geprüft); die Linie
+  bleibt fest bei 2,0 im Raster.
+- **Ausbaustufe für echte Gewichtsinterpolation:** zusätzlich Ultralight-S und Black-S mit gleicher Punktstruktur.
+  Für die Kachel (fest 20 pt medium) nicht nötig.
+- **Dynamic Type:** In der Kachel bleiben Icons **bewusst fest** (44-pt-Kachel, 20 pt). Geprüft bei Standard,
+  `.xxLarge` und AX: Die Kachel bleibt stabil, nur der Text wächst. An anderen Stellen (z. B. Navigation) würden die
+  Symbole mit `.font(.body)` usw. wie SF Symbols mitwachsen.
+- **Erhöhter Kontrast:** Darstellung wie SF in der Kachel mit Haarlinie. Einfarbig sind beide gut unterscheidbar.
+
+**Lesbarkeit:**
+- **Stroop B:** bei 20 pt klar (Karte, ✓, ✕), ohne Buchstaben. Gegenüber `hands.clap` deutlich kleiner und leichter;
+  der motorische Anteil fehlt.
+- **VOR B:** bei 20 pt klar (Kopfkreis, Verbindung, Ziel, Drehpfeil); keine Verwechslung mit feststehendem Ziel.
+  Wirkt in der Kachel leichter als `gyroscope`.
+- **Gemeinsamer Befund:** Neben SF-Symbolen in derselben Liste wirken die Custom Symbols etwas kleiner und dünner.
+  Vor der Übernahme die optische Größe auf etwa 1,25 × anheben und die Linie in der Vorlage auf etwa 2,2 setzen, oder
+  das ganze Set gleichzeitig umstellen, damit nichts gemischt wird.
+
+**Empfehlung zur Architektur (noch nicht festgelegt):** **SF Custom Symbols im FocusUI-Katalog**, erzeugt aus der
+Swift-Vektorquelle im Repo.
+- Gründe: funktioniert nachweislich (Swift-Paket, Debug, Release, iOS 17), verhält sich wie SF Symbols (`.font`,
+  Farbe, Large Content Viewer) und ist überall in der App wiederverwendbar.
+- Die Quelle bleibt diff-fähig und testbar.
+- **Alternative:** reine SwiftUI-`Shape`s. Sie wären nur nötig, wenn variable Strichstärken pro Größe gewünscht sind.
+
+### V7.3.1 – Vollständiges Set (29.10.2026, Debug-Prototyp, nicht aktiviert)
+
+**Alle sechs Neurodrills** als SF Custom Symbols in `FocusSymbols.xcassets`, erzeugt aus
+`design/icons/source/focus-icons.swift`:
+
+| Übung | Symbol | Motiv |
+|---|---|---|
+| Präzise Sakkaden | `focus.saccades.jump` | zwei Ziele, Sprungbogen mit Pfeil zum gefüllten Ziel |
+| Konvergenz & Divergenz | `focus.convergence.near` | zwei Augen, Sehachsen zum nahen Ziel, Ferne-Marke darüber |
+| Peripheres Sehen & Tippen | `focus.peripheral.field` | Fixationskreuz, gestricheltes Blickfeld, Reiz am Rand |
+| Stroop-Klatschen | `focus.stroop.conflict` | Wortkarte, ✓ / ✕ (Variante B) |
+| VOR-Unterdrückung | `focus.vor.movingtarget` | Kopf und Ziel verbunden, Drehpfeil (Variante B) |
+| Unendlicher Daumen-Kreis | `focus.pursuit.eight` | liegende Acht, wanderndes Ziel |
+
+**Vereinheitlichung:**
+- Linie für alle 2,1 im Raster (vorher 2,0); optische Größe 1,25 × Punktgröße (vorher 1,15).
+- Gewichtung angeglichen: Stroop-Karte und Antworten verkleinert, Ziele von Sakkaden und Daumen-Kreis vergrößert.
+
+**Gemessen** (System-Renderer, 20 pt medium; Ausdehnung / Tintenfläche):
+
+| Symbol | Ausdehnung | Tintenfläche |
+|---|---|---|
+| Sakkaden | 23 pt | 119 pt² |
+| Konvergenz | 24 pt | 128 pt² |
+| Peripher | 24 pt | 149 pt² |
+| Stroop | 22 pt | 173 pt² |
+| VOR | 21 pt | 134 pt² |
+| Daumen-Kreis | 21 pt | 124 pt² |
+
+- Spanne der Tintenfläche beim Custom-Set: Faktor 1,45.
+- Zum Vergleich die bisherigen SF Symbols: 24–31 pt Ausdehnung, 87–223 pt² Tintenfläche, Faktor 2,6.
+
+**Schnittstelle:** `FocusSymbol` mit sechs Fällen; `forDrill` ordnet alle sechs zu.
+- Jeder Fall hat als Fallback genau das SF-Symbol, das die App heute zeigt (Test).
+- Die Vorschau gibt es nur in DEBUG mit `FOCUS_QC_FOCUS_ICONS=1`.
+- Im Release ist der Schalter nicht enthalten; die sechs Vektor-Symbole sind im Paket, werden aber nicht verwendet.
+
+### V7.3.1 – Feinrunde Sakkaden und Daumen-Kreis (29.10.2026)
+
+- **Präzise Sakkaden:**
+  - Statt des dünnen Winkels eine **gefüllte Pfeilspitze** in Richtung der Bogentangente. Zwischen Pfeilspitze und
+    gefülltem Ziel bleibt eine sichtbare Lücke.
+  - Ziel etwas tiefer und kleiner (Radius 2,6 statt 3,1), damit Ziele und Bogen ausbalanciert sind.
+- **Unendlicher Daumen-Kreis:**
+  - Die Linie der liegenden Acht ist rund um den Zielpunkt **ausgespart** (Aussparung Radius 4,0, Punkt Radius 2,4).
+    Der Punkt steht damit frei, ohne Gewicht hinzuzufügen.
+  - Die Acht ist minimal breiter und höher (2,8–21,2) für eine klarere Schleifenform.
+- **Unverändert:** Die übrigen vier Templates sind byte-identisch (Prüfsumme vor/nach); die Schnittstelle
+  `FocusSymbol` ist unverändert; weiterhin nur das Gewicht Regular.
+- **Gemessen** (20 pt, Ausdehnung / Tintenfläche):
+
+  | Symbol | Ausdehnung | Tintenfläche |
+  |---|---|---|
+  | Sakkaden | 23 pt | 113 pt² |
+  | Konvergenz | 24 pt | 128 pt² |
+  | Peripher | 24 pt | 149 pt² |
+  | Stroop | 22 pt | 173 pt² |
+  | VOR | 21 pt | 134 pt² |
+  | Daumen-Kreis | 22 pt | 111 pt² |
+
+  Die Spanne des Gewichts bleibt im Rahmen (Faktor 1,56).
+- **Reproduzierbarkeit:** Erneutes Erzeugen aus der Quelle ist byte-identisch mit den eingecheckten Vorlagen;
+  Vorlagen und Katalog stimmen überein (Test).
+
+### V7.3.1 – Produktive Aktivierung (29.10.2026)
+
+- **Aktiv in allen Builds:** Alle sechs FOCUS-Icons sind gemeinsam aktiv, in Debug und Release.
+  `DrillTile(symbol:custom: FocusSymbol.forDrill(drill.id))`; der Debug-Schalter `FOCUS_QC_FOCUS_ICONS` und
+  `preview(for:)` sind entfernt.
+- **Release:** `Assets.car` enthält alle sechs `Vector Glyph`s. Die echte Release-App im Simulator (17e, echte, leere
+  Daten) zeigt die neuen Icons.
+- **Fallback praktisch geprüft:** Eine isolierte Kopie ohne `FocusSymbols.xcassets` (ohne Codeänderung) zeigt alle
+  sechs bisherigen SF Symbols (`eye`, `arrow.down.right.and.arrow.up.left`, `scope`, `hands.clap`, `gyroscope`,
+  `infinity`).
+- **Unverändert:** Die Icons sind dekorativ (`accessibilityHidden`). VoiceOver liest weiter Name, Dauer und Kategorie
+  der Zeile. Ebenfalls unverändert: Bibliothek, Einführungen, Navigation und das Gewicht Regular.

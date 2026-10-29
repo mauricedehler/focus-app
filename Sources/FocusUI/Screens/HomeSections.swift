@@ -124,7 +124,7 @@ struct HomeQuickList: View {
     private func row(_ drill: DrillDefinition) -> some View {
         Button { router.show(.neuroDrill(drill.id)) } label: {
             HStack(spacing: 16) {
-                DrillTile(symbol: drill.homeSymbol)
+                DrillTile(symbol: drill.homeSymbol, custom: FocusSymbol.forDrill(drill.id))
                 VStack(alignment: .leading, spacing: 3) {
                     Text(drill.homeTitle).focusFont(.rowTitle).foregroundStyle(FocusColor.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -152,10 +152,12 @@ struct HomeQuickList: View {
 struct DrillTile: View {
     @Environment(\.colorSchemeContrast) private var contrast
     let symbol: String
+    /// V7.3.1: the drill's FOCUS signature icon; `symbol` (SF) is used for drills without one.
+    var custom: FocusSymbol? = nil
 
     var body: some View {
         let tile = RoundedRectangle(cornerRadius: 13, style: .continuous)
-        Image(systemName: symbol)
+        (custom?.image ?? Image(systemName: symbol))
             .font(.system(size: 20, weight: .medium))
             .symbolRenderingMode(.monochrome)
             .foregroundStyle(FocusColor.accentText)
