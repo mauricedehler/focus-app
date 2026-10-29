@@ -442,3 +442,85 @@ geprüft.**
 1. Finale End-to-End-Geräteabnahme des Release-Builds: Classic, Custom mit 0-s-Haltephase, Pause, Abbruch, Verlauf,
    Fortschritt, BREATH-001.
 2. Accessibility-Abnahme auf dem Gerät: Reduce Motion, große Schrift und die VoiceOver-Sonderfälle aus 16.4.
+
+## 17. Finale Geräteabnahme (2026-10-29, iPhone 16 Pro, iOS 27.0.1) – teilweise durchgeführt
+
+**Status: IMPLEMENTATION COMPLETE – DEVICE QA PARTIAL.** „DEVICE QA PASSED“ ist **nicht** vergeben. Auf dem Gerät
+fehlen noch Accessibility, BREATH-001 und Verlauf/Fortschritt nach einem Neustart (siehe 17.5).
+
+### 17.1 Testgerät und Installation
+
+- **Gerät:** iPhone 16 Pro (iPhone17,1), iOS 27.0.1 (24A446), ProMotion. Per USB verbunden, gekoppelt, Entwicklermodus an.
+- **Release-Build ohne QC-Pfade:** gebaut aus einem sauberen `git archive` des jeweiligen Commits, damit keine
+  Werkstatt-Arbeitsstände mitkommen.
+- **Isolierte Test-Bundle-ID** `de.mauricedehler.focusapp.qa` („Fokus QA“): nur als Build-Parameter gesetzt, ohne
+  Projektänderung. Die App hat keine Entitlements und keine App Group, daher hat sie einen eigenen Sandbox-Container.
+- **Die bestehende App `de.mauricedehler.focusapp` („Fokus“)** wurde weder gelöscht noch überschrieben noch verändert.
+  Von ihr wurde nur lesend die Dateiliste abgefragt.
+- **Binary:** Strings-Prüfung des Geräte-Binarys mit 0 Treffern für QC, Fixture, Diagnose und Science Layer.
+
+### 17.2 Auf dem iPhone geprüft – automatisch gemessen (gespeicherte v3-Sessions, `buildConfiguration: release`)
+
+| Session | Ergebnis |
+|---|---|
+| Classic 4-4-4-4 | 12/12 Zyklen, `activeTrainingMs` 192 000, 48 Phasenwechsel, 0 Duplikate, keine Pause, `completed` |
+| Custom A 3-3-3-3, 1 min, Pause | 5/5 Zyklen, 60 000 ms aktiv, 20 Wechsel, 0 Duplikate; Pause 10,5 s (`userPaused`). Wandzeit minus Pause = aktive Zeit, also keine aktive Zeit in der Pause |
+| Custom B 4-0-6-2, Pause, Abbruch | `aborted` nach 3/5 Zyklen, 45 510 ms aktiv = Wandzeit minus 2 Pausen (5,5 s und 2,2 s für ✕); 11 Wechsel, **kein `hold-full`** (0-s-Haltephase übersprungen), 0 Duplikate |
+| Custom 3-2-4-1, Haptik an, Pause | 18/18 Zyklen (3 min), 180 000 ms aktiv, 72 Wechsel, 0 Duplikate, `hapticCues: true` |
+| Rendering, alle Sessions | 120 Hz, **0 verspätete Callbacks**, längstes Intervall 8,4 ms, Median 8,33 ms; Thermik `nominal`, Energiesparmodus aus |
+| Persistenz | Alle vier Sessions waren nach dem Update der Test-App (Neuinstallation über die bestehende Installation mit dem Fix) unverändert vorhanden |
+
+### 17.3 Auf dem iPhone gefunden und behoben
+
+**Fehler:** Die Haptik-Wahl ging verloren.
+- Beim ersten Start eines Musters führt „Training starten“ durch die Pflichtanleitung zurück auf einen neu aufgebauten
+  Bereit-Screen. Dieser setzte Haptik und Endton auf „aus“ zurück.
+- Nachweis: Custom A und B wurden mit `hapticCues: false` gespeichert, obwohl der Nutzer die Haptik eingeschaltet hatte.
+- In B5.1 lief die Haptik auf dem Gerät nur über den DEBUG-Schalter `FOCUS_QC_BOX_HAPTICS`. Der Weg über den Schalter in
+  der App war deshalb nie geprüft.
+
+**Fix:** `f1d22b8`. Der Bereit-Screen übernimmt Haptik und Endton aus der Konfiguration; dazu gibt es einen Test.
+
+**Nachtest auf dem Gerät:** Custom 3-2-4-1 ist mit `hapticCues: true` gespeichert. Laut Nutzer blieb der Schalter nach
+der Anleitung an, und die Vibration war spürbar.
+
+Kein sicherheitsrelevanter Fehler: Die Haptik ist optional, standardmäßig aus und für die Sicherheit nicht nötig.
+
+### 17.4 Vom Nutzer subjektiv bestätigt
+
+- Classic: Darstellung korrekt (Quadrat, Punkt, Füllung, Countdown, Phasen; Ergebnis, Verlauf, Fortschritt).
+- Custom A und B: Ablauf korrekt (gestrichelte obere Seite, Pause, Fortsetzen, Beenden).
+- Haptik nach dem Fix: Schalter blieb an, Vibration gespürt.
+
+**Hinweis:** Mehrere Rückmeldungen kamen vor der eigentlichen Durchführung. Classic und Custom A wurden erst nach einer
+Nachfrage wirklich ausgeführt. Gewertet sind nur Läufe, deren Daten auf dem Gerät vorliegen.
+
+### 17.5 Nicht auf dem Gerät geprüft
+
+- **Reduce Motion und große Schrift:** Der Nutzer hat geantwortet „alles lesbar und bedienbar“, auf dem Gerät gibt es
+  aber **keine Session dieses Laufs**, auch nicht in der normalen App. Deshalb gilt das als **nicht belegt**. Im
+  Simulator ist beides geprüft (§16.2).
+- **VoiceOver:** nicht geprüft. Weder die vier Classic-Phasen noch die 3-s-Phasen, die übersprungene Haltephase oder
+  BREATH-001.
+- **BREATH-001 Quick Reset** auf dem Gerät: nicht durchgeführt. Im Simulator ist er geprüft, die Golden-Tests sind
+  bit-identisch.
+- **Verlauf und Fortschritt nach einem bewussten App-Neustart** auf dem Gerät: nicht durchgeführt. Die Speicherung
+  über ein App-Update ist belegt (17.2).
+
+### 17.6 Abschlussprüfung (Code-Stand `f1d22b8`, aus `git archive`)
+
+- `swift test`: 595 Tests in 62 Suites bestanden (inkl. neuer Werkstatt-Tests), Golden-Test BREATH-001 bit-identisch.
+- `xcodebuild` Debug und Release (iOS Simulator) sowie Release (iPhone): `BUILD SUCCEEDED`, keine Compiler-Warnungen.
+- Release-Binary: 0 Treffer für `FOCUS_QC_`, `xstart`, `xmodes`, `bstart`, `science:`, `v5-home`, `QCFixture`,
+  `QCLaunch`, `BREATH-VO`, `TimingDiagnostics`, `ScienceLayerPreview`, `BoxBreathingScience`, `BreathScienceItem`,
+  „Del Negro“.
+
+### 17.7 Bis „DEVICE QA PASSED“ fehlt noch (Gerät, „Fokus QA“)
+
+1. Reduce Motion und größte Schrift: Classic starten, etwa 20 s zusehen, ✕ → „Training beenden“. Das erzeugt eine
+   `aborted`-Session als Nachweis.
+2. BREATH-001 Quick Reset mit 1 Zyklus.
+3. App schließen, neu öffnen, Verlauf und Fortschritt ansehen.
+4. Optional: VoiceOver-Sonderfälle (bleibt Produktentscheidung, eigene App-Stimme später).
+
+Die Test-App „Fokus QA“ kann danach vom Nutzer gelöscht werden. Sie hat keinen Einfluss auf „Fokus“.

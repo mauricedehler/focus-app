@@ -540,3 +540,11 @@ Werkstatt-Commit.
 
 **Prüfnachweise:** `BREATH_002_QA.md` §16, getrennt nach Unit-Tests, Simulator und Gerät. Für die externe
 Veröffentlichung stehen noch die finale Geräteabnahme und die Accessibility-Abnahme auf dem Gerät aus (QA §16.5).
+
+## 16. Geräteabnahme 2026-10-29
+
+- **Status:** IMPLEMENTATION COMPLETE – DEVICE QA PARTIAL (Details in `BREATH_002_QA.md` §17).
+- **Fix aus der Geräteabnahme:** `f1d22b8`. `BoxReadyView` übernimmt Haptik und Endton aus der übergebenen
+  Konfiguration; vorher gingen sie auf dem Weg über die Pflichtanleitung verloren.
+- **Testinstallation:** eigene Bundle-ID `de.mauricedehler.focusapp.qa`, nur als Build-Parameter gesetzt. Projektdatei und
+  produktive Bundle-ID bleiben unverändert.
