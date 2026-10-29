@@ -543,7 +543,8 @@ Veröffentlichung stehen noch die finale Geräteabnahme und die Accessibility-Ab
 
 ## 16. Geräteabnahme 2026-10-29
 
-- **Status:** IMPLEMENTATION COMPLETE – DEVICE QA PARTIAL (Details in `BREATH_002_QA.md` §17).
+- **Status:** IMPLEMENTATION COMPLETE – DEVICE QA PASSED (Ausnahme: VoiceOver-Sonderfälle nach Produktentscheidung
+  nicht geprüft). Details in `BREATH_002_QA.md` §17–§18.
 - **Fix aus der Geräteabnahme:** `f1d22b8`. `BoxReadyView` übernimmt Haptik und Endton aus der übergebenen
   Konfiguration; vorher gingen sie auf dem Weg über die Pflichtanleitung verloren.
 - **Testinstallation:** eigene Bundle-ID `de.mauricedehler.focusapp.qa`, nur als Build-Parameter gesetzt. Projektdatei und

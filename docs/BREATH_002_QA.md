@@ -445,7 +445,7 @@ geprüft.**
 
 ## 17. Finale Geräteabnahme (2026-10-29, iPhone 16 Pro, iOS 27.0.1) – teilweise durchgeführt
 
-**Status: IMPLEMENTATION COMPLETE – DEVICE QA PARTIAL.** „DEVICE QA PASSED“ ist **nicht** vergeben. Auf dem Gerät
+**Status (Zwischenstand 20:50): DEVICE QA PARTIAL – abgelöst durch §18.** „DEVICE QA PASSED“ ist **nicht** vergeben. Auf dem Gerät
 fehlen noch Accessibility, BREATH-001 und Verlauf/Fortschritt nach einem Neustart (siehe 17.5).
 
 ### 17.1 Testgerät und Installation
@@ -524,3 +524,85 @@ Nachfrage wirklich ausgeführt. Gewertet sind nur Läufe, deren Daten auf dem Ge
 4. Optional: VoiceOver-Sonderfälle (bleibt Produktentscheidung, eigene App-Stimme später).
 
 Die Test-App „Fokus QA“ kann danach vom Nutzer gelöscht werden. Sie hat keinen Einfluss auf „Fokus“.
+
+## 18. Geräteabnahme abgeschlossen (2026-10-29, 22:15–22:33, iPhone 16 Pro, iOS 27.0.1, „Fokus QA“, Build `f1d22b8`)
+
+**Status: IMPLEMENTATION COMPLETE – DEVICE QA PASSED**, mit einer ausdrücklichen Ausnahme:
+
+- Die VoiceOver-Sonderfälle sind nicht auf dem Gerät geprüft.
+- Das ist eine Produktentscheidung des Nutzers (§13): Eine eigene App-Stimme kommt später, VoiceOver ist kein
+  Release-Blocker.
+- Die bestehenden Ansagen sind unverändert und durch Unit-Tests abgedeckt.
+
+Alle Nachweise dieses Abschnitts sind **Screenshots vom Gerät** (`devicectl device capture`) und **gespeicherte
+Session-Daten**. Die offenen Punkte aus §17.5 sind damit geschlossen.
+
+### 18.1 Ablauf, Fehlbedienung und Bewertung
+
+- Zu Beginn öffnete der Nutzer die normale App „Fokus“. Dort ist ein älterer Stand ohne Box Breathing installiert.
+- Das ist eine Verwechslung, kein Fehler: Ein Geräte-Screenshot zeigte nur eine Breathwork-Karte.
+- Ab dann lief jeder Schritt in „Fokus QA“ und wurde per Screenshot kontrolliert.
+
+### 18.2 BREATH-001 auf dem Gerät
+
+Quick Reset mit 1 Zyklus über die reguläre Navigation:
+- Gespeichert sind 1/1 Zyklus, 8 800 ms aktiv und die Phasen `inhale`, `top-up`, `exhale` (Einatmen, Nachatmen,
+  Ausatmen). Status `completed`, 120 Hz, 0 verspätete Callbacks.
+- Der Ergebnis-Screen zeigt: „Atemübung abgeschlossen“, 0:09, Quick Reset, 1 Zyklus, Kurven-Hinweis.
+- Die goldene Kurve und den Verlauf habe ich in diesem Lauf nicht per Screenshot festgehalten. Im Simulator sind beide
+  geprüft (§16.2), und die Golden-Tests sind bit-identisch.
+
+### 18.3 Persistenz nach Neustart
+
+App beendet und neu gestartet (`devicectl process launch --terminate-existing`):
+- **Fortschritt (Screenshot):** 5 Sessions, 8 min 6 s, 1 Trainingstag. Verteilung „Breathwork · Box Breathing 7:58 min“
+  (192 + 60 + 45,5 + 180 s) und „Breathwork · Physiologischer Seufzer 9 s“. Kein Leistungswert.
+- **Verlauf Box Breathing (Screenshot):**
+  - Classic: 12 Zyklen · 3:12.
+  - Custom getrennt: 18 Zyklen · 3:00; 3 Zyklen · 46 s „Abgebrochen“; 5 Zyklen · 1:00, jeweils mit „Andere
+    Konfiguration – nicht direkt vergleichbar“.
+- **Daten:** `drillId` und `modeId` sind sauber getrennt, keine Vermischung.
+
+### 18.4 Reduce Motion auf dem Gerät
+
+Screenshots aus der laufenden Classic-Session:
+- Kein bewegter Punkt, kein Füllstand.
+- Die jeweils aktuelle Seite ist ganz hervorgehoben (Ausatmen rechts, Halten unten).
+- Countdown, Phasenwort und „Locker bleiben · Nicht pressen“ sind lesbar.
+- Gespeichert ist die Session als `aborted` nach 2/12 Zyklen, 38 252 ms aktiv, 1 Pause (✕), 0 verspätete Callbacks.
+
+### 18.5 Große Schrift (Accessibility-Größe) mit Reduce Motion auf dem Gerät
+
+Screenshots:
+- **Breathwork-Übersicht:** beide Karten umbrochen, nichts abgeschnitten. Lange Wörter trennt das System
+  („Physiologisch-er“), wie in §16.2 beschrieben.
+- **Moduswahl, Custom-Karte:** vollständig lesbar.
+- **Custom-Einstellungen:** Bezeichnung über Wert („Ruhig einatmen / 4 s“), Plus und Minus erreichbar, „Training
+  starten“ sichtbar.
+- **Session:** statisches Quadrat, Countdown „3“, „HALTEN“, „Halten nach dem Einatmen“, Halte-Hinweis, Trainingsziel;
+  ✕ sichtbar.
+- **Ergebnis:** „Atemübung beendet · Custom Box“, „Vollständige Atemzyklen 10 von 12“; „Fertig“ erreichbar.
+- **Gespeichert:** `aborted` nach 10/12 Zyklen, 163 283 ms aktiv, 1 Pause, 0 Duplikate, 0 verspätete Callbacks.
+
+### 18.6 Gesamtbilanz Gerät (7 Sessions, alle `release`, 120 Hz, 0 verspätete Callbacks, 0 doppelte Phasen)
+
+| Prüfung | Ergebnis |
+|---|---|
+| Classic vollständig | bestanden (12/12, 192 000 ms) |
+| Custom 3-3-3-3 mit Pause | bestanden (5/5, 60 000 ms, Pause nicht als aktive Zeit gezählt) |
+| Custom 4-0-6-2: 0-s-Haltephase, Pause, Abbruch | bestanden (kein `hold-full`, `aborted`, aktiv = Wandzeit − Pausen) |
+| Haptik | nach Fix `f1d22b8` bestanden (`hapticCues: true`; Vibration laut Nutzer spürbar) |
+| Reduce Motion | bestanden (Screenshots) |
+| Große Schrift | bestanden (Screenshots) |
+| BREATH-001 Quick Reset | bestanden (Daten und Ergebnis-Screenshot) |
+| Persistenz, Verlauf, Fortschritt nach Neustart | bestanden (Screenshots und Daten) |
+| VoiceOver-Sonderfälle | **nicht geprüft** (Produktentscheidung, s. o.) |
+
+**Fehlgeschlagen und behoben:** Haptik ging über die Pflichtanleitung verloren (§17.3, `f1d22b8`).
+**Kein sicherheitsrelevanter Fehler.**
+
+### 18.7 Aufräumen durch den Nutzer
+
+- Bedienungshilfen zurückstellen: Bewegung reduzieren aus, Textgröße normal, Auto-Sperre wie vorher.
+- Die Test-App „Fokus QA“ kann gelöscht werden; die App „Fokus“ und ihre Daten wurden nicht berührt.
+- Kein App-Store-Upload ausgelöst.
