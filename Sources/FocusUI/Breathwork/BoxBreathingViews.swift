@@ -221,12 +221,19 @@ struct BoxReadyView: View {
     @State private var exhale: Int
     @State private var holdEmpty: Int
     @State private var minutes: Int
-    @State private var haptics = false
-    @State private var sound = false
+    @State private var haptics: Bool
+    @State private var sound: Bool
 
     init(configuration: BreathModeConfiguration) {
         initial = configuration
         let p = BoxIntro.pattern(configuration)
+        // The options survive the detour through the mandatory instructions (they rebuild this screen from the configuration).
+        let options: BoxBreathingConfiguration? = switch configuration {
+        case .classicBox(let b), .customBox(let b): b
+        default: nil
+        }
+        _haptics = State(initialValue: options?.hapticCues ?? false)
+        _sound = State(initialValue: options?.completionSound ?? false)
         _inhale = State(initialValue: Int(p.inhaleMs / 1000))
         _holdFull = State(initialValue: Int(p.holdFullMs / 1000))
         _exhale = State(initialValue: Int(p.exhaleMs / 1000))

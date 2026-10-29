@@ -230,4 +230,22 @@ import Testing
         let sigh = try text("Sources/FocusUI/Breathwork/BreathworkIntroViews.swift")
         #expect(!sigh.contains("BoxFactRow"))
     }
+
+    // Ready screen: haptics and end sound survive the mandatory instructions (device QA finding, 2026-10-29)
+
+    @Test func readyOptionsSurviveTheMandatoryInstructions() throws {
+        let view = try text("Sources/FocusUI/Breathwork/BoxBreathingViews.swift")
+        let ready = try #require(view.components(separatedBy: "struct BoxReadyView: View {").last?.components(separatedBy: "private var isCustom").first)
+        // The instructions return to `.boxReady(configuration)`, which rebuilds the screen: its state must come from that configuration.
+        #expect(ready.contains("_haptics = State(initialValue: options?.hapticCues ?? false)")
+            && ready.contains("_sound = State(initialValue: options?.completionSound ?? false)")
+            && !ready.contains("@State private var haptics = false") && !ready.contains("@State private var sound = false"))
+        #expect(view.contains("onFinish: { BoxIntro.markCompleted(configuration); router.show(.boxReady(configuration)) }"))
+        // The configuration carries both options into the session record.
+        let c = BreathModeConfiguration.customBox(.custom(inhaleSeconds: 4, holdFullSeconds: 0, exhaleSeconds: 6, holdEmptySeconds: 2,
+                                                          durationMinutes: 1, hapticCues: true, completionSound: true))
+        guard case .customBox(let b) = c else { Issue.record("custom"); return }
+        #expect(b.hapticCues && b.completionSound)
+        #expect(c.cues(for: .phaseStarted(BreathPhaseMark(cycle: 1, phase: .inhale, plannedTrainingMs: 0)), isForeground: true).contains(.haptic))
+    }
 }
