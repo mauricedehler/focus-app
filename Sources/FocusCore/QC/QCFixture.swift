@@ -20,6 +20,9 @@ public enum QCFixture: String, CaseIterable, Sendable {
     case v6Pursuit = "v6-home-pursuit"
     /// V6: empty history (first start) – no sessions, the first catalog drill is suggested as "Neu für dich".
     case v6Empty = "v6-home-empty"
+    /// V7.4 activity states: exactly one session (today) / training only in an earlier week (none this week).
+    case v74One = "v74-home-one"
+    case v74LastWeek = "v74-home-lastweek"
 
     /// Name requested via `FOCUS_QC_FIXTURE` (nil = normal app start with real data).
     public static func requestedName(environment: [String: String] = ProcessInfo.processInfo.environment) -> String? {
@@ -67,6 +70,11 @@ public enum QCFixture: String, CaseIterable, Sendable {
         case .v6Stroop: Self.allDrillsTrained(oldest: StroopClap.drillId)
         case .v6Pursuit: Self.allDrillsTrained(oldest: SmoothPursuit.drillId)
         case .v6Empty: []
+        case .v74One: [Entry(day: 0, hour: 7, minute: 30, drillId: PreciseSaccades.drillId, activeSeconds: 30, completed: true)]
+        case .v74LastWeek: [
+            Entry(day: -9, hour: 18, minute: 0, drillId: Convergence.drillId, activeSeconds: 60, completed: true),
+            Entry(day: -11, hour: 8, minute: 0, drillId: StroopClap.drillId, activeSeconds: 45, completed: true),
+        ]
         }
     }
 

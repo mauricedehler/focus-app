@@ -90,8 +90,9 @@ import Testing
         #expect(tabs.contains("Neuroathletische Assessments") && tabs.contains("Noch keine Assessments verfügbar."))
         // No scores, readiness values or streaks on Home.
         for forbidden in ["/ 100", "Score", "Streak", "Badge"] { #expect(!home.contains(forbidden), "\(forbidden)") }
-        // V6 D2: the readiness note left Home (no value, no placeholder); real activity and the suggestion stay.
-        #expect(!home.contains("Readiness") && home.contains("TrainingActivity.buckets") && home.contains("TodaysFocus.suggestion"))
+        // V6 D2: the readiness note left Home (no value, no placeholder); real activity and the suggestion stay
+        // (V7.4: the activity is this week's `WeekActivity` in HomeActivityCard).
+        #expect(!home.contains("Readiness") && home.contains("HomeActivityCard()") && home.contains("TodaysFocus.suggestion"))
         // Every former Home destination is still reachable from a tab root.
         for route in ["router.show(.history)", "router.show(.about)", "router.show(.neuroDrill(drill.id))"] {
             #expect((home + tabs).contains(route), "\(route)")

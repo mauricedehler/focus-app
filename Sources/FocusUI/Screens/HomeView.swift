@@ -4,13 +4,12 @@ import FocusCore
 
 /// Home dashboard (V6 reference: Drafts/design-reference-v6-home.webp, docs/design/V6_HOME_LAYOUT.md). Calm: no
 /// streaks, badges, scores or readiness. Compact header (date, greeting, profile), the real training week, the Today's
-/// Focus hero, a quick list of three drills, then the real training activity and the last session.
+/// Focus hero, a quick list of three drills, then this week's real training activity with the last session (V7.4).
 struct HomeView: View {
     @Environment(AppModel.self) private var model
     @Environment(AppRouter.self) private var router
     @State private var selectedRecovery: SessionRecord?
     @State private var recoveryError: String?
-    @State private var range: ActivityRange = .week
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
@@ -26,8 +25,8 @@ struct HomeView: View {
                 }
                 HomeQuickList(drills: HomeQuickPicks.drills(model.drills, suggested: suggested))
                     .padding(.top, FocusSpacing.xs)
-                activityCard
-                LastTrainedCard()
+                // V7.4: this week's real activity with the last completed session as its footer (one card).
+                HomeActivityCard()
                 if let error = model.loadError {
                     FocusCard {
                         Text("Lokale Daten konnten nicht geladen werden: \(error)").focusFont(.secondary).foregroundStyle(FocusColor.error)
@@ -120,70 +119,6 @@ struct HomeView: View {
 
     // MARK: Cards
 
-    /// Data card: total active training time of the range, sessions and training days, then the chart.
-    private var activityCard: some View {
-        let buckets = TrainingActivity.buckets(model.sessions, range: range, now: .now)
-        let total = TrainingActivity.total(buckets)
-        let summary = TrainingActivity.summary(model.sessions, range: range, now: .now)
-        return FocusCard {
-            // D-020: at accessibility sizes the long label ("TRAININGSAKTIVITÄT") gets its own line instead of being
-            // truncated next to the range menu.
-            if dynamicTypeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: 0) {
-                    SectionLabel(text: "Deine Trainingsaktivität")
-                    rangeMenu
-                }
-            } else {
-                HStack {
-                    SectionLabel(text: "Deine Trainingsaktivität")
-                    Spacer(minLength: FocusSpacing.xs)
-                    rangeMenu
-                }
-            }
-            // D-020: side by side when it fits, otherwise the summary goes below the number (never squeezed or split).
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    DurationMetric(seconds: total)
-                    Spacer(minLength: FocusSpacing.xs)
-                    activitySummary(summary).fixedSize()
-                }
-                VStack(alignment: .leading, spacing: FocusSpacing.xxs) {
-                    DurationMetric(seconds: total)
-                    activitySummary(summary)
-                }
-            }
-            .accessibilityElement(children: .combine)
-            FocusChart(buckets: buckets, range: range, height: 60, overlaysReadout: true)
-                .padding(.top, FocusSpacing.xxs)
-            if total == 0 {
-                Text("Noch keine Trainingszeit in diesem Zeitraum.")
-                    .focusFont(.statLabel).foregroundStyle(FocusColor.textMuted).padding(.top, FocusSpacing.xs)
-            }
-        }
-    }
-
-    private var rangeMenu: some View {
-        Menu {
-            Picker("Zeitraum", selection: $range) {
-                Text(ActivityRange.week.displayName).tag(ActivityRange.week)
-                Text(ActivityRange.month.displayName).tag(ActivityRange.month)
-            }
-        } label: {
-            HStack(spacing: 6) {
-                Text(range.displayName).focusFont(.secondary)
-                Image(systemName: "chevron.down").font(.system(size: FocusIconSize.caption, weight: .semibold))
-            }
-            .foregroundStyle(FocusColor.textSecondary)
-            .frame(minHeight: 44)
-        }
-        .accessibilityLabel("Zeitraum: \(range.displayName)")
-    }
-
-    private func activitySummary(_ summary: (sessions: Int, activeDays: Int)) -> some View {
-        Text("\(summary.sessions) \(summary.sessions == 1 ? "Session" : "Sessions") · \(summary.activeDays) \(summary.activeDays == 1 ? "Tag" : "Tage")")
-            .focusFont(.statLabel).foregroundStyle(FocusColor.textSecondary)
-    }
-
     /// Compact notice for unfinished sessions (still accessible: tap to end or discard).
     private var recoveryCard: some View {
         VStack(alignment: .leading, spacing: FocusSpacing.xs) {
@@ -222,47 +157,6 @@ struct HomeView: View {
 
     private func resolve(_ error: String?) {
         recoveryError = error
-    }
-}
-
-/// Activity card: the last regularly completed session (compact), or an empty state.
-struct LastTrainedCard: View {
-    @Environment(AppModel.self) private var model
-    @Environment(AppRouter.self) private var router
-
-    var body: some View {
-        let last = TrainingActivity.lastCompleted(model.sessions)
-        let drill = last.flatMap { s in s.drill.flatMap { model.drillRegistry.drill(id: $0.drillId) } }
-        Button {
-            if let drill { router.show(.neuroDrillHistory(drill.id)) }
-        } label: {
-            HStack(spacing: FocusSpacing.m) {
-                Image(systemName: "clock.arrow.circlepath").font(.system(size: FocusIconSize.regular, weight: .light))
-                    .foregroundStyle(FocusColor.sageGreen)
-                    .frame(width: 36, height: 36)
-                    .background(FocusColor.surfaceElevated, in: Circle())
-                    .overlay(Circle().strokeBorder(FocusColor.hairline, lineWidth: 1))
-                VStack(alignment: .leading, spacing: 2) {
-                    SectionLabel(text: "Zuletzt trainiert")
-                    if let last, let drill {
-                        Text(drill.name).focusFont(.body).foregroundStyle(FocusColor.textPrimary).lineLimit(2)
-                        Text(BreathworkActivity.lastTrainedLine(last, relativeDate: last.createdAt.formatted(.relative(presentation: .named))))
-                            .focusFont(.statLabel).foregroundStyle(FocusColor.textMuted)
-                    } else {
-                        Text("Noch kein abgeschlossenes Training").focusFont(.body).foregroundStyle(FocusColor.textMuted)
-                    }
-                }
-                Spacer(minLength: 0)
-                if drill != nil { Image(systemName: "chevron.right").foregroundStyle(FocusColor.textMuted) }
-            }
-            .padding(.horizontal, FocusSpacing.m).padding(.vertical, FocusSpacing.s)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .focusCardSurface(cornerRadius: FocusRadius.row)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(PressableCardStyle())
-        .disabled(drill == nil)
-        .accessibilityElement(children: .combine)
     }
 }
 

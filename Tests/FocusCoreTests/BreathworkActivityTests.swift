@@ -135,7 +135,9 @@ import Testing
         let training = registry.drills.values.filter { !DrillCatalog.breathworkDrillIds.contains($0.id) }
         #expect(TodaysFocus.suggestion(drills: Array(training), sessions: [b, n])?.id != PhysiologicalSigh.drillId)
         let home = try text("Sources/FocusUI/Screens/HomeView.swift")
-        #expect(home.contains("BreathworkActivity.lastTrainedLine(last, relativeDate:"))
+        // V7.4: Home's "Zuletzt" footer (HomeActivityCard) names breathwork for VoiceOver; its visible line uses the drill.
+        let card = try text("Sources/FocusUI/Screens/HomeActivityCard.swift")
+        #expect(card.contains("last.isBreathwork ? \"\\(BreathworkActivity.categoryName), \" : \"\""))
         #expect(home.contains("TodaysFocus.suggestion(drills: model.drills"))     // unchanged: training drills only
     }
 

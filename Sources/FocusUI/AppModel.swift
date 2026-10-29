@@ -7,7 +7,9 @@ import FocusCore
 @MainActor
 @Observable
 public final class AppModel {
-    public private(set) var sessions: [SessionRecord] = []
+    public private(set) var sessions: [SessionRecord] = [] {
+        didSet { weekActivityCache = nil }                              // V7.4: new or changed sessions recompute
+    }
     public private(set) var unreadableFiles: [URL] = []
     public private(set) var loadError: String?
     public private(set) var userId: UUID?
@@ -242,6 +244,20 @@ public final class AppModel {
 
     public func session(id: UUID) -> SessionRecord? {
         sessions.first { $0.id == id }
+    }
+
+    // MARK: Home V7.4 activity
+
+    /// Aggregated once per set of sessions, local day and time zone (not on every SwiftUI render). Any change of
+    /// `sessions` clears it; a new day, a new week or a time-zone change gives a different key.
+    @ObservationIgnored private var weekActivityCache: (day: Date, timeZone: TimeZone, value: WeekActivity)?
+
+    public func weekActivity(now: Date = .now, calendar: Calendar = .current) -> WeekActivity {
+        let day = calendar.startOfDay(for: now)
+        if let cache = weekActivityCache, cache.day == day, cache.timeZone == calendar.timeZone { return cache.value }
+        let value = WeekActivity(sessions, now: now, calendar: calendar)
+        weekActivityCache = (day, calendar.timeZone, value)
+        return value
     }
 }
 

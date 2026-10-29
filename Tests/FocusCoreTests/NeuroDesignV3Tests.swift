@@ -136,13 +136,14 @@ import Testing
     @Test func homeFollowsTheApprovedCardSystem() throws {
         let home = try text("Sources/FocusUI/Screens/HomeView.swift")
         let body = home.components(separatedBy: "var body: some View {")[1]
-        // V6: header, week, hero, quick list, then the real activity and the last session (readiness note removed, D2).
-        let order = ["greeting", "HomeWeekStrip(days:", "TodaysFocusCard(drill: drill)", "HomeQuickList(drills:", "activityCard", "LastTrainedCard()"]
+        // V6: header, week, hero, quick list, then the real activity; V7.4: the last session is its footer (one card).
+        let order = ["greeting", "HomeWeekStrip(days:", "TodaysFocusCard(drill: drill)", "HomeQuickList(drills:", "HomeActivityCard()"]
         let positions = order.map { body.range(of: $0)?.lowerBound }
         #expect(positions.allSatisfy { $0 != nil })
         #expect(zip(positions, positions.dropFirst()).allSatisfy { $0! < $1! }, "Home order")
         #expect(home.contains(".weekday(.wide).day().month(.wide)"))                       // date in the greeting
-        #expect(home.contains("TrainingActivity.lastCompleted(model.sessions)") && home.contains("\"Noch kein abgeschlossenes Training\""))
+        let activity = try text("Sources/FocusCore/Product/WeekActivity.swift")
+        #expect(activity.contains("TrainingActivity.lastCompleted(sessions)"))                // V7.4 footer, real data
         #expect(home.contains("Nicht abgeschlossen:") && home.contains("selectedRecovery = session"))   // unfinished stay reachable
         // V6 D2: no readiness element on Home at all (no card, no placeholder, no value).
         #expect(!home.contains("InsightCard") && !home.contains("readinessCard") && !home.contains("Readiness"))
