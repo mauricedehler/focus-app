@@ -356,6 +356,8 @@ struct BoxReadyView: View {
 /// controller, which derives them from the engine frame (no timer, no animation clock).
 struct BoxSessionLayout: View {
     let controller: BreathworkSessionController
+    /// Fixed pause bar at AX text sizes (portrait): the 86 pt button plus spacing above and below.
+    static let pauseBarHeight: CGFloat = 86 + 2 * FocusSpacing.s
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.verticalSizeClass) private var verticalSizeClass
 
@@ -367,24 +369,32 @@ struct BoxSessionLayout: View {
                 if landscape {
                     HStack(alignment: .center, spacing: FocusSpacing.l) {
                         square(side: BoxSessionGeometry.landscapeSide(geo.size))
-                        ScrollView(.vertical) { details.padding(.vertical, FocusSpacing.s) }
+                        ScrollView(.vertical) { details(pause: true).padding(.vertical, FocusSpacing.s) }
                             .scrollBounceBehavior(.basedOnSize)
                             .frame(maxWidth: .infinity)
                     }
                     .padding(.horizontal, FocusSpacing.l)
                     .frame(maxHeight: .infinity)
                 } else {
+                    // AX text sizes: the pause button sits in a fixed bar below the scroll area, always reachable without
+                    // scrolling; the scrolling content ends above it, so nothing is covered. Normal sizes: unchanged.
+                    let pinned = dynamicTypeSize.isAccessibilitySize
                     // Centred when it fits; scrollable with large text sizes, so neither the square nor the controls are cut off.
                     ScrollView(.vertical) {
                         VStack(spacing: 0) {
                             Spacer(minLength: FocusSpacing.s)
                             square(side: BoxSessionGeometry.portraitSide(geo.size, accessibilityText: dynamicTypeSize.isAccessibilitySize))
-                            details.padding(.top, FocusSpacing.s)
+                            details(pause: !pinned).padding(.top, FocusSpacing.s)
                             Spacer(minLength: FocusSpacing.s)
                         }
-                        .frame(minHeight: max(0, geo.size.height - 56))
+                        .frame(minHeight: max(0, geo.size.height - 56 - (pinned ? Self.pauseBarHeight : 0)))
                     }
                     .scrollBounceBehavior(.basedOnSize)
+                    if pinned {
+                        pauseButton
+                            .frame(maxWidth: .infinity)
+                            .frame(height: Self.pauseBarHeight)
+                    }
                 }
             }
             .frame(width: geo.size.width, height: geo.size.height)
@@ -420,8 +430,8 @@ struct BoxSessionLayout: View {
         .frame(maxWidth: .infinity)
     }
 
-    /// Phase name, the hold reminder, target and progress, the pause button.
-    private var details: some View {
+    /// Phase name, the hold reminder, target and progress, and – unless it sits in the fixed bar – the pause button.
+    private func details(pause: Bool) -> some View {
         let c = controller
         let l = c.labels
         return VStack(spacing: FocusSpacing.s) {
@@ -448,13 +458,20 @@ struct BoxSessionLayout: View {
             }
             Text(BoxBreathingTexts.figureNote).focusFont(.statLabel).foregroundStyle(FocusColor.textMuted)
                 .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-            RoundPauseButton(action: { c.pause() })
-                .opacity(c.isPaused ? 0 : 1)
-                .disabled(c.isPaused)
-                .padding(.top, FocusSpacing.s)
-                .padding(.bottom, FocusSpacing.m)
+            if pause {
+                pauseButton
+                    .padding(.top, FocusSpacing.s)
+                    .padding(.bottom, FocusSpacing.m)
+            }
         }
         .padding(.horizontal, FocusSpacing.l)
+    }
+
+    /// 86 pt round button (touch area well above 44 × 44 pt); hidden and inactive while paused (the overlay takes over).
+    private var pauseButton: some View {
+        RoundPauseButton(action: { controller.pause() })
+            .opacity(controller.isPaused ? 0 : 1)
+            .disabled(controller.isPaused)
     }
 
     /// Inside the square: preparation countdown, or the phase countdown with the phase word below it; both scale with

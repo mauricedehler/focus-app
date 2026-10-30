@@ -45,7 +45,7 @@ import Testing
 
     @Test func holdReminderIsLaidOutOutsideTheCountdownAndForEveryStyle() throws {
         let v = try text("Sources/FocusUI/Breathwork/BoxBreathingViews.swift")
-        let details = v.components(separatedBy: "private var details: some View {")[1].components(separatedBy: "\n    }\n")[0]
+        let details = v.components(separatedBy: "private func details(pause: Bool) -> some View {")[1].components(separatedBy: "\n    }\n")[0]
         let center = v.components(separatedBy: "private func center(")[1].components(separatedBy: "\n    }\n")[0]
         // Below the square (details), never inside the centre with the countdown; not tied to Reduce Motion.
         #expect(details.contains("Text(BoxBreathingTexts.holdHint)") && !center.contains("holdHint"))
@@ -59,7 +59,7 @@ import Testing
 
     @Test func voiceOverReadsTheReminderWithoutRepeatingIt() throws {
         let v = try text("Sources/FocusUI/Breathwork/BoxBreathingViews.swift")
-        let details = v.components(separatedBy: "private var details: some View {")[1].components(separatedBy: "\n    }\n")[0]
+        let details = v.components(separatedBy: "private func details(pause: Bool) -> some View {")[1].components(separatedBy: "\n    }\n")[0]
         // Readable when focused, hidden outside the holds, never posted as an announcement and not "updates frequently".
         #expect(details.contains(".accessibilityLabel(BoxBreathingTexts.holdHintSpoken)")
             && details.contains(".accessibilityHidden(BoxBreathingTexts.holdHint(l.phase) == nil)"))
@@ -131,11 +131,11 @@ import Testing
         let v = try text("Sources/FocusUI/Breathwork/BoxBreathingViews.swift")
         let layout = v.components(separatedBy: "struct BoxSessionLayout: View {")[1]
         // Portrait: scrollable with large text sizes (centred otherwise), so neither square nor controls are cut off.
-        #expect(layout.contains(".frame(minHeight: max(0, geo.size.height - 56))") && layout.contains(".scrollBounceBehavior(.basedOnSize)"))
+        #expect(layout.contains(".frame(minHeight: max(0, geo.size.height - 56 - (pinned ? Self.pauseBarHeight : 0)))") && layout.contains(".scrollBounceBehavior(.basedOnSize)"))
         // Landscape: square left, details (with the pause button) right in a scroll view – nothing cut off.
         #expect(layout.contains("HStack(alignment: .center, spacing: FocusSpacing.l)") && layout.contains("ScrollView(.vertical) { details"))
         #expect(layout.contains("BoxSessionGeometry.isLandscape(geo.size, compactHeight: verticalSizeClass == .compact)"))
-        #expect(layout.contains("RoundPauseButton(action: { c.pause() })") && layout.contains(".accessibilityLabel(\"Training unterbrechen\")"))
+        #expect(layout.contains("RoundPauseButton(action: { controller.pause() })") && layout.contains(".accessibilityLabel(\"Training unterbrechen\")"))
         #expect(layout.contains(".frame(width: 44, height: 44)"))
         // No global orientation lock.
         let project = try text("App/FocusApp.xcodeproj/project.pbxproj")
