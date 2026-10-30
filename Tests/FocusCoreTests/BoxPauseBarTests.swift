@@ -43,14 +43,14 @@ import Testing
         #expect(l.contains(".opacity(controller.isPaused ? 0 : 1)\n            .disabled(controller.isPaused)"))
     }
 
-    @Test func theButtonIsLargeEnoughAndTheCreditStaysBelow() throws {
+    @Test func theButtonIsLargeEnoughAndNothingSitsBelowIt() throws {
         let components = try text("Sources/FocusUI/Design/FocusComponents.swift")
         let button = components.components(separatedBy: "struct RoundPauseButton: View {")[1].components(separatedBy: "\n}\n")[0]
         #expect(button.contains("var size: CGFloat = 86") && button.contains(".frame(width: size, height: size)"))   // ≥ 44 × 44 pt
         #expect(button.contains(".accessibilityLabel(\"Pause\")"))
-        // The credit line is a safe-area inset of the whole layout: the bar ends above it, no overlap.
+        // Nothing is placed over or below the layout (no credit line on the session screen): the bar is the last element.
         let session = try text("Sources/FocusUI/Breathwork/BreathworkSessionViews.swift")
-        #expect(session.contains("layout(c).safeAreaInset(edge: .bottom, spacing: 0) {"))
+        #expect(session.contains("            layout(c)\n") && !session.contains("layout(c).safeAreaInset"))
         // Timing untouched: the bar only calls the existing pause.
         let l = try layout
         #expect(!l.contains("Timer") && !l.contains("withAnimation"))

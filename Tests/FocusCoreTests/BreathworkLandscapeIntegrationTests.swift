@@ -49,7 +49,7 @@ import Testing
         #expect(box.contains("_haptics = State(initialValue: options?.hapticCues ?? false)") && box.contains("_sound = State(initialValue: options?.completionSound ?? false)"))
     }
 
-    @Test func theBackgroundIsStaticReadableAndCredited() throws {
+    @Test func theBackgroundIsStaticReadableAndCreditedOnTheCreditsPage() throws {
         let v = try text("Sources/FocusUI/Breathwork/BreathworkLandscapeViews.swift")
         let code = v.split(separator: "\n").filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") && !$0.contains("///") }.joined(separator: "\n")
         for forbidden in ["blur", "Material", "withAnimation", ".animation(", "Timer", "TimelineView", "CADisplayLink", "CoreLocation"] {
@@ -57,9 +57,12 @@ import Testing
         }
         #expect(v.contains("contrast == .increased ? 0.15 : 0") && v.contains(".accessibilityHidden(true)"))
         #expect(v.contains("preparingForDisplay()") && v.contains("cache[landscape] = image"))         // decoded once
-        #expect(v.contains("accessibilityLabel(\"Bildnachweis: Foto von \\(credit.author), Wikimedia Commons, Lizenz CC BY-SA 4.0\")"))
+        // No credit line on the session screen (decision 2026-10-30); the option names where the credits are, and the
+        // credits page stays linked from Über & Sicherheit (ImageCreditsTests).
         let session = try text("Sources/FocusUI/Breathwork/BreathworkSessionViews.swift")
-        #expect(session.contains("layout(c).safeAreaInset(edge: .bottom, spacing: 0) {") && session.contains("BreathworkLandscapeCreditLine(landscape: landscape)"))
+        #expect(!session.contains("CreditLine") && !v.contains("CreditLine") && !session.contains("shortLine"))
+        #expect(!(try text("Sources/FocusUI/Screens/ImageCreditsView.swift")).contains("shortLine"))
+        #expect(v.contains("Bildnachweise unter Profil › Über & Sicherheit."))
         // Pause overlay unchanged: dark cover with resume / end.
         #expect(session.contains("Color.black.opacity(0.88).ignoresSafeArea()") && session.contains("TrainingPausedOverlay(backgrounded:"))
     }

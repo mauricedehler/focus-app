@@ -33,14 +33,15 @@ Lesbarkeit legt die App als eigene Ebene darüber. Sie ist nicht Teil der Bildda
 
 | Bedingung | Umsetzung |
 |---|---|
-| Namensnennung (Titel, Urheber, Quelle, Lizenz mit Link) | In der App unter **Profil › Über & Sicherheit › Bildnachweise der Breathwork-Landschaften**, zusätzlich eine kurze Zeile auf dem Foto während der Session („Foto: … · Wikimedia Commons · CC BY-SA 4.0“) |
+| Namensnennung (Titel, Urheber, Quelle, Lizenz mit Link) | In der App unter **Profil › Über & Sicherheit › Bildnachweise der Breathwork-Landschaften** (vollständig, zugänglich). Seit 30.10.2026 **keine** Zeile mehr auf dem Session-Bildschirm (Produktentscheidung); die Option „Landschaft“ auf den Start-Bildschirmen nennt den Ort der Bildnachweise |
 | Hinweis auf Änderungen | Bildnachweis-Seite, Abschnitt „Bearbeitung“, und JPEG-Kommentar |
 | Weitergabe unter gleichen Bedingungen (bearbeitete Fassungen) | Die zugeschnittenen Dateien stehen unter CC BY-SA 4.0 (in der App und hier vermerkt) |
 | Keine zusätzlichen Einschränkungen | Die Bildnachweis-Seite stellt klar, dass die Bildlizenz nur für die Fotos gilt und die App-Lizenz nicht für die Bilder. Die Bilddateien liegen unverschlüsselt im App-Bundle (FairPlay schützt nur das Programm) |
 | Keine Andeutung einer Unterstützung durch die Urheber | Keine Werbung mit den Namen, nur der Nachweis |
 
-**Offen vor einer öffentlichen Veröffentlichung im App Store:** kurze rechtliche Bestätigung dieser Umsetzung, besonders
-zu App-Store-Bedingungen und CC-BY-SA-Klausel 2(a)(5)(C). Die App ist derzeit nicht veröffentlicht. Bis dahin ist
+**Offen vor einer öffentlichen Veröffentlichung im App Store:** rechtliche Bestätigung dieser Umsetzung, besonders
+zu App-Store-Bedingungen und CC-BY-SA-Klausel 2(a)(5)(C) – und ausdrücklich, ob die Namensnennung nur auf der
+Bildnachweis-Seite (ohne Hinweis im Session-Bildschirm) als „angemessene Weise“ nach Abschnitt 3(a)(2) genügt. Die App ist derzeit nicht veröffentlicht. Bis dahin ist
 die Integration auf private Test-Builds beschränkt. Optional: die bearbeiteten Fassungen zusätzlich als eigene Dateien
 auf Commons hochladen (mit Verweis auf die Originale), damit sie unabhängig von der App frei verfügbar sind.
 

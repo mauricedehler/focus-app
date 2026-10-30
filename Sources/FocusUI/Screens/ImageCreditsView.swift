@@ -14,8 +14,6 @@ struct BreathworkLandscapeCredit: Identifiable {
 
     /// Resource name of the adapted portrait file (`Sources/FocusUI/Resources`).
     var assetName: String { "breath-landscape-\(landscape.rawValue)" }
-    /// Short credit on the photo itself.
-    var shortLine: String { "Foto: \(author) · Wikimedia Commons · CC BY-SA 4.0" }
 
     static let license = URL(string: "https://creativecommons.org/licenses/by-sa/4.0/deed.de")!
 

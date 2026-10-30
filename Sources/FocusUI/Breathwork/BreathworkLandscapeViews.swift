@@ -20,7 +20,7 @@ enum BreathworkLandscapePreference {
     }
 
     static let title = "Landschaft"
-    static let note = "Echtes Foto vom Stellisee im Hintergrund – morgens Sonnenaufgang, abends Sonnenuntergang. Aus: ruhiger dunkler Hintergrund."
+    static let note = "Echtes Foto vom Stellisee im Hintergrund – morgens Sonnenaufgang, abends Sonnenuntergang. Aus: ruhiger dunkler Hintergrund. Bildnachweise unter Profil › Über & Sicherheit."
 }
 
 /// Full-screen background of the session: the photo (decoded once per landscape, already at screen size) under a fixed
@@ -64,22 +64,6 @@ struct BreathworkLandscapeBackground: View {
               let image = UIImage(contentsOfFile: url.path)?.preparingForDisplay() else { return nil }
         cache[landscape] = image
         return image
-    }
-}
-
-/// The short CC BY-SA credit on the photo (the full notice is under Über & Sicherheit › Bildnachweise).
-struct BreathworkLandscapeCreditLine: View {
-    let landscape: BreathworkLandscape
-
-    var body: some View {
-        let credit = BreathworkLandscapeCredit.credit(landscape)
-        Text(credit.shortLine)
-            .font(.system(size: 11)).foregroundStyle(.white.opacity(0.7))
-            .shadow(color: .black.opacity(0.6), radius: 2)
-            .multilineTextAlignment(.center)
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, FocusSpacing.l)
-            .accessibilityLabel("Bildnachweis: Foto von \(credit.author), Wikimedia Commons, Lizenz CC BY-SA 4.0")
     }
 }
 #endif

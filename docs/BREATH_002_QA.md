@@ -634,3 +634,10 @@ In der QA behoben: gekürzte Seitennamen am Quadrat („Halt…“), Lesbarkeit 
 Bildnachweis überdeckte bei AX-Schrift gescrollten Text (jetzt eigener Bereich mit dunklem Band).
 Simulator-Messung (18 Pro Max): Speicher +11 MB mit Landschaft; CPU im Simulator ~15–25 % statt ~5–8 %
 (Software-Compositing des Simulators, auf dem Gerät mit Instruments **offen**).
+
+### 19.2 Designentscheidungen nach der Geräteprüfung (2026-10-30)
+
+- Breathing Wave: die gespiegelte zweite Kurve unter der Grundlinie ist entfernt; das dezente Tiefen-Echo bleibt.
+- Kein Bildnachweis mehr auf dem Session-Bildschirm; vollständig unter Profil › Über & Sicherheit › Bildnachweise,
+  die Option „Landschaft“ nennt den Ort. Rechtliche Bestätigung vor App-Store-Release offen (docs/IMAGE_CREDITS.md).
+- Geräte-Vergleichsmessung ohne Landschaft: **offen**.

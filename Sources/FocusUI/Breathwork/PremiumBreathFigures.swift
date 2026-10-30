@@ -67,13 +67,12 @@ private enum PremiumFigureStyle {
 
 /// BREATH-001 · Premium 3D Breathing Wave: the existing breath curve (`BreathCurveLayout` – inhale rises to a first hill,
 /// top-up rises a second time, exhale falls over the longer exhale) as a mint light line with a thin bright core, a
-/// soft light curtain under the travelled part, a faint depth echo, a receding floor and a quiet reflection.
+/// soft light curtain under the travelled part, a faint depth echo and a receding floor (no mirrored second wave).
 final class PremiumBreathWaveView: UIView, BreathFigureView {
     let pattern: BreathPattern
     private let floor = PremiumFigureStyle.shape(PremiumFigureStyle.mint, width: 1, alpha: 0.07)
     private let baseline = PremiumFigureStyle.shape(.white, width: 1, alpha: 0.18)
     private let echo = PremiumFigureStyle.shape(PremiumFigureStyle.mint, width: 1, alpha: 0.14)
-    private let reflection = PremiumFigureStyle.shape(PremiumFigureStyle.mint, width: 1.5, alpha: 0.08)
     private let dividers = PremiumFigureStyle.shape(.white, width: 1, alpha: 0.12)
     private let track = PremiumFigureStyle.shape(.white, width: 1.5, alpha: 0.22)
     private let curtain = CAGradientLayer()
@@ -99,11 +98,11 @@ final class PremiumBreathWaveView: UIView, BreathFigureView {
         curtain.startPoint = CGPoint(x: 0.5, y: 0)
         curtain.endPoint = CGPoint(x: 0.5, y: 1)
         curtain.mask = curtainMask
-        for l in [floor, baseline, echo, reflection, dividers, track] as [CALayer] { layer.addSublayer(l) }
+        for l in [floor, baseline, echo, dividers, track] as [CALayer] { layer.addSublayer(l) }
         layer.addSublayer(curtain)
         for l in [halo, highlight, progress, core] as [CALayer] { layer.addSublayer(l) }
         (dot, glow) = PremiumFigureStyle.makeDot(into: layer)
-        PremiumFigureStyle.noActions([floor, baseline, echo, reflection, dividers, track, curtain, curtainMask, halo, progress, core, highlight])
+        PremiumFigureStyle.noActions([floor, baseline, echo, dividers, track, curtain, curtainMask, halo, progress, core, highlight])
         for l in [curtain, halo, progress, core, highlight, dot, glow] as [CALayer] { l.isHidden = true }
     }
 
@@ -115,7 +114,7 @@ final class PremiumBreathWaveView: UIView, BreathFigureView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        // Room for the point's glow above the peak, the floor and the reflection below the baseline.
+        // Room for the point's glow above the peak and the floor below the baseline.
         let rect = bounds.insetBy(dx: 20, dy: 0).inset(by: UIEdgeInsets(top: 28, left: 0, bottom: 52, right: 0))
         guard rect.width > 0, rect.height > 0 else { return }
         let l = BreathCurveLayout(pattern: pattern, rect: rect)
@@ -125,7 +124,6 @@ final class PremiumBreathWaveView: UIView, BreathFigureView {
         let base = rect.maxY
         track.path = PremiumFigureStyle.path(l.samples)
         echo.path = PremiumFigureStyle.path(l.samples.map { CGPoint(x: $0.x + 9, y: $0.y - 8) })
-        reflection.path = PremiumFigureStyle.path(l.samples.map { CGPoint(x: $0.x, y: base + (base - $0.y) * 0.22) })
         baseline.path = PremiumFigureStyle.path([CGPoint(x: rect.minX, y: base), CGPoint(x: rect.maxX, y: base)])
         let f = CGMutablePath()
         for i in 0...6 {

@@ -26,6 +26,8 @@ import Testing
         #expect(f.contains("let p = BoxSquarePresentation(frame: frame, pattern: pattern, style: style)"))
         #expect(f.contains("let l = BreathCurveLayout(pattern: pattern, rect: rect)"))
         #expect(f.contains("BoxSquarePresentation.side(phase)") && f.contains("viewPoint(p.dot ?? s.to)"))
+        // No mirrored second wave below the baseline (removed after the device check, 2026-10-30).
+        #expect(!f.contains("reflection"))
         // Side names sized once for the bold weight – the current side's name is never truncated („Halt…“).
         #expect(f.contains("UIFont.systemFont(ofSize: 12, weight: .bold)") && !f.contains("sizeToFit()"))
     }
