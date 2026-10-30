@@ -142,7 +142,7 @@ beschriftete Zeiträume „Woche/Monat/…“ = rollierend).
 | Woche | lokale Kalenderwoche **Montag–Sonntag** (wie der Wochenkalender, unabhängig vom regionalen Wochenbeginn), Zeitzone des Geräts |
 | Aktive Trainingszeit | Summe von `TrainingActivity.activeSeconds` aller gespeicherten Sessions der Woche (bis Ende heute), jeder Phase – unverändert wie in allen Aktivitätsansichten |
 | Sessions | **abgeschlossene** Sessions (`phase == .completed`) der Woche, inkl. 0-s-Sessions |
-| nicht abgeschlossen | vorzeitig beendete oder offene Sessions **mit** Trainingszeit; eigener Zusatz „N nicht abgeschlossen“, nie als abgeschlossen gezählt |
+| nicht abgeschlossen | vorzeitig beendete oder offene Sessions **mit** Trainingszeit: zählen mit ihrer Zeit, nie als abgeschlossen. Seit V7.5 kein eigener Zusatz auf Home mehr (Wert bleibt in `WeekActivity.notCompletedSessions`) |
 | Trainingstag | Tag mit **positiver** aktiver Trainingszeit (eine 0-s-Session allein macht keinen Trainingstag) |
 | Zeit pro Tag | Summe der Sessions, die an diesem lokalen Kalendertag **erstellt** wurden |
 | Aufteilung | „Neurodrills x · Breathwork y“ nur, wenn beide > 0 |

@@ -84,7 +84,7 @@ import AppKit
         let theme = try text("Sources/FocusUI/Design/FocusTheme.swift")
         #expect(theme.contains("case .homeGreeting: (30, .bold, .largeTitle, -0.6, false)"))
         let home = try text("Sources/FocusUI/Screens/HomeView.swift")
-        #expect(home.contains("Text(Self.greeting(for: .now)).focusFont(.homeGreeting)"))
+        #expect(home.contains("Text(Self.greeting(for: now)).focusFont(.homeGreeting)"))
         #expect(home.contains("\"Guten Morgen.\"") && !home.contains("userName") && !home.contains("model.name"))
         let profile = home.components(separatedBy: "private var profileButton: some View {")[1].components(separatedBy: "\n    }\n")[0]
         #expect(profile.contains(".frame(width: 42, height: 42)") && profile.contains(".frame(width: 44, height: 44)"))
@@ -103,7 +103,7 @@ import AppKit
         #expect(strip.contains(".dynamicTypeSize(...DynamicTypeSize.xxxLarge)") && strip.contains(".accessibilityElement(children: .ignore)"))
         #expect(!strip.contains("Button") && !strip.contains("onTapGesture"))                         // still not interactive
         let home = try text("Sources/FocusUI/Screens/HomeView.swift")
-        #expect(home.contains("HomeWeekStrip(days: TrainingWeek.days(model.sessions, now: .now))"))      // same data source
+        #expect(home.contains("HomeWeekStrip(days: TrainingWeek.days(model.sessions, now: now))"))      // same data source
     }
 
     /// Navigation: five tabs unchanged; 21 pt icons (active semibold/filled), 10.5 pt labels, dot + colour + weight for
@@ -164,7 +164,7 @@ import AppKit
         let block = names.components(separatedBy: "var homeCategory: String {")[1].components(separatedBy: "\n    }\n")[0]
         let expected = ["PreciseSaccades.drillId: \"Blicksprünge\"", "Convergence.drillId: \"Nah-Fern-Sehen\"",
                         "PeripheralAttention.drillId: \"Zentrum & Peripherie\"", "StroopClap.drillId: \"Wort-Farb-Konflikt\"",
-                        "SmoothPursuit.drillId: \"Blickfolgebewegung\"", "VORCancellation.drillId: \"Mitbewegtes Ziel\""]
+                        "SmoothPursuit.drillId: \"Blickfolge\\u{00AD}bewegung\"", "VORCancellation.drillId: \"Mitbewegtes Ziel\""]
         for e in expected { #expect(block.contains(e), "\(e)") }
         #expect(block.contains("default: category.shortDisplayName"))
         #expect(VORCancellation.name == "VOR-Unterdrückung")                            // drill name unchanged

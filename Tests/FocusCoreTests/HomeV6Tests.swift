@@ -165,7 +165,7 @@ import Testing
     @Test func homeV6StructureUsesRealDataAndExistingRoutes() throws {
         let home = try text("Sources/FocusUI/Screens/HomeView.swift")
         let sections = try text("Sources/FocusUI/Screens/HomeSections.swift")
-        #expect(home.contains("HomeWeekStrip(days: TrainingWeek.days(model.sessions, now: .now))"))
+        #expect(home.contains("HomeWeekStrip(days: TrainingWeek.days(model.sessions, now: now))"))
         #expect(home.contains("HomeQuickList(drills: HomeQuickPicks.drills(model.drills, suggested: suggested))"))
         #expect(home.contains("let suggested = TodaysFocus.suggestion(drills: model.drills, sessions: model.sessions)"))
         // Header: one profile button, no history button on Home (history stays in Profil › Daten & Verlauf).
@@ -199,7 +199,7 @@ import Testing
         let resources = try FileManager.default.contentsOfDirectory(atPath: root.appendingPathComponent("Sources/FocusUI/Resources").path)
         #expect(resources.contains("neuro-home-hero.png") && !resources.contains { $0.hasPrefix("neuro-") && $0 != "neuro-home-hero.png" })
         // Every recommendation of the catalog goes through this one card.
-        #expect(try text("Sources/FocusUI/Screens/HomeView.swift").contains("TodaysFocusCard(drill: drill)"))
+        #expect(try text("Sources/FocusUI/Screens/HomeView.swift").contains("TodaysFocusCard(drill: drill, now: now)"))
         #expect(DrillCatalog.all.count == 6)
     }
 

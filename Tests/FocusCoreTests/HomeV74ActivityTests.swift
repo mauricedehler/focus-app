@@ -197,7 +197,10 @@ import Testing
         #expect(model.contains("@ObservationIgnored private var weekActivityCache"))
         let card = try text("Sources/FocusUI/Screens/HomeActivityCard.swift")
         #expect(card.contains("model.weekActivity(now: now)"))
-        #expect(card.contains("UIApplication.significantTimeChangeNotification") && card.contains("phase == .active"))
+        // V7.5: the refresh moved to Home's shared reference time (HomeV75Tests); the card receives `now`.
+        let home = try text("Sources/FocusUI/Screens/HomeView.swift")
+        #expect(home.contains("UIApplication.significantTimeChangeNotification") && home.contains("phase == .active"))
+        #expect(card.contains("let now: Date") && !card.contains("@State private var now"))
     }
 
     // MARK: Home wiring
@@ -205,7 +208,7 @@ import Testing
     @Test func homeShowsOneActivityCardWithTheLastSessionAsFooter() throws {
         let home = try text("Sources/FocusUI/Screens/HomeView.swift")
         let card = try text("Sources/FocusUI/Screens/HomeActivityCard.swift")
-        #expect(home.contains("HomeActivityCard()") && !home.contains("LastTrainedCard") && !home.contains("activityCard"))
+        #expect(home.contains("HomeActivityCard(now: now)") && !home.contains("LastTrainedCard") && !home.contains("activityCard"))
         #expect(!home.contains("rangeMenu") && !home.contains("FocusChart("))
         // Debug study removed: no preview, no QC switches on the Home path.
         let preview = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
@@ -220,6 +223,8 @@ import Testing
         // Footer: the stored last completed session, opening its existing detail view.
         #expect(card.contains("if let last = week.last { lastLine(last) }") && card.contains("router.show(.sessionDetail(last.id))"))
         #expect(card.contains("\"Zuletzt trainiert: "))
+        // V7.5: no "nicht abgeschlossen" note on Home; ended-early time still counts (WeekActivity keeps the value).
+        #expect(!card.contains("nicht abgeschlossen") && !card.contains("notCompletedSessions"))
         // The hero's "Zuletzt" stays the recommended drill only (unchanged).
         let hero = try text("Sources/FocusUI/Screens/TodaysFocusCard.swift")
         #expect(hero.contains("TodaysFocusStatus(drillId: drill.id, sessions: model.sessions)"))
@@ -232,6 +237,6 @@ import Testing
         #expect(card.contains("fontWeight(day.isToday ? .bold : .regular)") && card.contains("Capsule().fill(day.isToday ? FocusColor.accentText : .clear)"))
         #expect(!card.contains("withAnimation") && !card.contains(".animation(") && !card.contains(".shadow("))
         // Localized system formatters instead of fixed German date formats.
-        #expect(card.contains("veryShortStandaloneWeekdaySymbols") && card.contains("RelativeDateTimeFormatter") && !card.contains("de_DE"))
+        #expect(card.contains("veryShortStandaloneWeekdaySymbols") && card.contains("HomeClock.dayText(") && !card.contains("de_DE"))
     }
 }

@@ -19,10 +19,12 @@ enum TodaysFocusStatus: Equatable {
         self = last.map { .lastCompleted($0) } ?? .new
     }
 
-    var text: String {
+    /// V7.5: "Diese Übung zuletzt: gestern" – names the recommended drill explicitly, so it cannot be mixed up with the
+    /// activity card's "Zuletzt trainiert" (last session of any drill). Day-based, from Home's shared `now`.
+    func text(now: Date) -> String {
         switch self {
         case .new: "Neu für dich"
-        case .lastCompleted(let date): "Zuletzt " + date.formatted(.relative(presentation: .named))
+        case .lastCompleted(let date): "Diese Übung zuletzt: " + HomeClock.dayText(date, now: now)
         }
     }
 }
@@ -33,6 +35,8 @@ struct TodaysFocusCard: View {
     @Environment(AppRouter.self) private var router
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let drill: DrillDefinition
+    /// Home's shared reference time (V7.5).
+    let now: Date
 
     private var status: TodaysFocusStatus { TodaysFocusStatus(drillId: drill.id, sessions: model.sessions) }
 
@@ -92,7 +96,7 @@ struct TodaysFocusCard: View {
     }
 
     private var statusText: some View {
-        Text(status.text).focusFont(.statLabel)
+        Text(status.text(now: now)).focusFont(.statLabel)
             .foregroundStyle(status == .new ? FocusColor.accentText : FocusColor.textMuted)
             .fixedSize(horizontal: false, vertical: true)
     }

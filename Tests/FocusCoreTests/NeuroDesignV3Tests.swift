@@ -137,7 +137,7 @@ import Testing
         let home = try text("Sources/FocusUI/Screens/HomeView.swift")
         let body = home.components(separatedBy: "var body: some View {")[1]
         // V6: header, week, hero, quick list, then the real activity; V7.4: the last session is its footer (one card).
-        let order = ["greeting", "HomeWeekStrip(days:", "TodaysFocusCard(drill: drill)", "HomeQuickList(drills:", "HomeActivityCard()"]
+        let order = ["greeting", "HomeWeekStrip(days:", "TodaysFocusCard(drill: drill, now: now)", "HomeQuickList(drills:", "HomeActivityCard(now: now)"]
         let positions = order.map { body.range(of: $0)?.lowerBound }
         #expect(positions.allSatisfy { $0 != nil })
         #expect(zip(positions, positions.dropFirst()).allSatisfy { $0! < $1! }, "Home order")

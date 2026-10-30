@@ -184,7 +184,9 @@ extension DrillDefinition {
         case Convergence.drillId: "Nah-Fern-Sehen"
         case PeripheralAttention.drillId: "Zentrum & Peripherie"
         case StroopClap.drillId: "Wort-Farb-Konflikt"
-        case SmoothPursuit.drillId: "Blickfolgebewegung"
+        // Soft hyphen (U+00AD, invisible unless the line breaks there; VoiceOver ignores it): at accessibility sizes
+        // "Blickfolge-|bewegung" breaks at the word joint instead of "Blickfolgebewegu|ng" (V7.5).
+        case SmoothPursuit.drillId: "Blickfolge\u{00AD}bewegung"
         case VORCancellation.drillId: "Mitbewegtes Ziel"
         default: category.shortDisplayName
         }

@@ -48,7 +48,10 @@ public enum TrainingWeek {
         calendar.firstWeekday = 2                                         // Monday, independent of the region setting
         guard let week = calendar.dateInterval(of: .weekOfYear, for: now) else { return [] }
         let today = calendar.startOfDay(for: now)
-        let trainedDays = Set(sessions.filter { TrainingActivity.activeSeconds($0) > 0 && $0.createdAt <= now }
+        // Up to the end of today (V7.5, as `WeekActivity`): Home keeps one reference time per day period, so a session
+        // saved after it – later today – must still mark today.
+        let endOfToday = calendar.date(byAdding: .day, value: 1, to: today) ?? now
+        let trainedDays = Set(sessions.filter { TrainingActivity.activeSeconds($0) > 0 && $0.createdAt < endOfToday }
             .map { calendar.startOfDay(for: $0.createdAt) })
         return (0..<7).compactMap { offset in
             calendar.date(byAdding: .day, value: offset, to: week.start).map { calendar.startOfDay(for: $0) }

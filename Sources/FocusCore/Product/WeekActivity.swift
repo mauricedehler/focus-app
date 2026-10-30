@@ -38,7 +38,7 @@ public struct WeekActivity: Sendable, Equatable {
     public let neuroSeconds: Double
     public let breathworkSeconds: Double
     public let completedSessions: Int
-    /// Ended early or still open, with trained time (shown as "nicht abgeschlossen", never as completed).
+    /// Ended early or still open, with trained time (their time counts; never counted as completed, not named on Home).
     public let notCompletedSessions: Int
     public let trainingDays: Int
     /// Any stored session with trained time or a regular completion, in any week.

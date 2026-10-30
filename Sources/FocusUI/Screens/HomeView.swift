@@ -1,5 +1,6 @@
 #if canImport(UIKit)
 import SwiftUI
+import UIKit
 import FocusCore
 
 /// Home dashboard (V6 reference: Drafts/design-reference-v6-home.webp, docs/design/V6_HOME_LAYOUT.md). Calm: no
@@ -11,6 +12,11 @@ struct HomeView: View {
     @State private var selectedRecovery: SessionRecord?
     @State private var recoveryError: String?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.scenePhase) private var scenePhase
+    /// V7.5: the one reference time of Home (`HomeClock`). Date line, greeting, week strip, hero status and activity card
+    /// all read it, so they can never show different days. Renewed at the next greeting boundary or midnight (one
+    /// scheduled wake-up, no polling), on system time changes (midnight, time zone, clock) and on return to the app.
+    @State private var now = Date.now
 
     var body: some View {
         ScrollView {
@@ -18,15 +24,15 @@ struct HomeView: View {
             let suggested = TodaysFocus.suggestion(drills: model.drills, sessions: model.sessions)
             VStack(alignment: .leading, spacing: FocusSpacing.m) {
                 greeting
-                HomeWeekStrip(days: TrainingWeek.days(model.sessions, now: .now))
+                HomeWeekStrip(days: TrainingWeek.days(model.sessions, now: now))
                 if !model.recoverableSessions.isEmpty { recoveryCard }
                 if let drill = suggested {
-                    TodaysFocusCard(drill: drill)
+                    TodaysFocusCard(drill: drill, now: now)
                 }
                 HomeQuickList(drills: HomeQuickPicks.drills(model.drills, suggested: suggested))
                     .padding(.top, FocusSpacing.xs)
                 // V7.4: this week's real activity with the last completed session as its footer (one card).
-                HomeActivityCard()
+                HomeActivityCard(now: now)
                 if let error = model.loadError {
                     FocusCard {
                         Text("Lokale Daten konnten nicht geladen werden: \(error)").focusFont(.secondary).foregroundStyle(FocusColor.error)
@@ -40,6 +46,16 @@ struct HomeView: View {
         // V7.1 scroll protection: content fades out under the status bar instead of running under the clock.
         .overlay(alignment: .top) { StatusBarScrollFade() }
         .background(FocusColor.backgroundPrimary.ignoresSafeArea())
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in now = .now }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active, HomeClock.isStale(shown: now, now: .now) { now = .now }
+        }
+        .task(id: now) {
+            // Sleeps until the next moment a Home text can change; a new `now` restarts it, leaving the view cancels it.
+            let wait = HomeClock.nextRefresh(after: now).timeIntervalSince(.now)
+            try? await Task.sleep(for: .seconds(max(1, wait)))
+            if !Task.isCancelled { now = .now }
+        }
         .confirmationDialog("Nicht abgeschlossene Session", isPresented: Binding(
             get: { selectedRecovery != nil }, set: { if !$0 { selectedRecovery = nil } }
         ), titleVisibility: .visible, presenting: selectedRecovery) { session in
@@ -59,9 +75,9 @@ struct HomeView: View {
     /// the right. The session history stays reachable via Profil › Daten & Verlauf and "Zuletzt trainiert".
     private var greeting: some View {
         let text = VStack(alignment: .leading, spacing: 2) {
-            Text(Date.now.formatted(.dateTime.weekday(.wide).day().month(.wide)))
+            Text(now.formatted(.dateTime.weekday(.wide).day().month(.wide)))
                 .focusFont(.heroDescription).foregroundStyle(FocusColor.textMuted)
-            Text(Self.greeting(for: .now)).focusFont(.homeGreeting).foregroundStyle(FocusColor.textPrimary)
+            Text(Self.greeting(for: now)).focusFont(.homeGreeting).foregroundStyle(FocusColor.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
         }
@@ -110,10 +126,10 @@ struct HomeView: View {
 
     /// Time-of-day greeting without a stored name.
     static func greeting(for date: Date, calendar: Calendar = .current) -> String {
-        switch calendar.component(.hour, from: date) {
-        case 5..<11: "Guten Morgen."
-        case 11..<18: "Guten Tag."
-        default: "Guten Abend."
+        switch HomeClock.period(for: date, calendar: calendar) {
+        case .morning: "Guten Morgen."
+        case .day: "Guten Tag."
+        case .evening: "Guten Abend."
         }
     }
 

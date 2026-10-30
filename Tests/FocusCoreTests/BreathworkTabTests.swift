@@ -72,10 +72,10 @@ import Testing
         #expect(components.contains("item(.breathwork, \"Breathwork\", \"wind\", \"wind\")"))
         let root = try text("Sources/FocusUI/Navigation/RootView.swift")
         let entry = try #require(root.range(of: "case .neuroDrill(PhysiologicalSigh.drillId): BreathIntroductionView()"))
-        let fallback = try #require(root.range(of: "case .neuroDrill: PreciseSaccadesIntroductionView()"))
+        let fallback = try #require(root.range(of: "case .neuroDrill(let id): UnavailableDrillView(drillId: id)"))
         #expect(entry.lowerBound < fallback.lowerBound)                       // before the catch-all
         let history = try #require(root.range(of: "case .neuroDrillHistory(PhysiologicalSigh.drillId): BreathHistoryView()"))
-        let historyFallback = try #require(root.range(of: "case .neuroDrillHistory: PreciseSaccadesHistoryView()"))
+        let historyFallback = try #require(root.range(of: "case .neuroDrillHistory(let id): UnavailableDrillView(drillId: id)"))
         #expect(history.lowerBound < historyFallback.lowerBound)
     }
 

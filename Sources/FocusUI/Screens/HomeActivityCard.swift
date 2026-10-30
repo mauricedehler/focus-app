@@ -1,23 +1,20 @@
 #if canImport(UIKit)
 import SwiftUI
-import UIKit
 import FocusCore
 
 /// Home V7.4 "Premium Activity" (approved variant B, docs/design/V7_4_ACTIVITY.md): this calendar week, Monday to
 /// Sunday, with the real active training time, completed sessions, training days and one bar per day, plus the last
 /// completed session as a quiet footer. All values come from stored sessions (`WeekActivity`); no goal, streak,
-/// score or percentage. "Zuletzt" here means the last completed session of any drill – the hero's "Zuletzt" stays the
-/// recommended drill only.
+/// score or percentage. "Zuletzt trainiert" here means the last completed session of any drill – the hero's "Diese Übung
+/// zuletzt" stays the recommended drill only.
 struct HomeActivityCard: View {
     @Environment(AppModel.self) private var model
     @Environment(AppRouter.self) private var router
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @Environment(\.scenePhase) private var scenePhase
-    /// Reference time of the card. Refreshed at midnight / time-zone changes and when the app becomes active, so a
-    /// new day or week never shows an old week (sessions saved later today are included: `WeekActivity` counts the
-    /// whole current day).
-    @State private var now = Date.now
+    /// Home's shared reference time (V7.5, `HomeClock`): the same `now` as the date line, greeting, week strip and hero.
+    /// Sessions saved later today are included (`WeekActivity` counts the whole current day).
+    let now: Date
 
     static let barHeight: CGFloat = 56
 
@@ -57,9 +54,6 @@ struct HomeActivityCard: View {
         .background(LinearGradient(colors: [FocusColor.listTop, FocusColor.listBase], startPoint: .top, endPoint: .bottom), in: shape)
         .clipShape(shape)
         .overlay(shape.strokeBorder(contrast == .increased ? FocusColor.hairline : FocusColor.accentText.opacity(0.10), lineWidth: 1))
-        .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in now = .now }
-        .onChange(of: scenePhase) { _, phase in if phase == .active { now = .now } }
-        .onAppear { now = .now }
     }
 
     // MARK: Parts
@@ -78,9 +72,10 @@ struct HomeActivityCard: View {
     }
 
     private func counts(_ week: WeekActivity) -> some View {
-        var parts = ["\(week.completedSessions) \(week.completedSessions == 1 ? "Session" : "Sessions")",
+        // V7.5: completed sessions and training days only. Ended-early sessions still add their real time (WeekActivity),
+        // they are just not named separately on Home.
+        let parts = ["\(week.completedSessions) \(week.completedSessions == 1 ? "Session" : "Sessions")",
                      "\(week.trainingDays) \(week.trainingDays == 1 ? "Trainingstag" : "Trainingstage")"]
-        if week.notCompletedSessions > 0 { parts.append("\(week.notCompletedSessions) nicht abgeschlossen") }
         return Text(parts.joined(separator: " · ")).focusFont(.rowDetail).foregroundStyle(FocusColor.textSecondary)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityLabel(Self.countsSpoken(week))
@@ -122,16 +117,26 @@ struct HomeActivityCard: View {
         .accessibilityLabel(Self.barsSpoken(week))
     }
 
-    /// "Zuletzt · Kurzname · gestern · 40 s ›" – opens the stored session's detail view.
+    /// "Zuletzt trainiert  Kurzname · gestern · 40 s ›" – opens the stored session's detail view. At accessibility sizes,
+    /// or whenever the line does not fit, the label stands above the session details instead of beside them.
     private func lastLine(_ last: WeekActivity.LastSession) -> some View {
         let drill = last.drillId.flatMap { model.drillRegistry.drill(id: $0) }
         let name = drill?.homeTitle ?? (last.isBreathwork ? BreathworkActivity.categoryName : "Training")
-        let detail = "\(Self.dayText(last.date, now: now)) · \(ActivityDuration.text(last.activeSeconds))"
+        let day = HomeClock.dayText(last.date, now: now)
+        let label = Text("Zuletzt trainiert").focusFont(.rowDetail).foregroundStyle(FocusColor.textMuted)
+        let info = Text("\(name) · \(day) · \(ActivityDuration.text(last.activeSeconds))").focusFont(.rowDetail)
+            .foregroundStyle(FocusColor.textSecondary).fixedSize(horizontal: false, vertical: true)
         return Button { router.show(.sessionDetail(last.id)) } label: {
             HStack(spacing: 8) {
-                Text("Zuletzt").focusFont(.rowDetail).foregroundStyle(FocusColor.textMuted)
-                Text("\(name) · \(detail)").focusFont(.rowDetail).foregroundStyle(FocusColor.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                if dynamicTypeSize.isAccessibilitySize {
+                    VStack(alignment: .leading, spacing: 2) { label; info }
+                } else {
+                    // Compact on one line when it fits; otherwise the label above (never a dangling "· 40 s").
+                    ViewThatFits(in: .horizontal) {
+                        HStack(alignment: .firstTextBaseline, spacing: 8) { label; info }
+                        VStack(alignment: .leading, spacing: 2) { label; info }
+                    }
+                }
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.right").font(.system(size: FocusIconSize.caption, weight: .semibold))
                     .foregroundStyle(FocusColor.textMuted).accessibilityHidden(true)
@@ -143,21 +148,11 @@ struct HomeActivityCard: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Zuletzt trainiert: \(last.isBreathwork ? "\(BreathworkActivity.categoryName), " : "")\(drill?.name ?? name), \(Self.dayText(last.date, now: now)), \(Self.spoken(last.activeSeconds))")
+        .accessibilityLabel("Zuletzt trainiert: \(last.isBreathwork ? "\(BreathworkActivity.categoryName), " : "")\(drill?.name ?? name), \(day), \(Self.spoken(last.activeSeconds))")
         .accessibilityHint("Öffnet die Session-Details")
     }
 
     // MARK: Text (localized by the system formatters; nothing estimated)
-
-    /// "heute", "gestern", "vor 3 Tagen" (up to six days), otherwise the date, e.g. "19. Okt.".
-    static func dayText(_ date: Date, now: Date, calendar: Calendar = .current) -> String {
-        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: calendar.startOfDay(for: now)).day ?? 0
-        guard (0...6).contains(days) else { return date.formatted(.dateTime.day().month(.abbreviated)) }
-        let formatter = RelativeDateTimeFormatter()
-        formatter.dateTimeStyle = .named
-        formatter.unitsStyle = .full
-        return formatter.localizedString(from: DateComponents(day: -days))
-    }
 
     static func rangeText(_ week: WeekActivity) -> String {
         guard let first = week.days.first?.date, let last = week.days.last?.date else { return "" }
@@ -176,10 +171,8 @@ struct HomeActivityCard: View {
     }
 
     static func countsSpoken(_ week: WeekActivity) -> String {
-        var parts = ["\(week.completedSessions) \(week.completedSessions == 1 ? "abgeschlossene Session" : "abgeschlossene Sessions")",
-                     "\(week.trainingDays) \(week.trainingDays == 1 ? "Trainingstag" : "Trainingstage")"]
-        if week.notCompletedSessions > 0 { parts.append("\(week.notCompletedSessions) nicht abgeschlossen") }
-        return parts.joined(separator: ", ")
+        "\(week.completedSessions) \(week.completedSessions == 1 ? "abgeschlossene Session" : "abgeschlossene Sessions"), "
+            + "\(week.trainingDays) \(week.trainingDays == 1 ? "Trainingstag" : "Trainingstage")"
     }
 
     static func barsSpoken(_ week: WeekActivity, calendar: Calendar = .current) -> String {

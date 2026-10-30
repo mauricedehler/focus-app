@@ -108,14 +108,17 @@ public struct RootView: View {
         case .peripheralModeSelection: PeripheralModeSelectionView()
         case .convergenceInstructions: ConvergenceInstructionsView()
         case .convergenceReady: ConvergenceReadyView()
-        case .neuroDrill: PreciseSaccadesIntroductionView()
+        case .neuroDrill(PreciseSaccades.drillId): PreciseSaccadesIntroductionView()
+        // V7.5: an unknown drill id never opens another drill – a calm notice with the normal back navigation instead.
+        case .neuroDrill(let id): UnavailableDrillView(drillId: id)
         case .saccadeModeSelection: PreciseSaccadesModeSelectionView()
         case .neuroDrillHistory(Convergence.drillId): ConvergenceHistoryView()
         case .neuroDrillHistory(PeripheralAttention.drillId): PeripheralHistoryView()
         case .neuroDrillHistory(StroopClap.drillId): StroopHistoryView()
         case .neuroDrillHistory(VORCancellation.drillId): VORHistoryView()
         case .neuroDrillHistory(SmoothPursuit.drillId): PursuitHistoryView()
-        case .neuroDrillHistory: PreciseSaccadesHistoryView()
+        case .neuroDrillHistory(PreciseSaccades.drillId): PreciseSaccadesHistoryView()
+        case .neuroDrillHistory(let id): UnavailableDrillView(drillId: id)
         case .saccadePreparation(let mode): SaccadeInstructionsView(mode: mode)
         case .saccadeReady(.display): DisplaySaccadePreparationView()
         case .saccadeReady(.realWorld): RealWorldSaccadePreparationView()
@@ -143,6 +146,21 @@ public struct RootView: View {
         }
     }
 }
+
+#if canImport(UIKit)
+/// V7.5 router fallback: a drill id without its own destination (e.g. a removed or future drill) shows this notice
+/// instead of another drill's introduction or history. Nothing is started or saved; the back button stays as usual.
+struct UnavailableDrillView: View {
+    let drillId: String
+
+    var body: some View {
+        ContentUnavailableView("Übung nicht verfügbar", systemImage: "questionmark.circle",
+                               description: Text("Diese Übung ist in dieser Version nicht verfügbar."))
+            .background(FocusColor.backgroundPrimary.ignoresSafeArea())
+            .accessibilityIdentifier("unavailable-drill-\(drillId)")
+    }
+}
+#endif
 
 #if DEBUG && canImport(UIKit)
 /// Debug-only visual QC entry: `FOCUS_QC_TAB` (home/training/breathwork/progress/profile) and `FOCUS_QC_PATH` (comma-separated:

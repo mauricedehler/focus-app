@@ -11,7 +11,7 @@ import Testing
     /// Flow: card → introduction → mode selection → instructions (chosen mode) → ready → existing training screen.
     @Test func saccadeIntroductionFlowOrder() throws {
         let rootView = try text("Sources/FocusUI/Navigation/RootView.swift")
-        #expect(rootView.contains("case .neuroDrill: PreciseSaccadesIntroductionView()"))
+        #expect(rootView.contains("case .neuroDrill(PreciseSaccades.drillId): PreciseSaccadesIntroductionView()"))
         #expect(rootView.contains("case .saccadeModeSelection: PreciseSaccadesModeSelectionView()"))
         #expect(rootView.contains("case .saccadePreparation(let mode): SaccadeInstructionsView(mode: mode)"))
         #expect(rootView.contains("case .saccadeReady(.display): DisplaySaccadePreparationView()")
