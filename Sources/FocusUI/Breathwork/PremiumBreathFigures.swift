@@ -245,7 +245,10 @@ final class PremiumBoxSquareView: UIView, BreathFigureView {
             label.adjustsFontForContentSizeCategory = false                  // capped: the names sit beside the square
             label.textColor = UIColor.white.withAlphaComponent(0.55)
             label.font = .systemFont(ofSize: 12)
-            label.sizeToFit()
+            label.textAlignment = .center
+            // Sized once for the bold (current) weight, so switching the weight never truncates the name.
+            let bold = (label.text ?? "").size(withAttributes: [.font: UIFont.systemFont(ofSize: 12, weight: .bold)])
+            label.bounds = CGRect(x: 0, y: 0, width: ceil(bold.width) + 2, height: ceil(bold.height))
             addSubview(label)
             labels[phase] = label
         }
@@ -287,7 +290,6 @@ final class PremiumBoxSquareView: UIView, BreathFigureView {
 
     private func placeLabels() {
         for (phase, label) in labels {
-            label.sizeToFit()
             let s = BoxSquarePresentation.side(phase)
             let mid = viewPoint(CGPoint(x: (s.from.x + s.to.x) / 2, y: (s.from.y + s.to.y) / 2))
             let gap: CGFloat = 16

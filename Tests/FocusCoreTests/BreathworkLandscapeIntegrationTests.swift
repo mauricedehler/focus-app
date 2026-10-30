@@ -59,7 +59,7 @@ import Testing
         #expect(v.contains("preparingForDisplay()") && v.contains("cache[landscape] = image"))         // decoded once
         #expect(v.contains("accessibilityLabel(\"Bildnachweis: Foto von \\(credit.author), Wikimedia Commons, Lizenz CC BY-SA 4.0\")"))
         let session = try text("Sources/FocusUI/Breathwork/BreathworkSessionViews.swift")
-        #expect(session.contains("if let landscape, !c.isPaused {") && session.contains("BreathworkLandscapeCreditLine(landscape: landscape)"))
+        #expect(session.contains("layout(c).safeAreaInset(edge: .bottom, spacing: 0) {") && session.contains("BreathworkLandscapeCreditLine(landscape: landscape)"))
         // Pause overlay unchanged: dark cover with resume / end.
         #expect(session.contains("Color.black.opacity(0.88).ignoresSafeArea()") && session.contains("TrainingPausedOverlay(backgrounded:"))
     }

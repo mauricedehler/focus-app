@@ -41,8 +41,9 @@ struct BreathworkLandscapeBackground: View {
                 let extra = contrast == .increased ? 0.15 : 0
                 LinearGradient(stops: [.init(color: .black.opacity(0.55 + extra), location: 0),
                                        .init(color: .black.opacity(0.25 + extra), location: 0.3),
-                                       .init(color: .black.opacity(0.32 + extra), location: 0.55),
-                                       .init(color: .black.opacity(0.7 + extra), location: 1)],
+                                       .init(color: .black.opacity(0.4 + extra), location: 0.55),
+                                       .init(color: .black.opacity(0.6 + extra), location: 0.75),
+                                       .init(color: .black.opacity(0.72 + extra), location: 1)],
                                startPoint: .top, endPoint: .bottom)
                 RadialGradient(stops: [.init(color: .black.opacity(0.35), location: 0), .init(color: .black.opacity(0.18), location: 0.55),
                                        .init(color: .clear, location: 1)],

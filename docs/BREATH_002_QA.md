@@ -624,3 +624,13 @@ Screenshots:
 
 **Status: Simulator-QA durchgeführt; erneute Geräteprüfung auf dem iPhone OFFEN** (Lesbarkeit über dem Foto bei
 Tageslicht, große Schrift, erhöhter Kontrast, Reduce Motion, Pause/Fortsetzen, Haptik, Bildrate auf 120 Hz).
+
+### 19.1 Simulator-QA V9 (2026-10-30; iPhone 17e, 18 Pro, 18 Pro Max, iOS 27.0)
+
+Beide Landschaften × Seufzer/Box, Grenzen 04:59/05:00/17:59/18:00 (simulierte Uhr nur in einer QA-Kopie),
+„Ohne Landschaft“, AX-Schrift, erhöhter Kontrast, Reduce Motion, Unterbrechung (App im Hintergrund → Pause,
+Bild eingefroren → Fortsetzen, Landschaft bleibt), Abschluss Seufzer und Custom Box (4 Zyklen, 1:04).
+In der QA behoben: gekürzte Seitennamen am Quadrat („Halt…“), Lesbarkeit der Modellnotiz über dem See,
+Bildnachweis überdeckte bei AX-Schrift gescrollten Text (jetzt eigener Bereich mit dunklem Band).
+Simulator-Messung (18 Pro Max): Speicher +11 MB mit Landschaft; CPU im Simulator ~15–25 % statt ~5–8 %
+(Software-Compositing des Simulators, auf dem Gerät mit Instruments **offen**).

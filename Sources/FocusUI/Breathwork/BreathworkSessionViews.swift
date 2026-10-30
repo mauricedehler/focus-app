@@ -145,9 +145,14 @@ struct BreathSessionView: View {
     private func breathing(_ c: BreathworkSessionController) -> some View {
         ZStack {
             BreathworkLandscapeBackground(landscape: landscape)
-            layout(c)
-            if let landscape, !c.isPaused {
-                VStack { Spacer(); BreathworkLandscapeCreditLine(landscape: landscape).padding(.bottom, 2) }
+            // The photo credit takes its own space below the layout, so it never covers the controls (also at AX sizes).
+            layout(c).safeAreaInset(edge: .bottom, spacing: 0) {
+                if let landscape {
+                    // Dark band: scrolled text (large type) disappears beneath the credit instead of mixing with it.
+                    BreathworkLandscapeCreditLine(landscape: landscape).padding(.top, 12).padding(.bottom, 2).frame(maxWidth: .infinity)
+                        .background(LinearGradient(colors: [.black.opacity(0), .black.opacity(0.9)], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.45))
+                            .ignoresSafeArea(edges: .bottom))
+                }
             }
             if c.isPaused {
                 ZStack {
