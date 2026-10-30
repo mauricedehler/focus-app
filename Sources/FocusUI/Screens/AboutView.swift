@@ -43,6 +43,9 @@ struct AboutView: View {
                 Text("Anatomische Abbildung auf Home: eigene 3D-Visualisierung auf Basis des Datensatzes MNI Colin 27 Average Brain (2008).")
                 Text("Copyright (C) 1993–2009 Louis Collins, McConnell Brain Imaging Centre, Montreal Neurological Institute, McGill University.")
                     .foregroundStyle(.secondary)
+                // V9: the photographs of the breathwork landscapes (CC BY-SA 4.0).
+                NavigationLink("Bildnachweise der Breathwork-Landschaften") { ImageCreditsView() }
+                    .frame(minHeight: 44)
             }.listRowBackground(FocusColor.surfacePrimary)
         }
         .navigationTitle("Über & Sicherheit")
