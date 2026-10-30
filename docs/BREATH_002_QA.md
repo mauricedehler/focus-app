@@ -606,3 +606,21 @@ Screenshots:
 - Bedienungshilfen zurückstellen: Bewegung reduzieren aus, Textgröße normal, Auto-Sperre wie vorher.
 - Die Test-App „Fokus QA“ kann gelöscht werden; die App „Fokus“ und ihre Daten wurden nicht berührt.
 - Kein App-Store-Upload ausgelöst.
+
+## 19. V9 Stellisee – neue Geräteprüfung offen (2026-10-30)
+
+§17–18 gelten für den Stand `f1d22b8`. Seitdem ändert V9 die **Darstellung** der Breathwork-Sessions
+(docs/design/V9_DESIGN_STUDY.md §11–12, docs/IMAGE_CREDITS.md):
+
+- Hintergrund: echtes Foto vom Stellisee, Sonnenaufgang 05:00–17:59, Sonnenuntergang 18:00–04:59 (Gerätezeit),
+  einmal beim Start der Session gewählt, bleibt über Pause/Fortsetzen und Tageszeitwechsel gleich.
+  Option „Landschaft“ (aus = dunkler Hintergrund wie bisher) auf beiden Start-Bildschirmen, App-Einstellung,
+  nicht Teil der Session-Daten.
+- Figuren: `PremiumBreathWaveView` (BREATH-001) und `PremiumBoxSquareView` (BREATH-002, Sage/Mint, kein Gold),
+  gezeichnet allein über `render(frame, style)` des bestehenden Controllers – kein eigener Takt, keine impliziten
+  Animationen. Reduce Motion: statische Figur, aktuelle Phase/Seite hervorgehoben, kein Punkt.
+- **Unverändert:** Atemprotokolle, Phasendauern, Timer- und Engine-Logik (`Sources/FocusCore/Breath/*`,
+  `BreathworkSessionController`), Haptik, Endton, Session-Speicherung, Sicherheitslogik. Golden-Tests grün.
+
+**Status: Simulator-QA durchgeführt; erneute Geräteprüfung auf dem iPhone OFFEN** (Lesbarkeit über dem Foto bei
+Tageslicht, große Schrift, erhöhter Kontrast, Reduce Motion, Pause/Fortsetzen, Haptik, Bildrate auf 120 Hz).

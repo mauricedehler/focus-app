@@ -223,6 +223,9 @@ struct BoxReadyView: View {
     @State private var minutes: Int
     @State private var haptics: Bool
     @State private var sound: Bool
+    /// V9: app preference (not part of the configuration or the stored session) – survives the detour through the
+    /// mandatory instructions because it is stored outside this screen.
+    @AppStorage(BreathworkLandscapePreference.key) private var landscape = true
 
     init(configuration: BreathModeConfiguration) {
         initial = configuration
@@ -272,6 +275,8 @@ struct BoxReadyView: View {
                     option(BreathTexts.hapticsTitle, note: BreathTexts.hapticsNote, isOn: $haptics)
                     Rectangle().fill(FocusColor.borderDefault).frame(height: 1).padding(.vertical, FocusSpacing.m)
                     option(BreathTexts.soundTitle, note: BreathTexts.soundNote, isOn: $sound)
+                    Rectangle().fill(FocusColor.borderDefault).frame(height: 1).padding(.vertical, FocusSpacing.m)
+                    option(BreathworkLandscapePreference.title, note: BreathworkLandscapePreference.note, isOn: $landscape)
                 }
             },
             onStart: {

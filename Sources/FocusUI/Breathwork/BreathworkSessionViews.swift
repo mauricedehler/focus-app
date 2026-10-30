@@ -12,6 +12,8 @@ struct BreathReadyView: View {
     @State private var cycles = BreathQuickResetConfiguration.defaultCycles
     @State private var haptics = false
     @State private var sound = false
+    /// V9: app preference (not part of the configuration or the stored session).
+    @AppStorage(BreathworkLandscapePreference.key) private var landscape = true
 
     private var configuration: BreathModeConfiguration {
         switch mode {
@@ -44,6 +46,8 @@ struct BreathReadyView: View {
                 option(BreathTexts.hapticsTitle, note: BreathTexts.hapticsNote, isOn: $haptics)
                 Rectangle().fill(FocusColor.borderDefault).frame(height: 1).padding(.vertical, FocusSpacing.m)
                 option(BreathTexts.soundTitle, note: BreathTexts.soundNote, isOn: $sound)
+                Rectangle().fill(FocusColor.borderDefault).frame(height: 1).padding(.vertical, FocusSpacing.m)
+                option(BreathworkLandscapePreference.title, note: BreathworkLandscapePreference.note, isOn: $landscape)
             }
         } onStart: {
             router.show(.breathSession(configuration))
@@ -82,6 +86,8 @@ struct BreathSessionView: View {
     @Environment(AppRouter.self) private var router
     @Environment(\.scenePhase) private var scenePhase
     @State private var controller: BreathworkSessionController?
+    /// V9: chosen once when the session starts and kept until it ends (pause, resume and a new time of day change nothing).
+    @State private var landscape: BreathworkLandscape?
     let configuration: BreathModeConfiguration
 
     var body: some View {
@@ -90,6 +96,7 @@ struct BreathSessionView: View {
         }
         .onAppear {
             guard controller == nil else { return }
+            landscape = BreathworkLandscapePreference.landscapeForNewSession()
             let c = BreathworkSessionController(configuration: configuration, model: model, figure: Self.figure(configuration))
             controller = c
             c.start()
@@ -100,11 +107,12 @@ struct BreathSessionView: View {
 
     private func back() { router.path = [.neuroDrill(configuration.drillId)] }
 
-    /// The drill's guide: BREATH-001 the golden curve (nil = controller default), BREATH-002 the breathing square.
-    private static func figure(_ c: BreathModeConfiguration) -> BreathFigureView? {
-        if case .classicBox(let b) = c { return BoxSquareView(pattern: b.pattern) }
-        if case .customBox(let b) = c { return BoxSquareView(pattern: b.pattern) }
-        return nil
+    /// The drill's guide (V9 premium figures, same engine presentation as before): BREATH-001 the breathing wave on the
+    /// existing curve, BREATH-002 the breathing square.
+    static func figure(_ c: BreathModeConfiguration) -> BreathFigureView {
+        if case .classicBox(let b) = c { return PremiumBoxSquareView(pattern: b.pattern) }
+        if case .customBox(let b) = c { return PremiumBoxSquareView(pattern: b.pattern) }
+        return PremiumBreathWaveView(pattern: c.pattern ?? .designDefault)
     }
 
     @ViewBuilder
@@ -136,8 +144,11 @@ struct BreathSessionView: View {
 
     private func breathing(_ c: BreathworkSessionController) -> some View {
         ZStack {
-            Color.black.ignoresSafeArea()
+            BreathworkLandscapeBackground(landscape: landscape)
             layout(c)
+            if let landscape, !c.isPaused {
+                VStack { Spacer(); BreathworkLandscapeCreditLine(landscape: landscape).padding(.bottom, 2) }
+            }
             if c.isPaused {
                 ZStack {
                     Color.black.opacity(0.88).ignoresSafeArea()
@@ -178,8 +189,8 @@ struct BreathSessionLayout: View {
             }
             .padding(.horizontal, FocusSpacing.xs)
             Spacer(minLength: FocusSpacing.m)
-            Group { if let curve = c.curveView { BreathCurveRepresentable(view: curve) } }
-                .frame(height: dynamicTypeSize.isAccessibilitySize ? 170 : 230)
+            BreathFigureRepresentable(view: c.figure)
+                .frame(height: dynamicTypeSize.isAccessibilitySize ? 190 : 260)
                 .padding(.horizontal, FocusSpacing.s)
             VStack(spacing: FocusSpacing.xs) {
                 if let n = c.countdown {

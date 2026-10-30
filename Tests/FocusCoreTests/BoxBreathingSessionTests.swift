@@ -272,8 +272,9 @@ import Testing
         #expect(controller.contains("run.advance(toMs: targetMs, at: .now, presentation: timing)") && controller.components(separatedBy: "CADisplayLink(").count == 2)
         #expect(controller.contains("protocol BreathFigureView") && !controller.contains("BoxSquareView(") && !controller.contains("BoxSessionLayout"))
         let session = try text("Sources/FocusUI/Breathwork/BreathworkSessionViews.swift")
-        let figure = session.components(separatedBy: "private static func figure(")[1].components(separatedBy: "\n    }\n")[0]
-        #expect(!figure.contains("#if DEBUG") && figure.contains("BoxSquareView(pattern: b.pattern)"))
+        // V9: the premium square (same BoxSquarePresentation, see PremiumBreathFiguresTests) replaces the B3 square.
+        let figure = session.components(separatedBy: "static func figure(")[1].components(separatedBy: "\n    }\n")[0]
+        #expect(!figure.contains("#if DEBUG") && figure.contains("PremiumBoxSquareView(pattern: b.pattern)"))
         #expect(session.contains("if c.configuration.drillId == BoxBreathing.drillId { BoxSessionLayout(controller: c) } else { BreathSessionLayout(controller: c) }"))
         #expect(session.contains("router.path = [.neuroDrill(configuration.drillId)]"))
         // B5.2A: public through the catalog; the QC start path stays debug-only (RootView QC block).
