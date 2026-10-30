@@ -2,6 +2,8 @@ import Foundation
 
 /// Home V7.4 "Diese Woche": training volume of the current calendar week, Monday to Sunday in the user's local
 /// calendar (the same week as the Home week strip). Descriptive only – no goal, no streak, no score, no percentage.
+/// Since V8 computed by `PeriodActivity` (the same aggregation as the Progress tab); this type adds the Home-only
+/// values (any training at all, last completed session).
 ///
 /// Rules (docs/design/V7_4_ACTIVITY.md):
 /// - Time is the active training time each drill stored (`TrainingActivity.activeSeconds`, pauses and preparation
@@ -51,27 +53,15 @@ public struct WeekActivity: Sendable, Equatable {
     public var showsSplit: Bool { neuroSeconds > 0 && breathworkSeconds > 0 }
 
     public init(_ sessions: [SessionRecord], now: Date, calendar: Calendar = .current) {
-        let week = TrainingWeek.days([], now: now, calendar: calendar)
-        let start = week.first?.date ?? calendar.startOfDay(for: now)
-        // Up to the end of today: a stored session can never lie in the future, and the value stays valid all day.
-        let endOfToday = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)) ?? now
-        let inWeek = sessions.filter { $0.createdAt >= start && $0.createdAt < endOfToday }
-
-        var perDay = [Date: Double]()
-        var neuro = 0.0, breath = 0.0
-        for s in inWeek {
-            let seconds = TrainingActivity.activeSeconds(s)
-            guard seconds > 0 else { continue }
-            perDay[calendar.startOfDay(for: s.createdAt), default: 0] += seconds
-            if BreathworkActivity.isBreathwork(s) { breath += seconds } else { neuro += seconds }
-        }
-        days = week.map { Day(date: $0.date, activeSeconds: perDay[$0.date] ?? 0, isToday: $0.isToday, isFuture: $0.isFuture) }
-        neuroSeconds = neuro
-        breathworkSeconds = breath
-        activeSeconds = neuro + breath
-        completedSessions = inWeek.filter { $0.phase == .completed }.count
-        notCompletedSessions = inWeek.filter { $0.phase != .completed && TrainingActivity.activeSeconds($0) > 0 }.count
-        trainingDays = days.filter(\.isTrainingDay).count
+        // V8: a thin view of the shared calendar aggregation – Home and the Progress tab compute the same code.
+        let week = PeriodActivity(sessions, period: .current(.week, now: now, calendar: calendar), now: now, calendar: calendar)
+        days = week.buckets.map { Day(date: $0.start, activeSeconds: $0.activeSeconds, isToday: $0.isCurrent, isFuture: $0.isFuture) }
+        neuroSeconds = week.neuroSeconds
+        breathworkSeconds = week.breathworkSeconds
+        activeSeconds = week.activeSeconds
+        completedSessions = week.completedSessions
+        notCompletedSessions = week.notCompletedSessions
+        trainingDays = week.trainingDays
         hasAnyTraining = sessions.contains { $0.phase == .completed || TrainingActivity.activeSeconds($0) > 0 }
         last = TrainingActivity.lastCompleted(sessions).map {
             LastSession(id: $0.id, drillId: $0.drill?.drillId, date: $0.createdAt,

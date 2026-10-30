@@ -192,7 +192,7 @@ import Testing
         let later = try neuro(at: date(29, 18), seconds: 20)
         #expect(WeekActivity([later], now: now, calendar: berlin).days[3].activeSeconds == 20)
         let model = try text("Sources/FocusUI/AppModel.swift")
-        #expect(model.contains("didSet { weekActivityCache = nil }"))                          // new/changed sessions
+        #expect(model.contains("didSet { weekActivityCache = nil; periodActivityCache = [:]; firstActivityCache = nil }"))                          // new/changed sessions
         #expect(model.contains("cache.day == day, cache.timeZone == calendar.timeZone"))       // day, week, time zone
         #expect(model.contains("@ObservationIgnored private var weekActivityCache"))
         let card = try text("Sources/FocusUI/Screens/HomeActivityCard.swift")

@@ -8,7 +8,7 @@ import FocusCore
 @Observable
 public final class AppModel {
     public private(set) var sessions: [SessionRecord] = [] {
-        didSet { weekActivityCache = nil }                              // V7.4: new or changed sessions recompute
+        didSet { weekActivityCache = nil; periodActivityCache = [:]; firstActivityCache = nil }   // new or changed sessions recompute
     }
     public private(set) var unreadableFiles: [URL] = []
     public private(set) var loadError: String?
@@ -257,6 +257,30 @@ public final class AppModel {
         if let cache = weekActivityCache, cache.day == day, cache.timeZone == calendar.timeZone { return cache.value }
         let value = WeekActivity(sessions, now: now, calendar: calendar)
         weekActivityCache = (day, calendar.timeZone, value)
+        return value
+    }
+
+    // MARK: V8 calendar periods (Progress tab)
+
+    private struct PeriodKey: Hashable { let period: CalendarPeriod; let day: Date; let timeZone: TimeZone }
+    /// Per period, local day and time zone; cleared with every change of `sessions`. Bounded: periods are few.
+    @ObservationIgnored private var periodActivityCache: [PeriodKey: PeriodActivity] = [:]
+    @ObservationIgnored private var firstActivityCache: Date??
+
+    public func periodActivity(_ period: CalendarPeriod, now: Date = .now, calendar: Calendar = .current) -> PeriodActivity {
+        let key = PeriodKey(period: period, day: calendar.startOfDay(for: now), timeZone: calendar.timeZone)
+        if let cached = periodActivityCache[key] { return cached }
+        if periodActivityCache.count > 48 { periodActivityCache.removeAll() }
+        let value = PeriodActivity(sessions, period: period, now: now, calendar: calendar)
+        periodActivityCache[key] = value
+        return value
+    }
+
+    /// Lower bound of the period navigation (first stored session with time or a regular completion).
+    public var firstActivity: Date? {
+        if let cached = firstActivityCache { return cached }
+        let value = PeriodActivity.firstActivity(sessions)
+        firstActivityCache = .some(value)
         return value
     }
 }
