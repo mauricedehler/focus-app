@@ -151,7 +151,38 @@ import Testing
             .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }.joined(separator: "\n")
         for forbidden in ["score", "Score", "%", "Leistungswert:", "Fokus-Wert", "Bewertung"] { #expect(!card.contains(forbidden)) }
         #expect(card.contains("Trainingsvolumen, kein Leistungswert."))
-        #expect(try text("Sources/FocusUI/Screens/TabScreens.swift").contains("BreathworkActivityCard(range: range)"))
+        // V8: the card takes the calendar period of the Progress tab.
+        #expect(try text("Sources/FocusUI/Screens/TabScreens.swift").contains("BreathworkActivityCard(period: "))
+    }
+
+    // MARK: V8 calendar periods
+
+    @Test func calendarPeriodsUseTheSharedAggregationForBreathworkOnly() throws {
+        var c = calendar
+        c.firstWeekday = 2
+        let completed = try breath(.quickReset(.init()), at: day(0, hour: 7))
+        let aborted = try breath(.dailyRegulation(.init()), at: day(-1, hour: 18), abortAfterMs: 3000 + 20_000)
+        let lastWeek = try breath(.quickReset(.init()), at: day(-14))
+        let n = neuro(at: day(0), activeMs: 40_000)
+        let all = [completed, aborted, lastWeek, n]
+        let week = CalendarPeriod.current(.week, now: now, calendar: c)
+        let s = BreathworkActivity.summary(all, in: week, now: now, calendar: c)
+        // Breathing time of both sessions this week (the aborted one with its real time), no neuro time.
+        let expected = TrainingActivity.activeSeconds(completed) + TrainingActivity.activeSeconds(aborted)
+        #expect(abs(s.activeSeconds - expected) < 1e-9 && s.neuroSeconds == 0 && s.breathworkSeconds == s.activeSeconds)
+        // Unified definition: only the completed session counts; the aborted one keeps its time and full cycles.
+        #expect(s.completedSessions == 1 && s.notCompletedSessions == 1)
+        #expect(s.completedCycles == (completed.breathwork?.completedCycles ?? 0) + (aborted.breathwork?.completedCycles ?? 0))
+        // Same values as the training aggregation restricted to breathwork.
+        let training = PeriodActivity(all, period: week, now: now, calendar: c)
+        #expect(abs(training.breathworkSeconds - s.activeSeconds) < 1e-9 && training.completedCycles == s.completedCycles)
+        // The rolling range functions are unchanged (still: sessions with time, completed and not completed).
+        let rolling = BreathworkActivity.summary(all, range: .week, now: now, calendar: calendar)
+        #expect(rolling.sessions == 2 && rolling.completedSessions == 1 && rolling.notCompletedSessions == 1)
+        // The card no longer names ended-early sessions; the data stay.
+        let card = try text("Sources/FocusUI/Breathwork/BreathworkProgressViews.swift")
+        #expect(!card.contains("nicht regulär abgeschlossen") && card.contains("BreathworkActivity.summary(model.sessions, in: period, now: now)"))
+        #expect(card.contains("let period: CalendarPeriod") && !card.contains("ActivityRange"))
     }
 
     // MARK: Session detail

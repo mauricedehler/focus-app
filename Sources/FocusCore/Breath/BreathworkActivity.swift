@@ -55,6 +55,14 @@ public enum BreathworkActivity {
         TrainingActivity.buckets(all.filter(isBreathwork), range: range, now: now, calendar: calendar)
     }
 
+    /// V8: breathwork volume of a calendar period (week Mon–Sun, month, year) for the Progress tab – the same
+    /// aggregation as the training activity (`PeriodActivity`, breathwork sessions only), so both can never differ.
+    /// Ended-early sessions add their real breathing time and full cycles but never count as completed sessions.
+    /// Additive: the range-based functions above stay unchanged for their callers and tests.
+    public static func summary(_ all: [SessionRecord], in period: CalendarPeriod, now: Date, calendar: Calendar = .current) -> PeriodActivity {
+        PeriodActivity(all.filter(isBreathwork), period: period, now: now, calendar: calendar)
+    }
+
     /// Distribution row name: breathwork keeps its category in front, e.g. "Breathwork · Physiologischer Seufzer".
     public static func distributionName(_ drill: DrillDefinition) -> String {
         DrillCatalog.breathworkDrillIds.contains(drill.id) ? "\(categoryName) · \(drill.name)" : drill.name

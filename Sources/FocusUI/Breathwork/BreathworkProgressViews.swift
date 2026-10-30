@@ -2,46 +2,49 @@
 import SwiftUI
 import FocusCore
 
-/// Progress tab: breathwork as its own activity in the selected range – breathing time, sessions (completed and ended
-/// early, shown apart), full cycles and the time per day / week / month. Volume only: no score, not part of any
-/// attention, cognitive or neuro value. Same building blocks and Sage Green as the training activity card.
+/// Progress tab: breathwork as its own activity in the selected calendar period (V8: week Mon–Sun, month, year –
+/// the same periods and the same aggregation as the training activity, `BreathworkActivity.summary(_:in:)`).
+/// Breathing time, completed sessions, full cycles and the time per day / month. Ended-early sessions add their real
+/// breathing time and full cycles but are not counted as sessions (and no longer named separately). Volume only: no
+/// score, not part of any attention, cognitive or neuro value.
 struct BreathworkActivityCard: View {
     @Environment(AppModel.self) private var model
-    let range: ActivityRange
+    let period: CalendarPeriod
+    /// Home/Progress shared reference time.
+    let now: Date
+    /// Name of the period as shown by Progress, e.g. "Diese Woche".
+    let periodName: String
 
     var body: some View {
-        let summary = BreathworkActivity.summary(model.sessions, range: range, now: .now)
-        let buckets = BreathworkActivity.buckets(model.sessions, range: range, now: .now)
+        let summary = BreathworkActivity.summary(model.sessions, in: period, now: now)
         VStack(alignment: .leading, spacing: FocusSpacing.s) {
             ProgressSectionHeader(title: BreathworkActivity.categoryName, role: .training)
-            FocusCard {
-                if summary.isEmpty {
-                    Text("Noch keine Atemübungen in diesem Zeitraum.").focusFont(.statLabel).foregroundStyle(FocusColor.textMuted)
+            VStack(alignment: .leading, spacing: 12) {
+                if summary.activeSeconds == 0 {
+                    Text("Keine Atemübungen in diesem Zeitraum.").focusFont(.rowDetail).foregroundStyle(FocusColor.textMuted)
+                        .fixedSize(horizontal: false, vertical: true)
                 } else {
-                    DurationMetric(seconds: summary.activeSeconds)
-                    Text("Atemzeit · \(range.displayName)").focusFont(.statLabel).foregroundStyle(FocusColor.textMuted)
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: FocusSpacing.xs) { pills(summary) }
-                        VStack(alignment: .leading, spacing: FocusSpacing.xs) { pills(summary) }
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(ActivityDuration.text(summary.activeSeconds)).focusFont(.cardTitle).foregroundStyle(FocusColor.textPrimary)
+                        Text("Atemzeit · \(periodName)").focusFont(.rowDetail).foregroundStyle(FocusColor.textMuted)
+                        Text(counts(summary)).focusFont(.rowDetail).foregroundStyle(FocusColor.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
-                    .padding(.top, FocusSpacing.s)
-                    if summary.notCompletedSessions > 0 {
-                        Text("Davon \(summary.notCompletedSessions) nicht regulär abgeschlossen")
-                            .focusFont(.statLabel).foregroundStyle(FocusColor.textMuted).padding(.top, FocusSpacing.xs)
-                    }
-                    FocusChart(buckets: buckets, range: range, height: 72, showsScale: true)
-                        .padding(.top, FocusSpacing.m)
+                    .accessibilityElement(children: .combine)
+                    ActivityBars(items: ActivityBars.items(summary), accessibilityText: ActivityBars.spoken(summary, title: "Atemzeit"), height: 44)
                 }
                 Text("Trainingsvolumen, kein Leistungswert.").focusFont(.statLabel).foregroundStyle(FocusColor.textMuted)
-                    .fixedSize(horizontal: false, vertical: true).padding(.top, FocusSpacing.s)
+                    .fixedSize(horizontal: false, vertical: true)
             }
+            .padding(.horizontal, 18).padding(.vertical, 16)
+            .activityCardSurface()
         }
         .padding(.top, FocusSpacing.s)
     }
 
-    @ViewBuilder private func pills(_ s: BreathworkActivity.Summary) -> some View {
-        MetricPill(value: "\(s.sessions)", label: s.sessions == 1 ? "Session" : "Sessions")
-        MetricPill(value: "\(s.completedCycles)", label: s.completedCycles == 1 ? "Atemzyklus" : "Atemzyklen")
+    private func counts(_ s: PeriodActivity) -> String {
+        "\(s.completedSessions) \(s.completedSessions == 1 ? "Session" : "Sessions") · "
+            + "\(s.completedCycles) \(s.completedCycles == 1 ? "Atemzyklus" : "Atemzyklen")"
     }
 }
 #endif

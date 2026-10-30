@@ -121,7 +121,11 @@ struct ProgressOverviewView: View {
                 // Real data only (D-009): active time per drill in the selected range – descriptive, no score.
                 DrillDistributionCard(range: range)
                 // Breathwork as its own activity: volume only (sessions, full cycles, breathing time), never a score.
-                BreathworkActivityCard(range: range)
+                // V8 transition (replaced by the calendar Progress in the next step): the breathwork card already shows
+                // the calendar period of the selected kind.
+                let kind: CalendarPeriod.Kind = range == .week ? .week : range == .year ? .year : .month
+                BreathworkActivityCard(period: .current(kind, now: .now), now: .now,
+                                       periodName: kind == .week ? "Diese Woche" : kind == .month ? "Dieser Monat" : "Dieses Jahr")
                 // 2 + 3 – what is not measured yet, in one honest card instead of three empty states (D-009). The areas
                 // keep their accents (Neural Blue = measurement, Deep Violet = skill model); the empty radar lives in
                 // "Über & Sicherheit" now.
