@@ -7,6 +7,7 @@ import FocusCore
 enum InstructionGate {
     enum Flow: Hashable {
         case saccades(SaccadeMode), convergence, peripheral(PeripheralMode), stroop(StroopMode), vor(VORMode), pursuit(PursuitMode)
+        case gaze(GazeStabMode)
         case breath(BreathMode)
     }
 
@@ -26,6 +27,7 @@ enum InstructionGate {
         case .stroop(let mode): StroopIntro.steps[mode] ?? []
         case .vor(let mode): VORIntro.steps[mode] ?? []
         case .pursuit(let mode): PursuitIntro.steps[mode] ?? []
+        case .gaze(let mode): GazeStabIntro.steps[mode] ?? []
         case .breath(let mode): BreathIntro.steps(mode)
         }
     }
@@ -49,6 +51,9 @@ enum InstructionGate {
         case .pursuit(let mode):
             return InstructionProtocol(drillId: SmoothPursuit.drillId, mode: mode.rawValue, drillVersion: SmoothPursuit.version,
                                        texts: texts)
+        case .gaze(let mode):
+            return InstructionProtocol(drillId: GazeStabilization.drillId, mode: mode.rawValue, drillVersion: GazeStabilization.version,
+                                       texts: texts)
         case .breath(let mode):
             // Same texts as the visual steps (`BreathIntro` is built from them), defined in FocusCore and tested there.
             return BreathInstructions.instructionProtocol(mode)
@@ -63,6 +68,7 @@ enum InstructionGate {
         case .stroop(let mode): .stroopInstructions(mode)
         case .vor(let mode): .vorInstructions(mode)
         case .pursuit(let mode): .pursuitInstructions(mode)
+        case .gaze(let mode): .gazeInstructions(mode)
         case .breath(let mode): .breathInstructions(mode)
         }
     }
@@ -75,6 +81,7 @@ enum InstructionGate {
         case .stroop(let mode): .stroopReady(mode)
         case .vor(let mode): .vorReady(mode)
         case .pursuit(let mode): .pursuitReady(mode)
+        case .gaze(let mode): .gazeReady(mode)
         case .breath(let mode): .breathReady(mode)
         }
     }

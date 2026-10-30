@@ -29,7 +29,8 @@ import Testing
 
         // The session views (stimulus screens with top bar, countdown and pause) of all display drills.
         for file in ["VOR/VORViews.swift", "Stroop/StroopViews.swift", "Pursuit/PursuitViews.swift",
-                     "Neuro/PreciseSaccadesViews.swift", "Peripheral/PeripheralViews.swift", "Convergence/ConvergenceViews.swift"] {
+                     "Neuro/PreciseSaccadesViews.swift", "Peripheral/PeripheralViews.swift", "Convergence/ConvergenceViews.swift",
+                     "GazeStab/GazeStabViews.swift"] {
             let source = try text("Sources/FocusUI/" + file)
             guard let start = source.range(of: #"struct [A-Za-z]*SessionView: View \{"#, options: .regularExpression) else {
                 Issue.record("\(file): no session view"); continue

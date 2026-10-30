@@ -46,6 +46,11 @@ public enum AppRoute: Hashable, Sendable {
     case pursuitInstructions(PursuitMode)
     case pursuitReady(PursuitMode)
     case pursuitSession(PursuitModeConfiguration)
+    /// Blickstabilisation (VOR × 1): mode selection, instructions of a mode, ready screen (audio choice), then the session.
+    case gazeModeSelection
+    case gazeInstructions(GazeStabMode)
+    case gazeReady(GazeStabMode)
+    case gazeSession(GazeStabConfiguration)
     /// BREATH-001 Physiologischer Seufzer: mode selection (after DISCOVER) and the instructions of a mode. The entry is
     /// `.neuroDrill(PhysiologicalSigh.drillId)`, the history `.neuroDrillHistory(PhysiologicalSigh.drillId)`.
     case breathModeSelection

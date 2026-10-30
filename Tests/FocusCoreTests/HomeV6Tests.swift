@@ -86,8 +86,9 @@ import Testing
         let all = DrillCatalog.all
         func ids(_ suggested: DrillDefinition?) -> [String] { HomeQuickPicks.drills(all, suggested: suggested).map(\.id) }
         #expect(ids(PreciseSaccades.drill) == [PreciseSaccades.drillId, Convergence.drillId, PeripheralAttention.drillId])
-        #expect(ids(VORCancellation.drill) == [VORCancellation.drillId, SmoothPursuit.drillId, PreciseSaccades.drillId])
-        #expect(ids(SmoothPursuit.drill) == [SmoothPursuit.drillId, PreciseSaccades.drillId, Convergence.drillId])
+        #expect(ids(VORCancellation.drill) == [VORCancellation.drillId, SmoothPursuit.drillId, GazeStabilization.drillId])
+        #expect(ids(SmoothPursuit.drill) == [SmoothPursuit.drillId, GazeStabilization.drillId, PreciseSaccades.drillId])
+        #expect(ids(GazeStabilization.drill) == [GazeStabilization.drillId, PreciseSaccades.drillId, Convergence.drillId])
         #expect(ids(nil) == [PreciseSaccades.drillId, Convergence.drillId, PeripheralAttention.drillId])
         for drill in all {
             let picks = ids(drill)
@@ -146,7 +147,7 @@ import Testing
         let names = try text("Sources/FocusUI/Support/DisplayNames.swift")
         let block = names.components(separatedBy: "var homeDescription: String?")[1].components(separatedBy: "\n    }\n")[0]
         let lines = block.components(separatedBy: "\n").filter { $0.contains(".drillId: \"") }
-        #expect(lines.count == 6)
+        #expect(lines.count == 7)
         for drill in DrillCatalog.all { #expect(lines.contains { $0.contains(drill.typeName + ".drillId") }, "\(drill.id)") }
         let forbidden = ["Gehirn", "Hirn", "aktiviert", "Aktivierung", "Frontallappen", "Dopamin", "verbessert", "steigert",
                          "Konzentration", "ADHS", "heilt", "Therapie", "neuronal", "Neuro", "Reflex", "trainiert dein"]
@@ -200,7 +201,7 @@ import Testing
         #expect(resources.contains("neuro-home-hero.png") && !resources.contains { $0.hasPrefix("neuro-") && $0 != "neuro-home-hero.png" })
         // Every recommendation of the catalog goes through this one card.
         #expect(try text("Sources/FocusUI/Screens/HomeView.swift").contains("TodaysFocusCard(drill: drill, now: now)"))
-        #expect(DrillCatalog.all.count == 6)
+        #expect(DrillCatalog.all.count == 7)
     }
 
     /// D4: active tab by dot (shape), colour and a semibold label.
@@ -222,6 +223,7 @@ private extension DrillDefinition {
         case StroopClap.drillId: "StroopClap"
         case VORCancellation.drillId: "VORCancellation"
         case SmoothPursuit.drillId: "SmoothPursuit"
+        case GazeStabilization.drillId: "GazeStabilization"
         default: id
         }
     }

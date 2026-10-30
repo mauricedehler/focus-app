@@ -77,7 +77,8 @@ import Testing
     /// Visuals and motion stay out of the measuring screens; controllers, stimuli and timing untouched.
     @Test func trainingScreensStayFreeOfNewVisualsAndMotion() throws {
         for file in ["Sources/FocusUI/Neuro/SaccadeSessionController.swift", "Sources/FocusUI/Convergence/ConvergenceSessionController.swift",
-                     "Sources/FocusUI/Peripheral/PeripheralSessionController.swift", "Sources/FocusUI/Design/TrainingLayouts.swift"] {
+                     "Sources/FocusUI/Peripheral/PeripheralSessionController.swift", "Sources/FocusUI/Design/TrainingLayouts.swift",
+                     "Sources/FocusUI/GazeStab/GazeStabSessionController.swift"] {
             let s = try text(file)
             for symbol in ["NeuroIllustration", "SaccadeDemo", "PressableCardStyle", "withAnimation", "neuralBlue", "deepViolet", "warmGold"] {
                 #expect(!s.contains(symbol), "\(file): \(symbol)")

@@ -32,7 +32,7 @@ import Testing
         #expect(d.name == "Unendlicher Daumen-Kreis" && d.version == 1 && d.paradigm == .smoothPursuit && d.scoring == nil)
         #expect(d.validationIssues().isEmpty && !d.paradigm.isTrialBased)
         #expect(DrillCatalog.all.map(\.id) == [PreciseSaccades.drillId, Convergence.drillId, PeripheralAttention.drillId,
-                                               StroopClap.drillId, VORCancellation.drillId, SmoothPursuit.drillId])
+                                               StroopClap.drillId, VORCancellation.drillId, SmoothPursuit.drillId, GazeStabilization.drillId])
         #expect(PursuitMode.allCases.map(\.rawValue) == ["display", "real-world"])
         for drill in [PreciseSaccades.drill, Convergence.drill, PeripheralAttention.drill, StroopClap.drill, VORCancellation.drill] {
             #expect(registry.drill(id: drill.id) == drill)

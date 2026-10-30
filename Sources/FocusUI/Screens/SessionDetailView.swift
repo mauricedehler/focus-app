@@ -244,6 +244,27 @@ struct NeuroSessionDetail {
             safetyText = PursuitTexts.complaintNotice
             noMeasurement = r.modeId == .display ? PursuitTexts.displayNoMeasurement : PursuitTexts.realWorldNoMeasurement
             usesDisplay = r.modeId == .display
+        } else if let r = s.gazeStabilization {
+            drillName = GazeStabHistory.title(r.modeId)
+            mode = r.modeId.displayName
+            training = [("Trainingsmodus", mode), ("Status", status),
+                        ("Aktive Trainingszeit", SessionDetailText.seconds(r.activeTrainingMs)),
+                        ("Geplante Dauer", SessionDetailText.seconds(r.plannedDurationSeconds * 1000)),
+                        ("Horizontal", SessionDetailText.seconds(r.horizontalActiveMs)),
+                        ("Vertikal", SessionDetailText.seconds(r.verticalActiveMs)),
+                        ("Ton", GazeStabTexts.audioName(r.configuration.audio)),
+                        ("Ausführung", "Selbstgesteuert, sitzend"), ("Pausen", Self.pauses(r.pauses.count))]
+                + Self.relaxation(r.relaxation)
+            task = nil
+            selfReport = r.feedback.map { f in
+                [("Ziel erkannt", f.clarity.map(GazeStabTexts.name) ?? "Nicht beantwortet"),
+                 ("Verträglichkeit", Self.symptoms(f.toleranceAnswered, f.complaints.map(GazeStabTexts.name))),
+                 ("Anstrengung (0–10)", f.exertion.map(String.init) ?? "Nicht beantwortet")]
+            }
+            reportedSymptoms = r.feedback?.reportedComplaints ?? false
+            safetyText = GazeStabTexts.complaintNotice
+            noMeasurement = r.modeId == .display ? GazeStabTexts.displayNoMeasurement : GazeStabTexts.realWorldNoMeasurement
+            usesDisplay = r.modeId == .display
         } else if let r = s.breathwork {
             drillName = BreathHistory.title(r.modeId)
             mode = BreathTexts.modeTitle(r.modeId)

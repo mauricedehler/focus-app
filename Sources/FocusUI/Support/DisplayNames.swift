@@ -112,6 +112,7 @@ extension DrillDefinition {
         case StroopClap.drillId: .stroop
         case VORCancellation.drillId: .vor
         case SmoothPursuit.drillId: .infinity
+        case GazeStabilization.drillId: .gazeStab
         case PhysiologicalSigh.drillId: .breathCurve
         case BoxBreathing.drillId: .boxSquare
         default: nil
@@ -127,6 +128,7 @@ extension DrillDefinition {
         case StroopClap.drillId: StroopMode.allCases.count
         case VORCancellation.drillId: VORMode.allCases.count
         case SmoothPursuit.drillId: PursuitMode.allCases.count
+        case GazeStabilization.drillId: GazeStabMode.allCases.count
         case PhysiologicalSigh.drillId: BreathMode.modes(forDrill: PhysiologicalSigh.drillId).count
         case BoxBreathing.drillId: BreathMode.modes(forDrill: BoxBreathing.drillId).count
         default: nil
@@ -142,6 +144,7 @@ extension DrillDefinition {
         case StroopClap.drillId: "iPhone, Hände"
         case VORCancellation.drillId: "iPhone oder Daumen"
         case SmoothPursuit.drillId: "iPhone oder Daumen"
+        case GazeStabilization.drillId: "iPhone oder Daumen"
         case PhysiologicalSigh.drillId: BreathTexts.equipment
         case BoxBreathing.drillId: BoxBreathingTexts.equipment
         default: nil
@@ -167,6 +170,7 @@ extension DrillDefinition {
         switch id {
         case PreciseSaccades.drillId: "Blicksprünge zwischen zwei Zielen."
         case SmoothPursuit.drillId: "Einer liegenden Acht mit dem Blick folgen."
+        case GazeStabilization.drillId: "Ruhendes Ziel fixieren, den Kopf langsam bewegen."
         case Convergence.drillId: "Fingerspitze zur Nase und zurück fixieren."
         case PeripheralAttention.drillId: "Zentral fixieren, den Rand wahrnehmen."
         case VORCancellation.drillId: "Ziel fixieren und mit dem Kopf mitdrehen."
@@ -188,6 +192,8 @@ extension DrillDefinition {
         // "Blickfolge-|bewegung" breaks at the word joint instead of "Blickfolgebewegu|ng" (V7.5).
         case SmoothPursuit.drillId: "Blickfolge\u{00AD}bewegung"
         case VORCancellation.drillId: "Mitbewegtes Ziel"
+        // VOR × 1: the head moves, the target stays still – describes the task, not the reflex.
+        case GazeStabilization.drillId: "Ruhendes Ziel"
         default: category.shortDisplayName
         }
     }
@@ -203,6 +209,7 @@ extension DrillDefinition {
         case PeripheralAttention.drillId: "scope"
         case VORCancellation.drillId: "gyroscope"
         case StroopClap.drillId: "hands.clap"
+        case GazeStabilization.drillId: "dot.scope"
         default: "circle"
         }
     }

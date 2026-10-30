@@ -20,6 +20,8 @@ enum FocusSymbol: String, CaseIterable {
     case vorMovingTarget = "focus.vor.movingtarget"
     /// Unendlicher Daumen-Kreis: a lying figure eight with a moving target.
     case pursuitEight = "focus.pursuit.eight"
+    /// Blickstabilisation (VOR × 1): a stationary target above the head, the head turns between two side arrows.
+    case vorStabilization = "focus.vor.stabilization"
 
     /// SF Symbol shown when the custom symbol cannot be loaded (the drill's previous Home symbol).
     var fallback: String {
@@ -30,6 +32,7 @@ enum FocusSymbol: String, CaseIterable {
         case .stroopConflict: "hands.clap"
         case .vorMovingTarget: "gyroscope"
         case .pursuitEight: "infinity"
+        case .vorStabilization: "dot.scope"
         }
     }
 
@@ -39,7 +42,7 @@ enum FocusSymbol: String, CaseIterable {
     /// The custom symbol when bundled, otherwise the SF fallback – one call site for Home, library, introductions.
     var image: Image { isBundled ? Image(rawValue, bundle: .module) : Image(systemName: fallback) }
 
-    /// Symbol of each of the six neuro drills.
+    /// Symbol of each of the seven neuro drills.
     static func forDrill(_ drillId: String) -> FocusSymbol? {
         switch drillId {
         case PreciseSaccades.drillId: .saccadesJump
@@ -48,6 +51,7 @@ enum FocusSymbol: String, CaseIterable {
         case StroopClap.drillId: .stroopConflict
         case VORCancellation.drillId: .vorMovingTarget
         case SmoothPursuit.drillId: .pursuitEight
+        case GazeStabilization.drillId: .vorStabilization
         default: nil
         }
     }

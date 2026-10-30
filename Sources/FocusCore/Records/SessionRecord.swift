@@ -126,6 +126,9 @@ public struct SessionRecord: Codable, Sendable, Hashable, Identifiable {
     /// Unendlicher Daumen-Kreis: mode, time frame, presented figure-eight progress and rendering summary (display),
     /// relaxation and self-report. Optional.
     public var smoothPursuit: PursuitRecord?
+    /// Blickstabilisation (VOR × 1): mode, protocol, audio mode and summary, time frame, pauses, relaxation and
+    /// self-report. No head, eye or VOR values. Optional (absent in older sessions).
+    public var gazeStabilization: GazeStabRecord?
     /// BREATH-001 Physiologischer Seufzer: everything the session stores (optional; absent in older sessions).
     public var breathwork: BreathRecord?
 

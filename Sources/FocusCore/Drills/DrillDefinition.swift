@@ -26,6 +26,10 @@ public enum TaskParadigm: String, Codable, Sendable, CaseIterable {
     /// Smooth pursuit: following a continuously moving target (display: a dot on a lying figure eight; real world: the
     /// own thumb drawing a lying eight). No trial difficulty levels, no scoring.
     case smoothPursuit
+    /// VOR-×1-like gaze stabilisation: the head moves slowly (horizontal, then vertical), the target stays still (display:
+    /// a green anchor in the centre of a phone standing still; real world: the own thumb). Nothing is measured; no trial
+    /// difficulty levels, no scoring.
+    case vorGazeStabilization
     /// Guided breathing pattern along a modelled breath curve (breathwork); self-paced, breathing is not measured.
     /// No trials, no difficulty levels, no scoring.
     case pacedBreathing

@@ -33,6 +33,9 @@ enum NeuroVisual: String, CaseIterable {
     case vor, vorThumb
     /// Unendlicher Daumen-Kreis: the lying figure eight with the moving dot (display); the thumb drawing it (real world).
     case infinity, infinityThumb
+    /// Blickstabilisation (VOR × 1): top view of the head turning left / right while the target stays still – the phone
+    /// on a stand (display) or the still thumb (real world); side view of the head nodding with the target ahead.
+    case gazeStab, gazeStabThumb, gazeStabNod
     /// Physiologischer Seufzer: one cycle of the modelled breath curve (hero); the same curve with one phase highlighted
     /// (instructions). Drawn from `BreathCurve` – a modelled guide, never a measurement.
     case breathCurve, breathInhale, breathTopUp, breathExhale
@@ -278,6 +281,9 @@ struct NeuroLineArtCanvas: View {
             case .vorThumb: drawVOR(pen, thumb: true)
             case .infinity: drawInfinity(pen, thumb: false)
             case .infinityThumb: drawInfinity(pen, thumb: true)
+            case .gazeStab: drawGazeStab(pen, thumb: false)
+            case .gazeStabThumb: drawGazeStab(pen, thumb: true)
+            case .gazeStabNod: drawGazeStabNod(pen)
             case .breathCurve: drawBreath(pen, highlight: nil)
             case .breathInhale: drawBreath(pen, highlight: .inhale)
             case .breathTopUp: drawBreath(pen, highlight: .topUp)
@@ -678,6 +684,65 @@ struct NeuroLineArtCanvas: View {
         pen.dot(target, r: 3)
         // Gaze line stays on the target while everything turns.
         pen.line(CGPoint(x: head.x, y: head.y - 26), CGPoint(x: target.x, y: target.y + 9), opacity: 0.5, dash: [2, 3])
+    }
+
+    // MARK: Blickstabilisation – the head moves, the target stays still
+
+    /// Top view: only the head turns (arc with arrows around the head); trunk and target do not move. The gaze line
+    /// stays on the target.
+    private func drawGazeStab(_ pen: Pen, thumb: Bool) {
+        let head = CGPoint(x: 140, y: 96)
+        pen.stroke(Path { p in
+            p.move(to: CGPoint(x: 100, y: 118)); p.addQuadCurve(to: CGPoint(x: 180, y: 118), control: CGPoint(x: 140, y: 106))
+        }, opacity: 0.45)
+        // Rotation of the head only: a short arc just around the head, arrow heads on both ends.
+        pen.stroke(Path { p in p.addArc(center: head, radius: 30, startAngle: .degrees(215), endAngle: .degrees(325), clockwise: false) },
+                   opacity: 0.45, dash: [2, 3])
+        for (a, s) in [(215.0, 1.0), (325.0, -1.0)] {
+            let r = 30.0, t = a * .pi / 180
+            let tip = CGPoint(x: head.x + r * cos(t), y: head.y + r * sin(t))
+            pen.line(tip, CGPoint(x: tip.x + 6 * s, y: tip.y - 1), opacity: 0.55)
+            pen.line(tip, CGPoint(x: tip.x + 2 * s, y: tip.y + 5), opacity: 0.55)
+        }
+        pen.shade(Path(ellipseIn: CGRect(x: head.x - 18, y: head.y - 20, width: 36, height: 40)), opacity: 0.1)
+        pen.circle(head, r: 19)
+        pen.line(CGPoint(x: head.x, y: head.y - 19), CGPoint(x: head.x, y: head.y - 25), opacity: 0.6)
+        let target = CGPoint(x: 140, y: 24)
+        if thumb {
+            // Still thumb in front of the face, one arm from the side; the nail is the target.
+            pen.stroke(Path(roundedRect: CGRect(x: 132, y: 16, width: 16, height: 18), cornerRadius: 7), opacity: 0.8)
+            pen.line(CGPoint(x: 146, y: 34), CGPoint(x: 172, y: 104), opacity: 0.35)
+        } else {
+            // Phone standing on a small stand; nothing in the hands.
+            pen.stroke(Path(roundedRect: CGRect(x: 124, y: 14, width: 32, height: 20), cornerRadius: 4))
+            pen.line(CGPoint(x: 130, y: 34), CGPoint(x: 126, y: 42), opacity: 0.4)
+            pen.line(CGPoint(x: 150, y: 34), CGPoint(x: 154, y: 42), opacity: 0.4)
+            pen.line(CGPoint(x: 120, y: 42), CGPoint(x: 160, y: 42), opacity: 0.4)
+        }
+        pen.glow(at: target, radius: 11)
+        pen.dot(target, r: 3)
+        pen.line(CGPoint(x: head.x, y: head.y - 26), CGPoint(x: target.x, y: target.y + 9), opacity: 0.5, dash: [2, 3])
+    }
+
+    /// Side view: the head nods (arc with arrows above and below the face), the target ahead stays still.
+    private func drawGazeStabNod(_ pen: Pen) {
+        let head = CGPoint(x: 96, y: 70)
+        pen.shade(Path(ellipseIn: CGRect(x: head.x - 22, y: head.y - 24, width: 44, height: 48)), opacity: 0.1)
+        pen.circle(head, r: 23)
+        pen.line(CGPoint(x: head.x + 23, y: head.y - 2), CGPoint(x: head.x + 29, y: head.y + 4), opacity: 0.6)   // nose
+        pen.line(CGPoint(x: head.x - 6, y: head.y + 23), CGPoint(x: head.x - 10, y: head.y + 56), opacity: 0.4)  // neck
+        pen.stroke(Path { p in p.addArc(center: head, radius: 36, startAngle: .degrees(-40), endAngle: .degrees(40), clockwise: false) },
+                   opacity: 0.45, dash: [2, 3])
+        for (a, s) in [(-40.0, -1.0), (40.0, 1.0)] {
+            let r = 36.0, t = a * .pi / 180
+            let tip = CGPoint(x: head.x + r * cos(t), y: head.y + r * sin(t))
+            pen.line(tip, CGPoint(x: tip.x - 1, y: tip.y - 6 * s), opacity: 0.55)
+            pen.line(tip, CGPoint(x: tip.x - 6, y: tip.y - 1 * s), opacity: 0.55)
+        }
+        let target = CGPoint(x: 226, y: 66)
+        pen.glow(at: target, radius: 11)
+        pen.dot(target, r: 3)
+        pen.line(CGPoint(x: head.x + 14, y: head.y - 6), CGPoint(x: target.x - 9, y: target.y), opacity: 0.5, dash: [2, 3])
     }
 
     // MARK: Unendlicher Daumen-Kreis – lying figure eight (Lissajous 1:2), the path as faint guide in the illustration only

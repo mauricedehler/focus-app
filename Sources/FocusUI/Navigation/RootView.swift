@@ -105,6 +105,11 @@ public struct RootView: View {
         case .pursuitReady(.display): PursuitDisplayReadyView()
         case .pursuitReady(.realWorld): PursuitRealWorldReadyView()
         case .pursuitSession(let configuration): PursuitSessionView(configuration: configuration)
+        case .neuroDrill(GazeStabilization.drillId): GazeStabIntroductionView()
+        case .gazeModeSelection: GazeStabModeSelectionView()
+        case .gazeInstructions(let mode): GazeStabInstructionsView(mode: mode)
+        case .gazeReady(let mode): GazeStabReadyView(mode: mode)
+        case .gazeSession(let configuration): GazeStabSessionView(configuration: configuration)
         case .peripheralModeSelection: PeripheralModeSelectionView()
         case .convergenceInstructions: ConvergenceInstructionsView()
         case .convergenceReady: ConvergenceReadyView()
@@ -117,6 +122,7 @@ public struct RootView: View {
         case .neuroDrillHistory(StroopClap.drillId): StroopHistoryView()
         case .neuroDrillHistory(VORCancellation.drillId): VORHistoryView()
         case .neuroDrillHistory(SmoothPursuit.drillId): PursuitHistoryView()
+        case .neuroDrillHistory(GazeStabilization.drillId): GazeStabHistoryView()
         case .neuroDrillHistory(PreciseSaccades.drillId): PreciseSaccadesHistoryView()
         case .neuroDrillHistory(let id): UnavailableDrillView(drillId: id)
         case .saccadePreparation(let mode): SaccadeInstructionsView(mode: mode)
@@ -133,7 +139,8 @@ public struct RootView: View {
              .peripheralPreparation, .peripheralSession, .convergenceInstructions, .convergenceReady, .peripheralModeSelection,
              .peripheralReady, .trash, .stroopModeSelection, .stroopInstructions, .stroopReady, .stroopSession,
              .vorModeSelection, .vorInstructions, .vorReady, .vorSession,
-             .pursuitModeSelection, .pursuitInstructions, .pursuitReady, .pursuitSession, .breathModeSelection,
+             .pursuitModeSelection, .pursuitInstructions, .pursuitReady, .pursuitSession,
+             .gazeModeSelection, .gazeInstructions, .gazeReady, .gazeSession, .breathModeSelection,
              .breathInstructions, .breathReady, .breathSession, .boxModeSelection, .boxInstructions, .boxReady:
             Text("Nur auf iOS verfügbar.")
         #endif
@@ -166,7 +173,7 @@ struct UnavailableDrillView: View {
 /// Debug-only visual QC entry: `FOCUS_QC_TAB` (home/training/breathwork/progress/profile) and `FOCUS_QC_PATH` (comma-separated:
 /// drill:<id>, modes, steps:<display|real-world>, ready:<display|real-world>, history:<id>, smodes, ssteps:<mode>,
 /// sready:<mode>, sstart:<mode>, vmodes, vsteps:<mode>, vready:<mode>, imodes, isteps:<mode>,
-/// iready:<mode>, bmodes, bsteps:<mode>, bready:<mode>, bstart:<quick-reset|daily-regulation>) open a screen directly, so
+/// iready:<mode>, gmodes, gsteps:<mode>, gready:<mode>, gstart:<mode>[+guided], bmodes, bsteps:<mode>, bready:<mode>, bstart:<quick-reset|daily-regulation>) open a screen directly, so
 /// screenshots are reproducible on every device size. Not part of release builds; no data is touched.
 enum QCLaunch {
     /// A BREATH-001 mode from the QC argument (falls back to Quick Reset).
@@ -228,6 +235,11 @@ enum QCLaunch {
             case "imodes": router.show(.pursuitModeSelection)
             case "isteps": router.show(.pursuitInstructions(PursuitMode(rawValue: arg) ?? .display))
             case "iready": router.show(.pursuitReady(PursuitMode(rawValue: arg) ?? .display))
+            case "gmodes": router.show(.gazeModeSelection)
+            case "gsteps": router.show(.gazeInstructions(GazeStabMode(rawValue: arg) ?? .display))
+            case "gready": router.show(.gazeReady(GazeStabMode(rawValue: arg) ?? .display))
+            case "gstart": router.show(.gazeSession(GazeStabConfiguration(mode: GazeStabMode(rawValue: arg.components(separatedBy: "+")[0]) ?? .display,
+                                                                         audio: arg.hasSuffix("+guided") ? .guided : .selfPaced)))
             case "science": router.show(.scienceLayerPreview(arg))                       // Science Layer prototype
             case "trash": router.show(.trash)
             case "bmodes": router.show(.breathModeSelection)

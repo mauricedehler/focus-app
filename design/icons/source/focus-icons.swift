@@ -64,6 +64,14 @@ func vor() -> [CGPath] {
             outline(line([P(10.8, 14.3), P(15.4, 14.3)])), disc(P(18, 14.3), 2.5)]
 }
 
+/// Blickstabilisation (VOR × 1): a stationary target above the head; the head turns between the two side arrows while
+/// the target stays still.
+func stabilization() -> [CGPath] {
+    let head = CGPath(ellipseIn: CGRect(x: 7.6, y: 11.2, width: 8.8, height: 8.8), transform: nil)
+    return [disc(P(12, 4.4), 2.6), outline(head), outline(line([P(12, 11.2), P(12, 9.6)])),
+            outline(line([P(5, 12.6), P(2.6, 15.6), P(5, 18.6)])), outline(line([P(19, 12.6), P(21.4, 15.6), P(19, 18.6)]))]
+}
+
 func union(_ parts: [CGPath]) -> CGPath { parts.dropFirst().reduce(parts[0]) { $0.union($1, using: .winding) } }
 
 func svgPath(_ path: CGPath, scale s: CGFloat, dx: CGFloat, dy: CGFloat) -> String {
@@ -119,7 +127,8 @@ func template(_ name: String, _ parts: [CGPath]) -> String {
 let out = URL(fileURLWithPath: CommandLine.arguments[1])
 for (name, parts) in [("focus.saccades.jump", saccades()), ("focus.convergence.near", convergence()),
                       ("focus.peripheral.field", peripheral()), ("focus.stroop.conflict", stroop()),
-                      ("focus.vor.movingtarget", vor()), ("focus.pursuit.eight", pursuit())] {
+                      ("focus.vor.movingtarget", vor()), ("focus.pursuit.eight", pursuit()),
+                      ("focus.vor.stabilization", stabilization())] {
     try! template(name, parts).write(to: out.appendingPathComponent("\(name).svg"), atomically: true, encoding: .utf8)
     print("wrote", name)
 }
