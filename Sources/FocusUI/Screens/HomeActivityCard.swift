@@ -10,7 +10,6 @@ import FocusCore
 struct HomeActivityCard: View {
     @Environment(AppModel.self) private var model
     @Environment(AppRouter.self) private var router
-    @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// Home's shared reference time (V7.5, `HomeClock`): the same `now` as the date line, greeting, week strip and hero.
     /// Sessions saved later today are included (`WeekActivity` counts the whole current day).
@@ -20,7 +19,6 @@ struct HomeActivityCard: View {
 
     var body: some View {
         let week = model.weekActivity(now: now)
-        let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 12) {
                 header(week)
@@ -50,10 +48,7 @@ struct HomeActivityCard: View {
             .padding(.horizontal, 18).padding(.vertical, 16)
             if let last = week.last { lastLine(last) }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(LinearGradient(colors: [FocusColor.listTop, FocusColor.listBase], startPoint: .top, endPoint: .bottom), in: shape)
-        .clipShape(shape)
-        .overlay(shape.strokeBorder(contrast == .increased ? FocusColor.hairline : FocusColor.accentText.opacity(0.10), lineWidth: 1))
+        .activityCardSurface()                                          // V8: shared V7 card (ActivityComponents)
     }
 
     // MARK: Parts
@@ -85,36 +80,16 @@ struct HomeActivityCard: View {
         Text(text).focusFont(.rowDetail).foregroundStyle(FocusColor.textMuted).fixedSize(horizontal: false, vertical: true)
     }
 
-    /// Seven bars, height relative to the strongest day of this week (no target line). Today: bold letter and a short
-    /// underline (shape, not colour alone); future days are dimmed. VoiceOver reads all values as one element.
+    /// Seven bars (V8: the shared `ActivityBars`, same look as Progress): height relative to the strongest day of this
+    /// week, no target line. Today: bold letter and a short underline (shape, not colour alone); future days dimmed.
+    /// VoiceOver reads all values as one element.
     private func bars(_ week: WeekActivity) -> some View {
-        let maximum = max(week.days.map(\.activeSeconds).max() ?? 0, 1)
         let calendar = Calendar.current
-        return HStack(alignment: .bottom, spacing: 0) {
-            ForEach(week.days) { day in
-                VStack(spacing: 6) {
-                    ZStack(alignment: .bottom) {
-                        Capsule().fill(FocusColor.track).frame(width: 10, height: Self.barHeight)
-                            .opacity(day.isFuture ? 0.45 : 1)
-                        if day.activeSeconds > 0 {
-                            Capsule()
-                                .fill(day.isToday
-                                      ? AnyShapeStyle(LinearGradient(colors: [FocusColor.ctaTop, FocusColor.ctaBottom], startPoint: .top, endPoint: .bottom))
-                                      : AnyShapeStyle(FocusColor.accentPrimary.opacity(0.75)))
-                                .frame(width: 10, height: max(6, Self.barHeight * day.activeSeconds / maximum))
-                        }
-                    }
-                    Text(calendar.veryShortStandaloneWeekdaySymbols[calendar.component(.weekday, from: day.date) - 1])
-                        .focusFont(.statLabel).fontWeight(day.isToday ? .bold : .regular)
-                        .foregroundStyle(day.isToday ? FocusColor.accentText : FocusColor.textMuted)
-                    Capsule().fill(day.isToday ? FocusColor.accentText : .clear).frame(width: 10, height: 2)
-                }
-                .frame(maxWidth: .infinity)
-            }
+        let items = week.days.map { day in
+            ActivityBars.Item(start: day.date, seconds: day.activeSeconds, isCurrent: day.isToday, isFuture: day.isFuture,
+                              label: calendar.veryShortStandaloneWeekdaySymbols[calendar.component(.weekday, from: day.date) - 1])
         }
-        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)                   // the weekday letters stay under their bars
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Self.barsSpoken(week))
+        return ActivityBars(items: items, accessibilityText: Self.barsSpoken(week), height: Self.barHeight)
     }
 
     /// "Zuletzt trainiert  Kurzname · gestern · 40 s ›" – opens the stored session's detail view. At accessibility sizes,

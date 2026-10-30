@@ -199,7 +199,8 @@ import Testing
         #expect(card.contains("model.weekActivity(now: now)"))
         // V7.5: the refresh moved to Home's shared reference time (HomeV75Tests); the card receives `now`.
         let home = try text("Sources/FocusUI/Screens/HomeView.swift")
-        #expect(home.contains("UIApplication.significantTimeChangeNotification") && home.contains("phase == .active"))
+        let refresh = try text("Sources/FocusUI/Design/ReferenceTimeRefresh.swift")
+        #expect(home.contains(".referenceTimeRefresh($now)") && refresh.contains("UIApplication.significantTimeChangeNotification") && refresh.contains("phase == .active"))
         #expect(card.contains("let now: Date") && !card.contains("@State private var now"))
     }
 
@@ -233,8 +234,11 @@ import Testing
         #expect(card.contains("\"Diese Woche noch keine Trainingszeit.\""))
         #expect(card.contains("} else if week.activeSeconds == 0 {"))
         // Accessibility: range below the title at AX sizes, bars as one readable element, today not by colour alone.
-        #expect(card.contains("if dynamicTypeSize.isAccessibilitySize {") && card.contains(".accessibilityLabel(Self.barsSpoken(week))"))
-        #expect(card.contains("fontWeight(day.isToday ? .bold : .regular)") && card.contains("Capsule().fill(day.isToday ? FocusColor.accentText : .clear)"))
+        #expect(card.contains("if dynamicTypeSize.isAccessibilitySize {") && card.contains("ActivityBars(items: items, accessibilityText: Self.barsSpoken(week)"))
+        // V8: the bars are the shared ActivityBars (Home = Progress): bold label + underline for today, one VoiceOver element.
+        let bars = try text("Sources/FocusUI/Design/ActivityComponents.swift")
+        #expect(bars.contains("fontWeight(item.isCurrent ? .bold : .regular)") && bars.contains("Capsule().fill(item.isCurrent ? FocusColor.accentText : .clear)"))
+        #expect(bars.contains(".accessibilityElement(children: .ignore)") && bars.contains(".accessibilityLabel(accessibilityText)"))
         #expect(!card.contains("withAnimation") && !card.contains(".animation(") && !card.contains(".shadow("))
         // Localized system formatters instead of fixed German date formats.
         #expect(card.contains("veryShortStandaloneWeekdaySymbols") && card.contains("HomeClock.dayText(") && !card.contains("de_DE"))

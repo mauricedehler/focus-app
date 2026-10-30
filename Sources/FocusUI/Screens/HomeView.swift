@@ -1,6 +1,5 @@
 #if canImport(UIKit)
 import SwiftUI
-import UIKit
 import FocusCore
 
 /// Home dashboard (V6 reference: Drafts/design-reference-v6-home.webp, docs/design/V6_HOME_LAYOUT.md). Calm: no
@@ -12,7 +11,6 @@ struct HomeView: View {
     @State private var selectedRecovery: SessionRecord?
     @State private var recoveryError: String?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @Environment(\.scenePhase) private var scenePhase
     /// V7.5: the one reference time of Home (`HomeClock`). Date line, greeting, week strip, hero status and activity card
     /// all read it, so they can never show different days. Renewed at the next greeting boundary or midnight (one
     /// scheduled wake-up, no polling), on system time changes (midnight, time zone, clock) and on return to the app.
@@ -46,16 +44,7 @@ struct HomeView: View {
         // V7.1 scroll protection: content fades out under the status bar instead of running under the clock.
         .overlay(alignment: .top) { StatusBarScrollFade() }
         .background(FocusColor.backgroundPrimary.ignoresSafeArea())
-        .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in now = .now }
-        .onChange(of: scenePhase) { _, phase in
-            if phase == .active, HomeClock.isStale(shown: now, now: .now) { now = .now }
-        }
-        .task(id: now) {
-            // Sleeps until the next moment a Home text can change; a new `now` restarts it, leaving the view cancels it.
-            let wait = HomeClock.nextRefresh(after: now).timeIntervalSince(.now)
-            try? await Task.sleep(for: .seconds(max(1, wait)))
-            if !Task.isCancelled { now = .now }
-        }
+        .referenceTimeRefresh($now)                                     // shared with Progress (ReferenceTimeRefresh)
         .confirmationDialog("Nicht abgeschlossene Session", isPresented: Binding(
             get: { selectedRecovery != nil }, set: { if !$0 { selectedRecovery = nil } }
         ), titleVisibility: .visible, presenting: selectedRecovery) { session in

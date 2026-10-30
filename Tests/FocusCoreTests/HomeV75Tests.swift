@@ -152,8 +152,11 @@ import AppKit
         for r in renewals { rest = rest.replacingOccurrences(of: r, with: "") }
         #expect(!rest.contains(".now"), "Home body reads .now outside the refresh")
         #expect(!home.contains("Date.now.formatted") && !home.contains("greeting(for: .now)"))
-        #expect(home.contains("UIApplication.significantTimeChangeNotification") && home.contains("HomeClock.isStale(shown: now, now: .now)"))
-        #expect(home.contains(".task(id: now)") && home.contains("HomeClock.nextRefresh(after: now)") && !home.contains("Timer."))
+        // V8: the renewal lives in the shared ReferenceTimeRefresh (Home + Progress).
+        let refresh = try text("Sources/FocusUI/Design/ReferenceTimeRefresh.swift")
+        #expect(home.contains(".referenceTimeRefresh($now)"))
+        #expect(refresh.contains("UIApplication.significantTimeChangeNotification") && refresh.contains("HomeClock.isStale(shown: now, now: .now)"))
+        #expect(refresh.contains(".task(id: now)") && refresh.contains("HomeClock.nextRefresh(after: now)") && !refresh.contains("Timer."))
         #expect(home.contains("switch HomeClock.period(for: date, calendar: calendar)"))
         for (source, name) in [(card, "card"), (hero, "hero")] {
             #expect(source.contains("let now: Date"), "\(name)")

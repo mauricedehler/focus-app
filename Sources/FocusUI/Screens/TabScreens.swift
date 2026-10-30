@@ -86,74 +86,300 @@ struct TrainingCard: View {
     }
 }
 
-/// Progress tab (reference: right screen). Real training activity only; the skill model is shown as an empty web and
-/// "strongest development" as an empty state until validated measures exist.
+/// Progress tab V8 "Wochenbericht" (docs/design/V8_PROGRESS.md): calendar week (Mon–Sun), month and year – the same
+/// periods and the same aggregation as Home (`PeriodActivity`; this week equals the Home card) – with stepping back to
+/// earlier periods (never before the first stored activity, never into the future). Real training volume only: no
+/// score, streak or goal. What is not measured yet stays one honest card.
 struct ProgressOverviewView: View {
     @Environment(AppModel.self) private var model
-    @State private var range: ActivityRange = .week
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @State private var kind: CalendarPeriod.Kind = .week
+    /// First day of a chosen earlier period; nil = the current period (follows day, week, month and year changes).
+    /// A chosen earlier period is kept until the user changes it; it is recomputed in the current time zone.
+    @State private var anchor: Date?
+    /// Shared reference time (`ReferenceTimeRefresh`, as Home).
+    @State private var now = Date.now
+
+    private var period: CalendarPeriod {
+        let p = anchor.map { CalendarPeriod.containing($0, kind: kind) } ?? .current(kind, now: now)
+        return p.start > now ? .current(kind, now: now) : p
+    }
 
     var body: some View {
-        let buckets = TrainingActivity.buckets(model.sessions, range: range, now: .now)
-        let total = TrainingActivity.total(buckets)
-        let summary = TrainingActivity.summary(model.sessions, range: range, now: .now)
+        let period = period
+        let activity = model.periodActivity(period, now: now)
         ScrollView {
-            VStack(alignment: .leading, spacing: FocusSpacing.screen) {
+            VStack(alignment: .leading, spacing: FocusSpacing.m) {
                 ScreenHeader(title: "Fortschritt")
+                kindSelector
+                navigation(period)
                 // 1 – Training activity (Sage Green): real active time only.
-                ProgressSectionHeader(title: "Trainingsaktivität", role: .training)
-                TimeRangeSelector(selection: $range)
-                FocusCard {
-                    DurationMetric(seconds: total)
-                    Text("aktive Trainingszeit · \(range.displayName)").focusFont(.statLabel).foregroundStyle(FocusColor.textMuted)
-                    // Side by side when both fit, otherwise one pill per line – words are never split (D-001).
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: FocusSpacing.xs) { metricPills(summary) }
-                        VStack(alignment: .leading, spacing: FocusSpacing.xs) { metricPills(summary) }
-                    }
-                    .padding(.top, FocusSpacing.s)
-                    FocusChart(buckets: buckets, range: range, height: 96, showsScale: true)
-                        .padding(.top, FocusSpacing.m)
-                    if total == 0 {
-                        Text("Noch keine Trainingszeit in diesem Zeitraum.")
-                            .focusFont(.statLabel).foregroundStyle(FocusColor.textMuted).padding(.top, FocusSpacing.xs)
-                    }
-                }
-                // Real data only (D-009): active time per drill in the selected range – descriptive, no score.
-                DrillDistributionCard(range: range)
-                // Breathwork as its own activity: volume only (sessions, full cycles, breathing time), never a score.
-                // V8 transition (replaced by the calendar Progress in the next step): the breathwork card already shows
-                // the calendar period of the selected kind.
-                let kind: CalendarPeriod.Kind = range == .week ? .week : range == .year ? .year : .month
-                BreathworkActivityCard(period: .current(kind, now: .now), now: .now,
-                                       periodName: kind == .week ? "Diese Woche" : kind == .month ? "Dieser Monat" : "Dieses Jahr")
-                // 2 + 3 – what is not measured yet, in one honest card instead of three empty states (D-009). The areas
-                // keep their accents (Neural Blue = measurement, Deep Violet = skill model); the empty radar lives in
-                // "Über & Sicherheit" now.
-                FocusCard {
-                    SectionLabel(text: "Was hier entsteht")
-                    VStack(alignment: .leading, spacing: 0) {
-                        PendingAreaRow(title: "Assessment-Ergebnisse", role: .measurement, status: "Noch keine Assessments",
-                                       text: "Messergebnisse erscheinen getrennt vom Training, sobald ein wissenschaftlich fundiertes Assessment verfügbar ist.")
-                        Rectangle().fill(FocusColor.borderDefault).frame(height: 1).padding(.leading, 18)
-                        PendingAreaRow(title: "Kognitive Entwicklung", role: .cognitiveModel, status: "Noch nicht verfügbar",
-                                       text: "Fähigkeitsprofil und stärkste Entwicklung erst mit fundierten Fähigkeitswerten. Trainingszeit allein ist kein Leistungswert.")
-                    }
-                    .padding(.top, FocusSpacing.xs)
-                }
-                .padding(.top, FocusSpacing.s)
+                ProgressSectionHeader(title: "Trainingsaktivität", role: .training).padding(.top, FocusSpacing.xs)
+                summaryCard(activity)
+                distributionCard(activity)
+                // Breathwork as its own activity (volume only, never a score), same period and aggregation.
+                BreathworkActivityCard(period: period, now: now, periodName: Self.periodName(period, now: now))
+                pendingCard
             }
             .padding(.horizontal, FocusSpacing.screen)
             .padding(.bottom, FocusSpacing.l)
         }
         .scrollIndicators(.hidden)
         .background(FocusColor.backgroundPrimary.ignoresSafeArea())
+        .referenceTimeRefresh($now)
+        .onChange(of: now) { _, newNow in
+            // A chosen period that has become the current one (or lies ahead after a clock change) follows "now" again.
+            if let anchor, CalendarPeriod.containing(anchor, kind: kind).end > newNow { self.anchor = nil }
+        }
     }
 
-    @ViewBuilder private func metricPills(_ summary: (sessions: Int, activeDays: Int)) -> some View {
-        MetricPill(value: "\(summary.sessions)", label: summary.sessions == 1 ? "Session" : "Sessions")
-        MetricPill(value: "\(summary.activeDays)", label: summary.activeDays == 1 ? "Trainingstag" : "Trainingstage")
+    // MARK: Period selection
+
+    /// Woche · Monat · Jahr. Switching keeps the reference day (`CalendarPeriod.switching`). At sizes where three
+    /// segments no longer fit, a menu (no truncated words).
+    private var kindSelector: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 0) {
+                ForEach(CalendarPeriod.Kind.allCases, id: \.self) { k in
+                    Button { select(k) } label: {
+                        Text(Self.kindName(k)).focusFont(.secondary)
+                            .foregroundStyle(kind == k ? FocusColor.textPrimary : FocusColor.textSecondary)
+                            .fixedSize()
+                            .padding(.horizontal, 14)                     // breathing room; too wide → the menu below
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .background(kind == k ? FocusColor.surfaceSelected : .clear, in: Capsule())
+                            .contentShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(kind == k ? .isSelected : [])
+                }
+            }
+            .padding(3)
+            .background(FocusColor.surfacePrimary, in: Capsule())
+            .overlay(Capsule().strokeBorder(FocusColor.borderDefault, lineWidth: 1))
+            Menu {
+                Picker("Zeitraum", selection: Binding(get: { kind }, set: { select($0) })) {
+                    ForEach(CalendarPeriod.Kind.allCases, id: \.self) { Text(Self.kindName($0)).tag($0) }
+                }
+            } label: {
+                HStack(spacing: FocusSpacing.xs) {
+                    Text(Self.kindName(kind)).focusFont(.secondary).foregroundStyle(FocusColor.textPrimary)
+                    Spacer(minLength: FocusSpacing.xs)
+                    Image(systemName: "chevron.up.chevron.down").font(.system(size: FocusIconSize.small, weight: .semibold))
+                        .foregroundStyle(FocusColor.textSecondary).accessibilityHidden(true)
+                }
+                .padding(.horizontal, FocusSpacing.m)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .background(FocusColor.surfacePrimary, in: Capsule())
+                .overlay(Capsule().strokeBorder(FocusColor.borderDefault, lineWidth: 1))
+            }
+            .accessibilityLabel("Zeitraum: \(Self.kindName(kind))")
+        }
+        .sensoryFeedback(.selection, trigger: kind)
     }
 
+    private func select(_ newKind: CalendarPeriod.Kind) {
+        guard newKind != kind else { return }
+        let next = period.switching(to: newKind, now: now)
+        kind = newKind
+        anchor = next.isCurrent(now: now) ? nil : next.start
+    }
+
+    /// "‹ 26. Okt. – 1. Nov. ›": back only while earlier periods can hold activity, forward never into the future.
+    /// VoiceOver: the title is adjustable (swipe up/down steps) besides the two buttons.
+    private func navigation(_ period: CalendarPeriod) -> some View {
+        let back = period.canGoBack(firstActivity: model.firstActivity)
+        let forward = period.next(now: now) != nil
+        let title = Text(Self.periodTitle(period, now: now)).focusFont(.secondary).foregroundStyle(FocusColor.textPrimary)
+            .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity)
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityLabel("\(Self.periodName(period, now: now)), \(Self.periodSpoken(period))")
+            .accessibilityAdjustableAction { direction in
+                switch direction {
+                case .increment: if forward { step(forward: true) }
+                case .decrement: if back { step(forward: false) }
+                @unknown default: break
+                }
+            }
+        return HStack(spacing: FocusSpacing.xs) {
+            stepButton("chevron.left", label: "Vorheriger Zeitraum", enabled: back) { step(forward: false) }
+            title
+            stepButton("chevron.right", label: "Nächster Zeitraum", enabled: forward) { step(forward: true) }
+        }
+    }
+
+    private func step(forward: Bool) {
+        let target = forward ? period.next(now: now) : period.previous()
+        guard let target else { return }
+        anchor = target.isCurrent(now: now) ? nil : target.start
+    }
+
+    private func stepButton(_ icon: String, label: String, enabled: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: icon).font(.system(size: FocusIconSize.small, weight: .semibold))
+                .foregroundStyle(enabled ? FocusColor.accentText : FocusColor.textMuted.opacity(0.4))
+                .frame(width: 44, height: 44)
+                .background(FocusColor.surfacePrimary, in: Circle())
+                .overlay(Circle().strokeBorder(FocusColor.borderDefault, lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+        .disabled(!enabled)
+        .accessibilityLabel(label)
+    }
+
+    // MARK: Cards
+
+    private func summaryCard(_ a: PeriodActivity) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(Self.periodName(a.period, now: now)).focusFont(.eyebrow).foregroundStyle(FocusColor.textSecondary)
+                .accessibilityAddTraits(.isHeader)
+            if model.firstActivity == nil {
+                note("Hier erscheint deine Trainingszeit, sobald du eine Übung abgeschlossen hast.")
+            } else if a.activeSeconds == 0 {
+                // No oversized "0 s": a calm sentence; completed 0 s sessions are still named.
+                note("In diesem Zeitraum keine Trainingszeit.")
+                if a.completedSessions > 0 { counts(a) }
+                bars(a)
+            } else {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(ActivityDuration.text(a.activeSeconds)).focusFont(.heroTitle).foregroundStyle(FocusColor.textPrimary)
+                        .accessibilityLabel("Aktive Trainingszeit: \(ActivityBars.spokenDuration(a.activeSeconds))")
+                    counts(a)
+                    if a.showsSplit {
+                        Text("Neurodrills \(ActivityDuration.text(a.neuroSeconds)) · Breathwork \(ActivityDuration.text(a.breathworkSeconds))")
+                            .focusFont(.rowDetail).foregroundStyle(FocusColor.textMuted).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .accessibilityElement(children: .combine)
+                bars(a)
+            }
+        }
+        .padding(.horizontal, 18).padding(.vertical, 16)
+        .activityCardSurface()
+    }
+
+    private func bars(_ a: PeriodActivity) -> some View {
+        ActivityBars(items: ActivityBars.items(a), accessibilityText: ActivityBars.spoken(a), height: 64)
+    }
+
+    /// Same definitions as Home: completed sessions; training days = days with positive time.
+    private func counts(_ a: PeriodActivity) -> some View {
+        Text("\(a.completedSessions) \(a.completedSessions == 1 ? "Session" : "Sessions") · \(a.trainingDays) \(a.trainingDays == 1 ? "Trainingstag" : "Trainingstage")")
+            .focusFont(.rowDetail).foregroundStyle(FocusColor.textSecondary).fixedSize(horizontal: false, vertical: true)
+            .accessibilityLabel("\(a.completedSessions) abgeschlossene \(a.completedSessions == 1 ? "Session" : "Sessions"), \(a.trainingDays) \(a.trainingDays == 1 ? "Trainingstag" : "Trainingstage")")
+    }
+
+    private func note(_ text: LocalizedStringKey) -> some View {
+        Text(text).focusFont(.rowDetail).foregroundStyle(FocusColor.textMuted).fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// Active time per drill in the period (descriptive, no score): signature icon, drill name, time, mint share bar
+    /// on one common scale.
+    private func distributionCard(_ a: PeriodActivity) -> some View {
+        let maximum = a.drills.first?.activeSeconds ?? 1
+        return VStack(alignment: .leading, spacing: 12) {
+            Text("Verteilung nach Übung").focusFont(.eyebrow).foregroundStyle(FocusColor.textSecondary)
+                .accessibilityAddTraits(.isHeader)
+            if a.drills.isEmpty { note("In diesem Zeitraum keine Trainingszeit.") }
+            ForEach(a.drills) { row in
+                let drill = model.drillRegistry.drill(id: row.drillId)
+                HStack(spacing: 14) {
+                    // Breathwork rows carry the Breathwork tab symbol; neuro drills their signature icon.
+                    DrillTile(symbol: row.isBreathwork ? "wind" : drill?.homeSymbol ?? "circle", custom: FocusSymbol.forDrill(row.drillId))
+                    VStack(alignment: .leading, spacing: 6) {
+                        ViewThatFits(in: .horizontal) {
+                            HStack(alignment: .firstTextBaseline) { rowTitle(drill, row); Spacer(minLength: 8); rowTime(row) }
+                            VStack(alignment: .leading, spacing: 2) { rowTitle(drill, row); rowTime(row) }
+                        }
+                        GeometryReader { g in
+                            ZStack(alignment: .leading) {
+                                Capsule().fill(FocusColor.track)
+                                Capsule().fill(FocusColor.accentPrimary.opacity(0.75)).frame(width: max(4, g.size.width * row.activeSeconds / maximum))
+                            }
+                        }
+                        .frame(height: 4)
+                    }
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(drill.map { row.isBreathwork ? BreathworkActivity.distributionName($0) : $0.name } ?? row.drillId), \(ActivityBars.spokenDuration(row.activeSeconds))")
+            }
+        }
+        .padding(.horizontal, 18).padding(.vertical, 16)
+        .activityCardSurface()
+    }
+
+    /// Full drill name (compact titles stay Home-only, V6); breathwork keeps its category, e.g. "Breathwork · Box Breathing".
+    private func rowTitle(_ drill: DrillDefinition?, _ row: PeriodActivity.DrillTime) -> some View {
+        Text(drill.map { row.isBreathwork ? BreathworkActivity.distributionName($0) : $0.name } ?? row.drillId).focusFont(.rowTitle).foregroundStyle(FocusColor.textPrimary)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func rowTime(_ row: PeriodActivity.DrillTime) -> some View {
+        Text(ActivityDuration.text(row.activeSeconds)).focusFont(.rowDetail).foregroundStyle(FocusColor.textSecondary).fixedSize()
+    }
+
+    /// What is not measured yet, in one honest card (D-009). Accents: Neural Blue = measurement, Deep Violet = skill model.
+    private var pendingCard: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Was hier entsteht").focusFont(.eyebrow).foregroundStyle(FocusColor.textSecondary)
+            PendingAreaRow(title: "Assessment-Ergebnisse", role: .measurement, status: "Noch keine Assessments",
+                           text: "Messergebnisse erscheinen getrennt vom Training, sobald ein wissenschaftlich fundiertes Assessment verfügbar ist.")
+            Rectangle().fill(FocusColor.hairline).frame(height: 1).padding(.leading, 18)
+            PendingAreaRow(title: "Kognitive Entwicklung", role: .cognitiveModel, status: "Noch nicht verfügbar",
+                           text: "Fähigkeitsprofil und stärkste Entwicklung erst mit fundierten Fähigkeitswerten. Trainingszeit allein ist kein Leistungswert.")
+        }
+        .padding(.horizontal, 18).padding(.vertical, 16)
+        .activityCardSurface()
+        .padding(.top, FocusSpacing.s)
+    }
+
+    // MARK: Names (system formatters; German labels as in the rest of the app)
+
+    static func kindName(_ kind: CalendarPeriod.Kind) -> String {
+        switch kind {
+        case .week: "Woche"
+        case .month: "Monat"
+        case .year: "Jahr"
+        }
+    }
+
+    /// "Diese Woche", "Letzte Woche", "Dieser Monat", … otherwise the plain kind.
+    static func periodName(_ period: CalendarPeriod, now: Date) -> String {
+        let current = CalendarPeriod.current(period.kind, now: now)
+        let isLast = period == current.previous()
+        switch period.kind {
+        case .week: return period == current ? "Diese Woche" : isLast ? "Letzte Woche" : "Woche"
+        case .month: return period == current ? "Dieser Monat" : isLast ? "Letzter Monat" : "Monat"
+        case .year: return period == current ? "Dieses Jahr" : isLast ? "Letztes Jahr" : "Jahr"
+        }
+    }
+
+    /// Week "26. Okt. – 1. Nov." (with the year when it is not the current year or the week crosses New Year),
+    /// month "Oktober 2026", year "2026".
+    static func periodTitle(_ period: CalendarPeriod, now: Date, calendar: Calendar = .current) -> String {
+        switch period.kind {
+        case .week:
+            let last = calendar.date(byAdding: .day, value: -1, to: period.end) ?? period.end
+            let thisYear = calendar.component(.year, from: now)
+            let withYear = calendar.component(.year, from: period.start) != thisYear || calendar.component(.year, from: last) != thisYear
+            let style = withYear ? Date.FormatStyle.dateTime.day().month(.abbreviated).year() : .dateTime.day().month(.abbreviated)
+            return "\(period.start.formatted(style)) – \(last.formatted(style))"
+        case .month: return period.start.formatted(.dateTime.month(.wide).year())
+        case .year: return period.start.formatted(.dateTime.year())
+        }
+    }
+
+    static func periodSpoken(_ period: CalendarPeriod, calendar: Calendar = .current) -> String {
+        switch period.kind {
+        case .week:
+            let last = calendar.date(byAdding: .day, value: -1, to: period.end) ?? period.end
+            let style = Date.FormatStyle.dateTime.day().month(.wide).year()
+            return "\(period.start.formatted(style)) bis \(last.formatted(style))"
+        case .month: return period.start.formatted(.dateTime.month(.wide).year())
+        case .year: return period.start.formatted(.dateTime.year())
+        }
+    }
 }
 
 /// One area that has no validated values yet: accent dot, title, status, one line why.
@@ -177,56 +403,6 @@ struct PendingAreaRow: View {
     }
 }
 
-/// Active training time per drill in the range (from the stored sessions; D-009). Horizontal bars on one common scale,
-/// sorted by time, Sage Green only – a description of what was trained, not a performance value.
-struct DrillDistributionCard: View {
-    @Environment(AppModel.self) private var model
-    let range: ActivityRange
-
-    private var rows: [(name: String, seconds: Double)] {
-        guard let start = TrainingActivity.buckets([], range: range, now: .now).first?.start else { return [] }
-        var byDrill: [String: Double] = [:]
-        for s in model.sessions where s.createdAt >= start && s.createdAt <= .now {
-            guard let id = s.drill?.drillId else { continue }
-            byDrill[id, default: 0] += TrainingActivity.activeSeconds(s)
-        }
-        return byDrill.filter { $0.value > 0 }
-            .map { (model.drillRegistry.drill(id: $0.key).map(BreathworkActivity.distributionName) ?? $0.key, $0.value) }
-            .sorted { $0.seconds > $1.seconds }
-    }
-
-    var body: some View {
-        let rows = rows
-        let maxSeconds = rows.map(\.seconds).max() ?? 1
-        FocusCard {
-            SectionLabel(text: "Verteilung nach Übung")
-            if rows.isEmpty {
-                Text("Noch keine Trainingszeit in diesem Zeitraum.").focusFont(.statLabel).foregroundStyle(FocusColor.textMuted)
-                    .padding(.top, FocusSpacing.s)
-            }
-            ForEach(rows, id: \.name) { row in
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack(alignment: .firstTextBaseline) {
-                        Text(row.name).focusFont(.secondary).foregroundStyle(FocusColor.textPrimary)
-                        Spacer(minLength: FocusSpacing.xs)
-                        Text(TrainingActivity.durationText(row.seconds)).focusFont(.statLabel).foregroundStyle(FocusColor.textSecondary)
-                    }
-                    GeometryReader { g in
-                        ZStack(alignment: .leading) {
-                            Capsule().fill(FocusColor.track)
-                            Capsule().fill(FocusColor.chartBarRest).frame(width: max(4, g.size.width * row.seconds / maxSeconds))
-                        }
-                    }
-                    .frame(height: 4)
-                    .accessibilityHidden(true)
-                }
-                .padding(.top, FocusSpacing.s)
-                .accessibilityElement(children: .combine)
-            }
-        }
-    }
-}
-
 /// Section header of the Progress tab: a small dot in the section's semantic accent and an uppercase label.
 struct ProgressSectionHeader: View {
     let title: String
@@ -238,23 +414,6 @@ struct ProgressSectionHeader: View {
         }
         .padding(.horizontal, 4)
         .accessibilityAddTraits(.isHeader)
-    }
-}
-
-/// Small value + label pill (counts of real sessions/days).
-struct MetricPill: View {
-    let value: String
-    let label: String
-    var body: some View {
-        HStack(spacing: 4) {
-            Text(value).focusFont(.secondary).foregroundStyle(FocusColor.textPrimary).fixedSize()
-            Text(label).focusFont(.statLabel).foregroundStyle(FocusColor.textMuted).fixedSize()
-        }
-        .padding(.horizontal, FocusSpacing.s)
-        .frame(minHeight: 28)
-        .background(FocusColor.backgroundPrimary, in: Capsule())
-        .overlay(Capsule().strokeBorder(FocusColor.borderDefault, lineWidth: 1))
-        .accessibilityElement(children: .combine)
     }
 }
 

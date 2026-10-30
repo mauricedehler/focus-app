@@ -23,6 +23,9 @@ public enum QCFixture: String, CaseIterable, Sendable {
     /// V7.4 activity states: exactly one session (today) / training only in an earlier week (none this week).
     case v74One = "v74-home-one"
     case v74LastWeek = "v74-home-lastweek"
+    /// V8 Progress: neurodrills and breathwork (Physiologischer Seufzer, Box Breathing; one ended early) across this
+    /// and earlier weeks and months, so week, month, year and stepping back show real-looking volume.
+    case v8Progress = "v8-progress"
 
     /// Name requested via `FOCUS_QC_FIXTURE` (nil = normal app start with real data).
     public static func requestedName(environment: [String: String] = ProcessInfo.processInfo.environment) -> String? {
@@ -71,6 +74,19 @@ public enum QCFixture: String, CaseIterable, Sendable {
         case .v6Pursuit: Self.allDrillsTrained(oldest: SmoothPursuit.drillId)
         case .v6Empty: []
         case .v74One: [Entry(day: 0, hour: 7, minute: 30, drillId: PreciseSaccades.drillId, activeSeconds: 30, completed: true)]
+        case .v8Progress: [
+            Entry(day: -40, hour: 8, minute: 0, drillId: PreciseSaccades.drillId, activeSeconds: 120, completed: true),
+            Entry(day: -33, hour: 19, minute: 0, drillId: PhysiologicalSigh.drillId, activeSeconds: 300, completed: true),
+            Entry(day: -12, hour: 7, minute: 30, drillId: Convergence.drillId, activeSeconds: 90, completed: true),
+            Entry(day: -9, hour: 20, minute: 0, drillId: BoxBreathing.drillId, activeSeconds: 240, completed: true),
+            Entry(day: -8, hour: 8, minute: 0, drillId: StroopClap.drillId, activeSeconds: 45, completed: true),
+            Entry(day: -3, hour: 7, minute: 45, drillId: PreciseSaccades.drillId, activeSeconds: 120, completed: true),
+            Entry(day: -3, hour: 21, minute: 0, drillId: PhysiologicalSigh.drillId, activeSeconds: 300, completed: true),
+            Entry(day: -2, hour: 18, minute: 0, drillId: PeripheralAttention.drillId, activeSeconds: 180, completed: true),
+            Entry(day: -1, hour: 7, minute: 30, drillId: SmoothPursuit.drillId, activeSeconds: 40, completed: true),
+            Entry(day: -1, hour: 21, minute: 30, drillId: BoxBreathing.drillId, activeSeconds: 96, completed: false),
+            Entry(day: 0, hour: 7, minute: 15, drillId: VORCancellation.drillId, activeSeconds: 40, completed: true),
+        ]
         case .v74LastWeek: [
             Entry(day: -9, hour: 18, minute: 0, drillId: Convergence.drillId, activeSeconds: 60, completed: true),
             Entry(day: -11, hour: 8, minute: 0, drillId: StroopClap.drillId, activeSeconds: 45, completed: true),
@@ -129,6 +145,12 @@ public enum QCFixture: String, CaseIterable, Sendable {
                 var r = StroopClapRecord(configuration: .realWorld(.init()), seed: 0, plannedSequence: [], sequenceRulesRelaxed: false)
                 r.activeTrainingMs = activeMs
                 s.stroopClap = r
+            case PhysiologicalSigh.drillId, BoxBreathing.drillId:
+                // Breathing volume only (time and full cycles); protocols, timing and audio are not simulated.
+                var r = BreathRecord(configuration: entry.drillId == BoxBreathing.drillId ? .classicBox(.classic()) : .dailyRegulation(.init()))
+                r.activeTrainingMs = activeMs
+                r.completedCycles = Int(entry.activeSeconds / (entry.drillId == BoxBreathing.drillId ? 16 : 8.8))
+                s.breathwork = r
             default:
                 preconditionFailure("QC fixture without record builder: \(entry.drillId)")
             }
