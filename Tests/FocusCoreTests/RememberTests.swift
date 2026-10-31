@@ -46,7 +46,8 @@ import Testing
 
     @Test func rememberOnlyLeadsToTheReadyScreenOrTheFullInstructions() throws {
         let v = try text("Sources/FocusUI/NeuroLibrary/ExerciseRememberView.swift")
-        #expect(v.contains("Button(\"Weiter zu READY\") { router.show(InstructionGate.readyRoute(flow)) }"))
+        // E5: the reminder replaces itself with the ready screen (no second REMEMBER/READY when going back).
+        #expect(v.contains("Button(\"Weiter zu READY\") { AdaptiveNavigation.replaceTop(with: InstructionGate.readyRoute(flow), router: router) }"))
         #expect(v.contains("router.show(InstructionGate.instructionsRoute(flow))") && v.contains("Label(\"Vollständige Anleitung ansehen\""))
         // Never a training start from REMEMBER, nothing stored.
         for forbidden in ["Session(", "sessionRoute", "saccadeSession", "save(", "markCompleted", "Timer", "withAnimation"] {

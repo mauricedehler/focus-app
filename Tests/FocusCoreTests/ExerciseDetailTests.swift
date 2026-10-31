@@ -44,8 +44,8 @@ import Testing
 
     @Test func everyActionOpensAnExistingFlow() throws {
         let v = try text("Sources/FocusUI/NeuroLibrary/ExerciseDetailView.swift")
-        #expect(v.contains("case PreciseSaccades.drillId: .saccadeModeSelection"))                       // start: existing safe path
-        #expect(v.contains("InstructionGate.instructionsRoute(.saccades(last?.preciseSaccades?.modeId ?? .display))"))   // full instructions
+        #expect(v.contains("guard let mode = LastUsedMode.saccadeMode(sessions: sessions) else { return .saccadeModeSelection }"))   // start (E5): last mode → gate, else mode selection
+        #expect(v.contains("InstructionGate.instructionsRoute(.saccades(LastUsedMode.saccadeMode(sessions: sessions) ?? .display))"))   // full instructions
         #expect(v.contains("router.show(.neuroDrillHistory(profile.drillId))"))                           // real history
         #expect(v.contains("Button(\"Training starten\")") && v.contains("Label(\"Anleitung\"") && v.contains("Label(\"Verlauf\""))
         // Generic page: no drill-specific view code beyond the action table; read-only (no session writes, no timers).

@@ -38,8 +38,9 @@ struct SaccadeInstructionsView: View {
 
     var body: some View {
         DrillInstructionsView(steps: SaccadeInstructions.steps(for: mode),
-                              onFinish: { InstructionGate.markCompleted(.saccades(mode)); router.show(.saccadeReady(mode)) },
-                              onSkip: { router.show(.saccadeReady(mode)) },
+                              // E5: the instructions replace themselves with the ready screen (back never reopens them).
+                              onFinish: { InstructionGate.markCompleted(.saccades(mode)); AdaptiveNavigation.replaceTop(with: .saccadeReady(mode), router: router) },
+                              onSkip: { AdaptiveNavigation.replaceTop(with: .saccadeReady(mode), router: router) },
                               // LEARN: the required instructions cannot be skipped; a voluntary repeat can.
                               allowsSkip: InstructionGate.isCompleted(.saccades(mode)))
             .navigationTitle(mode.displayName)

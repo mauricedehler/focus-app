@@ -76,7 +76,8 @@ struct ExerciseRememberView: View {
 
     private var actions: some View {
         StickyActionBar {
-            Button("Weiter zu READY") { router.show(InstructionGate.readyRoute(flow)) }
+            // Replaces the reminder: back from the ready screen leads to where the user came from, not to REMEMBER again.
+            Button("Weiter zu READY") { AdaptiveNavigation.replaceTop(with: InstructionGate.readyRoute(flow), router: router) }
                 .buttonStyle(PrimaryButtonStyle())
                 .accessibilityHint("Öffnet den Startbildschirm mit allen Sicherheitshinweisen")
             if !dynamicTypeSize.isAccessibilitySize { instructionsButton }

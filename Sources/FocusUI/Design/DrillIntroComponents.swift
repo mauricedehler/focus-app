@@ -581,6 +581,7 @@ struct FocusSegmentedChoice<Value: Hashable>: View {
 /// replay instructions, start.
 struct DrillReadyLayout<Options: View>: View {
     @Environment(AppRouter.self) private var router
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let navigationTitle: String
     let subtitle: String
     /// Instructions of this drill/mode; "Anleitung erneut ansehen" replaces the ready screen with them.
@@ -595,6 +596,16 @@ struct DrillReadyLayout<Options: View>: View {
     /// Set while the session of a drill does not exist yet (BREATH-002 B2): the start button is disabled and the note
     /// says why. Nil for every released drill.
     var startUnavailableNote: String? = nil
+    /// Neuro Library 2.0 (E5): "Modus ändern" – the drill's mode selection, which checks the stage of the newly chosen
+    /// mode again. Nil (default) = no such action: every drill without it keeps its ready screen exactly as before.
+    var changeModeRoute: AppRoute? = nil
+
+    /// Offers "Modus ändern" (opens `route`, the drill's mode selection).
+    func changingMode(to route: AppRoute) -> Self {
+        var copy = self
+        copy.changeModeRoute = route
+        return copy
+    }
 
     var body: some View {
         ScrollView {
@@ -605,7 +616,33 @@ struct DrillReadyLayout<Options: View>: View {
                     Text("Bereit für dein Training").focusFont(.trainingTitle).foregroundStyle(FocusColor.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
-                    Text(subtitle).focusFont(.secondary).foregroundStyle(FocusColor.textSecondary)
+                    if let changeModeRoute {
+                        // E5: the mode with "Modus ändern" right beside it (stacked at large text sizes); the safety
+                        // card below stays the first content block.
+                        let layout = dynamicTypeSize >= .xxLarge
+                            ? AnyLayout(VStackLayout(alignment: .leading, spacing: FocusSpacing.xs))
+                            : AnyLayout(HStackLayout(alignment: .center, spacing: FocusSpacing.s))
+                        layout {
+                            Text(subtitle).focusFont(.secondary).foregroundStyle(FocusColor.textSecondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                            if dynamicTypeSize < .xxLarge { Spacer(minLength: 0) }
+                            Button { AdaptiveNavigation.replaceTop(with: changeModeRoute, router: router) } label: {
+                                Label("Modus ändern", systemImage: "arrow.left.arrow.right")
+                                    .focusFont(.secondary).foregroundStyle(FocusColor.accentText)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .padding(.horizontal, FocusSpacing.s)
+                                    .frame(minHeight: 44)
+                                    .background(FocusColor.surfaceElevated.opacity(0.6), in: Capsule())
+                                    .overlay(Capsule().strokeBorder(FocusColor.hairline, lineWidth: 1))
+                                    .contentShape(Capsule())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Modus ändern, aktuell \(subtitle)")
+                            .accessibilityHint("Öffnet die Modusauswahl")
+                        }
+                    } else {
+                        Text(subtitle).focusFont(.secondary).foregroundStyle(FocusColor.textSecondary)
+                    }
                 }
                 .padding(.horizontal, 4)
                 // Safety first: visible before anything else and before the start button.

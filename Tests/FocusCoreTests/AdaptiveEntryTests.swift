@@ -19,9 +19,11 @@ import Testing
         let lib = try text("Sources/FocusUI/NeuroLibrary/NeuroLibraryViews.swift")
         #expect(lib.contains("InstructionGate.entryRoute(.saccades(m), sessions: sessions)")
                 && lib.contains("NeuroQuickStart.route(for: last, sessions: model.sessions)"))
-        // Detail page: start → mode selection (whose cards use the gate); instructions voluntarily at any time.
+        // Detail page (E5): start through the gate of the last used mode, else the mode selection (whose cards use the
+        // gate); instructions voluntarily at any time.
         let detail = try text("Sources/FocusUI/NeuroLibrary/ExerciseDetailView.swift")
-        #expect(detail.contains("case PreciseSaccades.drillId: .saccadeModeSelection")
+        #expect(detail.contains("guard let mode = LastUsedMode.saccadeMode(sessions: sessions) else { return .saccadeModeSelection }")
+                && detail.contains("return InstructionGate.entryRoute(.saccades(mode), sessions: sessions)")
                 && detail.contains("InstructionGate.instructionsRoute(.saccades("))
         // No saccade entry jumps to the ready screen or a session around the gate.
         for f in ["Sources/FocusUI/NeuroLibrary/NeuroLibraryViews.swift", "Sources/FocusUI/NeuroLibrary/ExerciseDetailView.swift",
@@ -71,7 +73,7 @@ import Testing
     @Test func requiredSaccadeInstructionsCannotBeSkipped() throws {
         let v = try text("Sources/FocusUI/Neuro/PreciseSaccadesIntroViews.swift")
         #expect(v.contains("allowsSkip: InstructionGate.isCompleted(.saccades(mode)))"))
-        #expect(v.contains("onFinish: { InstructionGate.markCompleted(.saccades(mode)); router.show(.saccadeReady(mode)) }"))
+        #expect(v.contains("onFinish: { InstructionGate.markCompleted(.saccades(mode)); AdaptiveNavigation.replaceTop(with: .saccadeReady(mode), router: router) }"))
         let skip = v.components(separatedBy: "onSkip: {")[1].components(separatedBy: "}")[0]
         #expect(!skip.contains("markCompleted"))
         // The seven other drills keep "Überspringen" exactly as before (no allowsSkip argument).

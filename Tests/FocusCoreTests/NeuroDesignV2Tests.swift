@@ -19,8 +19,8 @@ import Testing
         #expect(rootView.contains("case .saccadeSession(let configuration): SaccadeSessionView(configuration: configuration)"))
         let intro = try text("Sources/FocusUI/Neuro/PreciseSaccadesIntroViews.swift")
         #expect(try text("Sources/FocusUI/NeuroLibrary/ExerciseDetailView.swift")
-            .contains("case PreciseSaccades.drillId: .saccadeModeSelection"))                // detail → mode selection
-        #expect(intro.contains("router.show(.saccadeReady(mode))"))                         // instructions → ready (also skip)
+            .contains("guard let mode = LastUsedMode.saccadeMode(sessions: sessions) else { return .saccadeModeSelection }"))   // detail → mode selection without a last mode
+        #expect(intro.contains("AdaptiveNavigation.replaceTop(with: .saccadeReady(mode), router: router)"))   // instructions → ready (also skip)
         let views = try text("Sources/FocusUI/Neuro/PreciseSaccadesViews.swift")
         #expect(views.contains("router.show(.saccadeSession(.display(configuration)))")
             && views.contains("router.show(.saccadeSession(.realWorld(RealWorldSaccadeConfiguration())))"))

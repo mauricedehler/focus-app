@@ -151,6 +151,7 @@ struct DisplaySaccadePreparationView: View {
         } onStart: {
             router.show(.saccadeSession(.display(configuration)))
         }
+        .changingMode(to: .saccadeModeSelection)
     }
 
     private var configuration: DisplaySaccadeConfiguration {
@@ -188,6 +189,7 @@ struct RealWorldSaccadePreparationView: View {
         } onStart: {
             router.show(.saccadeSession(.realWorld(RealWorldSaccadeConfiguration())))
         }
+        .changingMode(to: .saccadeModeSelection)
     }
 
     /// Protocol texts (single source for instructions and ready screen).

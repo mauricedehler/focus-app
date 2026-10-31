@@ -72,3 +72,25 @@ public enum TrainingExperience {
         sessions.filter { $0.phase == .completed && $0.drill?.drillId == drillId && modeKey(of: $0) == mode }.count
     }
 }
+
+/// The last known mode choice of a drill (Step E5) – deliberately separate from `TrainingExperience`: it describes the
+/// user's last choice, not their experience, so a session that ended early may set it (it never changes the stage
+/// count). Not a clearance to train again: every entry still goes through the stage and the ready screen.
+public enum LastUsedMode {
+    /// Mode of the most recent *ended* session (completed or aborted) of the drill whose record stores a mode that is
+    /// still one of `validModes`. Unfinished sessions (open recovery), sessions without a stored mode or with an unknown
+    /// mode are skipped; sessions in the trash are not part of `sessions`. nil = no reliable last choice.
+    public static func mode(drillId: String, validModes: Set<String>, sessions: [SessionRecord]) -> String? {
+        sessions
+            .filter { $0.drill?.drillId == drillId && $0.phase.isTerminal }
+            .sorted { $0.createdAt > $1.createdAt }
+            .lazy.compactMap { TrainingExperience.modeKey(of: $0) }
+            .first { validModes.contains($0) }
+    }
+
+    /// Präzise Sakkaden: the last valid saccade mode.
+    public static func saccadeMode(sessions: [SessionRecord]) -> SaccadeMode? {
+        mode(drillId: PreciseSaccades.drillId, validModes: Set(SaccadeMode.allCases.map(\.rawValue)), sessions: sessions)
+            .flatMap(SaccadeMode.init(rawValue:))
+    }
+}

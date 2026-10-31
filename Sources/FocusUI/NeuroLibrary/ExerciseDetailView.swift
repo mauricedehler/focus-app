@@ -9,20 +9,24 @@ import FocusCore
 
 /// Where the actions of a detail page lead (existing routes only).
 enum ExerciseActions {
-    /// "Training starten": the drill's existing safe path (mode selection → instructions or ready screen).
-    static func startRoute(drillId: String) -> AppRoute {
+    /// "Training starten": with a known last mode straight through the adaptive entry of that mode (LEARN →
+    /// instructions, REMEMBER → reminder, TRAIN → ready screen); without one the mode selection (whose cards use the
+    /// same entry).
+    static func startRoute(drillId: String, sessions: [SessionRecord]) -> AppRoute {
         switch drillId {
-        case PreciseSaccades.drillId: .saccadeModeSelection
-        default: .neuroDrill(drillId)
+        case PreciseSaccades.drillId:
+            guard let mode = LastUsedMode.saccadeMode(sessions: sessions) else { return .saccadeModeSelection }
+            return InstructionGate.entryRoute(.saccades(mode), sessions: sessions)
+        default:
+            return .neuroDrill(drillId)
         }
     }
 
-    /// "Anleitung": the complete instructions of the last completed mode (display mode if never trained).
+    /// "Anleitung": the complete instructions of the last used mode (display mode if none), voluntarily.
     static func instructionsRoute(drillId: String, sessions: [SessionRecord]) -> AppRoute {
         switch drillId {
         case PreciseSaccades.drillId:
-            let last = NeuroLibraryActivity.lastCompleted(drillIds: [drillId], sessions: sessions)
-            return InstructionGate.instructionsRoute(.saccades(last?.preciseSaccades?.modeId ?? .display))
+            return InstructionGate.instructionsRoute(.saccades(LastUsedMode.saccadeMode(sessions: sessions) ?? .display))
         default:
             return .neuroDrill(drillId)
         }
@@ -91,7 +95,7 @@ struct ExerciseDetailView: View {
     /// fixed; instructions and history move to the end of the page (stacked), so the content keeps room to scroll.
     private var actions: some View {
         StickyActionBar {
-            Button("Training starten") { router.show(ExerciseActions.startRoute(drillId: profile.drillId)) }
+            Button("Training starten") { router.show(ExerciseActions.startRoute(drillId: profile.drillId, sessions: model.sessions)) }
                 .buttonStyle(PrimaryButtonStyle())
             if !dynamicTypeSize.isAccessibilitySize { secondaryActions }
         }

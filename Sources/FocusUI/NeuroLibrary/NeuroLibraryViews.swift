@@ -72,7 +72,10 @@ enum NeuroQuickStart {
         let id = session.drill?.drillId ?? ""
         switch id {
         case PreciseSaccades.drillId:
-            if let m = session.preciseSaccades?.modeId { return InstructionGate.entryRoute(.saccades(m), sessions: sessions) }
+            // Last used mode (may be newer than the last completed session); stage of exactly that mode.
+            if let m = LastUsedMode.saccadeMode(sessions: sessions) ?? session.preciseSaccades?.modeId {
+                return InstructionGate.entryRoute(.saccades(m), sessions: sessions)
+            }
         case Convergence.drillId:
             return InstructionGate.entryRoute(.convergence)
         case PeripheralAttention.drillId:
