@@ -641,3 +641,28 @@ Simulator-Messung (18 Pro Max): Speicher +11 MB mit Landschaft; CPU im Simulator
 - Kein Bildnachweis mehr auf dem Session-Bildschirm; vollständig unter Profil › Über & Sicherheit › Bildnachweise,
   die Option „Landschaft“ nennt den Ort. Rechtliche Bestätigung vor App-Store-Release offen (docs/IMAGE_CREDITS.md).
 - Geräte-Vergleichsmessung ohne Landschaft: **offen**.
+
+### 19.3 Performance-Prüfung V9 auf dem Gerät – BESTANDEN (2026-10-30, iPhone 16 Pro, iOS 27.0.1, Build `68603a3`)
+
+Instruments (Animation Hitches, Activity Monitor), je 20 s, synthetische QC-Daten, Installation vor und nach jeder
+Messung geprüft (gleicher Installationspfad), Gerät während der Messung unbenutzt, Auto-Lock „Nie“. Nur Messungen
+derselben Version; ungültige Läufe (Display-Dimming 60 Hz, fremde Vordergrund-App, fremde Installation einer
+parallelen Session um 23:09) verworfen und kontrolliert wiederholt.
+
+| | Wave ohne | Wave mit Landschaft | Square ohne | Square mit Landschaft |
+|---|---|---|---|---|
+| Bildrate (Median) | 120 Hz | 120 Hz | 120 Hz | 120 Hz |
+| Ausgelassene Frames / 20 s | 2 | 2 | 5 (Phasenwechsel) | 5 (Phasenwechsel) |
+| App-Zeit je Frame p50 / p95 / max | 1,65 / 2,72 / 13,3 ms | 1,80 / 2,69 / 15,4 ms | 2,23 / 3,09 / 19,0 ms | 1,96 / 2,70 / 22,3 ms |
+| CPU (Median) | 19,1 % | 19,4 % | 25,2 % | 23,7 % |
+| Speicher (Median) | 23,9 MiB | 29,6 MiB | 24,0 MiB | 29,9 MiB |
+
+Ergebnis: Die Landschaft verursacht keinen relevanten Performance-Nachteil (Bildrate, Frame-Zeiten und Hitches gleich,
+CPU im Rahmen der Streuung, +6 MiB Speicher für das dekodierte Foto). Der einzelne ausgelassene Frame je
+Box-Phasenwechsel (alle 4 s) tritt identisch ohne Landschaft auf (Text-/Layout-Aktualisierung beim Phasenwechsel);
+keine Optimierung vorgenommen.
+
+**Weiterhin OFFEN – vollständige Geräte- und Accessibility-Abnahme V9:** Bildqualität auf dem OLED, Haptik,
+Abschlusston, Pause/Fortsetzen durch echte Berührung, VoiceOver, AX-Pause-Leiste auf dem Gerät (manuelle Prüfung
+durch den Nutzer). Navigationsbeobachtung (Custom-Box-Startbildschirm, 16:03) nicht reproduziert; vermutlich
+Nutzereingabe während der Automatisierung.
