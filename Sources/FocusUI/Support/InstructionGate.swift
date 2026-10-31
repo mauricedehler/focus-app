@@ -110,6 +110,19 @@ enum InstructionGate {
         }
     }
 
+    /// REMEMBER screen of a flow, nil = none (the stage then leads to the ready screen). Only flows whose profile has
+    /// approved reminder texts for this mode (rollout: Präzise Sakkaden, both modes).
+    static func rememberRoute(_ flow: Flow) -> AppRoute? {
+        switch flow {
+        case .saccades(let mode):
+            ExerciseProfile.saccades.reminder(mode: mode.rawValue) != nil ? .saccadeRemember(mode) : nil
+        default: nil
+        }
+    }
+
+    /// The mode raw value of a flow, as in the reminder texts and the session records.
+    static func modeKey(_ flow: Flow) -> String { instructionProtocol(flow).mode }
+
     /// Where "prepare" leads now – for every entry point (mode cards, Weitertrainieren, detail page): `AdaptiveEntry`.
     /// `sessions`: the stored sessions (needed for the stage of adaptive flows; ignored by the previous gate).
     static func entryRoute(_ flow: Flow, sessions: [SessionRecord] = []) -> AppRoute {

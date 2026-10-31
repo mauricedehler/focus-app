@@ -38,7 +38,9 @@ import Testing
         let train = entry.components(separatedBy: "case .train:")[1].components(separatedBy: "case nil:")[0]
         let legacy = entry.components(separatedBy: "case nil:")[1]
         #expect(learn.contains("return InstructionGate.instructionsRoute(flow)"))
-        #expect(remember.contains("return InstructionGate.readyRoute(flow)") && train.contains("return InstructionGate.readyRoute(flow)"))
+        // REMEMBER: the reminder where approved texts exist, otherwise the ready screen; TRAIN: the ready screen.
+        #expect(remember.contains("return InstructionGate.rememberRoute(flow) ?? InstructionGate.readyRoute(flow)")
+                && train.contains("return InstructionGate.readyRoute(flow)"))
         // Never straight into a running training; the ready screen keeps the complete safety notice first.
         #expect(!entry.contains("Session(") && !entry.contains("sessionRoute"))
         let ready = try text("Sources/FocusUI/Design/DrillIntroComponents.swift").components(separatedBy: "struct DrillReadyLayout")[1]

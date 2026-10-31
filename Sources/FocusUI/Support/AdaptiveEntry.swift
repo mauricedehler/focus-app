@@ -20,9 +20,9 @@ enum AdaptiveEntry {
             // Required instructions, without "Überspringen" until they were worked through (SaccadeInstructionsView).
             return InstructionGate.instructionsRoute(flow)
         case .remember:
-            // E4 adds the short reminder in front; until then, and always afterwards, the ready screen with its full
-            // safety notice comes before the training.
-            return InstructionGate.readyRoute(flow)
+            // The short reminder (E4) where approved texts exist; it only ever continues to the ready screen with its
+            // full safety notice – never into a training.
+            return InstructionGate.rememberRoute(flow) ?? InstructionGate.readyRoute(flow)
         case .train:
             return InstructionGate.readyRoute(flow)
         case nil:

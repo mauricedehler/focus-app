@@ -136,6 +136,7 @@ public struct RootView: View {
         case .saccadePreparation(let mode): SaccadeInstructionsView(mode: mode)
         case .saccadeReady(.display): DisplaySaccadePreparationView()
         case .saccadeReady(.realWorld): RealWorldSaccadePreparationView()
+        case .saccadeRemember(let mode): ExerciseRememberView(profile: .saccades, flow: .saccades(mode))
         case .saccadeSession(let configuration): SaccadeSessionView(configuration: configuration)
         case .convergenceSession(let configuration): ConvergenceSessionView(configuration: configuration)
         case .peripheralPreparation(let mode): PeripheralInstructionsView(mode: mode)
@@ -143,7 +144,7 @@ public struct RootView: View {
         case .peripheralReady(.realWorld): PeripheralRealWorldPreparationView()
         case .peripheralSession(let configuration): PeripheralSessionView(configuration: configuration)
         #else
-        case .neuroArea, .neuroDrill, .neuroDrillHistory, .saccadeModeSelection, .saccadePreparation, .saccadeReady, .saccadeSession, .convergenceSession,
+        case .neuroArea, .neuroDrill, .neuroDrillHistory, .saccadeModeSelection, .saccadePreparation, .saccadeReady, .saccadeRemember, .saccadeSession, .convergenceSession,
              .peripheralPreparation, .peripheralSession, .convergenceInstructions, .convergenceReady, .peripheralModeSelection,
              .peripheralReady, .trash, .stroopModeSelection, .stroopInstructions, .stroopReady, .stroopSession,
              .vorModeSelection, .vorInstructions, .vorReady, .vorSession,
@@ -229,6 +230,7 @@ enum QCLaunch {
             case "modes": router.show(.saccadeModeSelection)
             case "steps": router.show(.saccadePreparation(mode))
             case "ready": router.show(.saccadeReady(mode))
+            case "remember": router.show(.saccadeRemember(mode))                          // Neuro Library 2.0 E4
             case "csteps": router.show(.convergenceInstructions)
             case "cready": router.show(.convergenceReady)
             case "cstart": router.show(.convergenceSession(ConvergenceConfiguration()))   // QC only: result screen without taps

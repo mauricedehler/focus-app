@@ -13,6 +13,13 @@ public struct ExerciseProfile: Sendable, Hashable {
         public let value: String
     }
 
+    /// One numbered point of the REMEMBER screen (Step E4). `isSafety`: the stop criteria (warm-gold safety accent).
+    public struct ReminderPoint: Sendable, Hashable {
+        public let label: String
+        public let text: String
+        public let isSafety: Bool
+    }
+
     public let drillId: String
     public let title: String
     public let subtitle: String
@@ -21,6 +28,10 @@ public struct ExerciseProfile: Sendable, Hashable {
     public let why: String
     /// What the app measures and stores (the drill's existing note, unchanged).
     public let measurementNote: String
+    /// REMEMBER points per mode raw value (approved texts, exact); empty = no REMEMBER screen (ready screen instead).
+    public let reminders: [String: [ReminderPoint]]
+
+    public func reminder(mode: String) -> [ReminderPoint]? { reminders[mode].flatMap { $0.isEmpty ? nil : $0 } }
 
     public static func profile(for drillId: String) -> ExerciseProfile? { all[drillId] }
 
@@ -43,8 +54,29 @@ public struct ExerciseProfile: Sendable, Hashable {
             + "beispielsweise beim Lesen oder im Sport.\n\n"
             + "In dieser Übung trainierst du kontrollierte Blickwechsel und die anschließende ruhige Fixation.\n\n"
             + "Ob dieses Training auch deine allgemeine Konzentration verbessert, ist wissenschaftlich noch nicht ausreichend geklärt.",
-        measurementNote: "Ohne Eye-Tracking misst die App keine Augenbewegungen. Gespeichert werden nur Trainingsparameter und deine Rückmeldung."
+        measurementNote: "Ohne Eye-Tracking misst die App keine Augenbewegungen. Gespeichert werden nur Trainingsparameter und deine Rückmeldung.",
+        // REMEMBER texts approved by the user (31.10.2026), checked against the protocol texts; point 03 is the
+        // protocol's stop sentence unchanged (SaccadeTexts.safety), so REMEMBER and READY never differ.
+        reminders: [
+            SaccadeMode.display.rawValue: [
+                ReminderPoint(label: "Haltung", text: "Halte das Gerät im Querformat etwa 50–60 cm vor dir. Halte deinen Kopf entspannt und möglichst ruhig.",
+                              isSafety: false),
+                ReminderPoint(label: "Ausführung", text: "Wechsle erst zum anderen Punkt, wenn du das Ziel scharf und sauber siehst. Du bestimmst den "
+                              + "Rhythmus – Präzision ist wichtiger als Geschwindigkeit.", isSafety: false),
+                ReminderPoint(label: "Sicherheit", text: stopSentence, isSafety: true),
+            ],
+            SaccadeMode.realWorld.rawValue: [
+                ReminderPoint(label: "Vorbereitung", text: "Strecke beide Arme nach vorne, die Daumen nach oben. Die Daumennägel sind auf Augenhöhe, "
+                              + "etwa 20–25 cm auseinander.", isSafety: false),
+                ReminderPoint(label: "Ausführung", text: "Wechsle erst zum anderen Daumennagel, wenn du das Ziel klar und scharf siehst – in deinem "
+                              + "eigenen Tempo. Halte den Kopf ruhig, ohne den Nacken anzuspannen.", isSafety: false),
+                ReminderPoint(label: "Sicherheit", text: stopSentence, isSafety: true),
+            ],
+        ]
     )
+
+    /// The saccade protocol's stop sentence (identical to `SaccadeTexts.safety`, tested).
+    static let stopSentence = "Beende die Übung bei Schwindel, Doppelbildern, Kopfschmerzen oder deutlichen Augenbeschwerden."
 
     /// "30 Sekunden" when every mode lasts the same, otherwise "30–60 Sekunden".
     static func durationText(seconds: [Double]) -> String {

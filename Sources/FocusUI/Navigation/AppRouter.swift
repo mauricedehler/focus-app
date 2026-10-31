@@ -20,6 +20,8 @@ public enum AppRoute: Hashable, Sendable {
     case saccadeModeSelection
     case saccadePreparation(SaccadeMode)
     case saccadeReady(SaccadeMode)
+    /// Neuro Library 2.0 (E4): REMEMBER – the short reminder before the ready screen (instructions done, < 2 sessions).
+    case saccadeRemember(SaccadeMode)
     case saccadeSession(SaccadeModeConfiguration)
     /// Konvergenz & Divergenz: training (preparation → training → optional relaxation → result).
     case convergenceSession(ConvergenceConfiguration)
