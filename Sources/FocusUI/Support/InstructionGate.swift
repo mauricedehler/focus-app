@@ -12,13 +12,30 @@ enum InstructionGate {
         case breath(BreathMode)
     }
 
-    static let store: InstructionCompletionStore = {
+    /// Both stores on one preferences domain, created once. QC fixture runs keep their own (cleared once per run); the
+    /// real "instructions completed" flags stay untouched.
+    private static let stores: (legacy: InstructionCompletionStore, status: InstructionStatusStore) = {
+        var defaults = UserDefaults.standard
         #if DEBUG
-        // QC fixture runs keep their own preferences; the real "instructions completed" flags stay untouched.
-        if let name = QCFixture.requestedName() { return InstructionCompletionStore(defaults: QCFixture.isolatedDefaults(for: name)) }
+        if let name = QCFixture.requestedName() { defaults = QCFixture.isolatedDefaults(for: name) }
         #endif
-        return InstructionCompletionStore()
+        return (InstructionCompletionStore(defaults: defaults), InstructionStatusStore(defaults: defaults))
     }()
+
+    /// Legacy flags (drill × mode × text fingerprint): every drill not yet on the adaptive entry, and the source of the
+    /// one-time migration.
+    static var store: InstructionCompletionStore { stores.legacy }
+
+    /// v2 status (drill × mode × explicit version) of the drills on the adaptive entry (Step E).
+    static var statusStore: InstructionStatusStore { stores.status }
+
+    /// The explicit instruction requirement of this flow, nil = previous gate (rollout: Präzise Sakkaden only).
+    static func requirement(_ flow: Flow) -> InstructionRequirement? {
+        switch flow {
+        case .saccades(let mode): InstructionRequirement.requirement(drillId: PreciseSaccades.drillId, mode: mode.rawValue)
+        default: nil
+        }
+    }
 
     static func steps(_ flow: Flow) -> [InstructionStep] {
         switch flow {
@@ -93,15 +110,27 @@ enum InstructionGate {
         }
     }
 
-    /// Where "prepare" leads now.
-    static func entryRoute(_ flow: Flow) -> AppRoute {
-        store.isCompleted(instructionProtocol(flow)) ? readyRoute(flow) : instructionsRoute(flow)
+    /// Where "prepare" leads now – for every entry point (mode cards, Weitertrainieren, detail page): `AdaptiveEntry`.
+    /// `sessions`: the stored sessions (needed for the stage of adaptive flows; ignored by the previous gate).
+    static func entryRoute(_ flow: Flow, sessions: [SessionRecord] = []) -> AppRoute {
+        AdaptiveEntry.route(flow, sessions: sessions)
     }
 
-    /// Instructions of this flow (current protocol version) were worked through before.
-    static func isCompleted(_ flow: Flow) -> Bool { store.isCompleted(instructionProtocol(flow)) }
+    /// The required instructions of this flow were worked through completely (adaptive: current explicit version,
+    /// after the one-time migration; previous gate: current text fingerprint).
+    static func isCompleted(_ flow: Flow) -> Bool {
+        if let requirement = requirement(flow) {
+            statusStore.migrateLegacyIfNeeded(requirement, legacy: instructionProtocol(flow), legacyStore: store)
+            return (statusStore.completedVersion(drillId: requirement.drillId, mode: requirement.mode) ?? 0) >= requirement.version
+        }
+        return store.isCompleted(instructionProtocol(flow))
+    }
 
-    /// Only when the last step was finished – never on "Überspringen".
-    static func markCompleted(_ flow: Flow) { store.markCompleted(instructionProtocol(flow)) }
+    /// Only when the last step was finished – never on "Überspringen". Adaptive flows record the explicit version and
+    /// keep writing the legacy flag as well (rollback stays possible).
+    static func markCompleted(_ flow: Flow) {
+        if let requirement = requirement(flow) { statusStore.markCompleted(requirement) }
+        store.markCompleted(instructionProtocol(flow))
+    }
 }
 #endif

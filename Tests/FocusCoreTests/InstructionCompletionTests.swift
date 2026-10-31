@@ -44,9 +44,9 @@ import Testing
         #expect(c.contains("index == steps.count - 1 ? onFinish() : go(index + 1)"))     // completion only on the last step
         // All three entries go through the gate; the store is UserDefaults only, never part of a session.
         #expect(try text("Sources/FocusUI/Convergence/ConvergenceViews.swift").contains("router.show(InstructionGate.entryRoute(.convergence))"))
-        for f in ["Sources/FocusUI/Neuro/PreciseSaccadesViews.swift", "Sources/FocusUI/Peripheral/PeripheralViews.swift"] {
-            #expect(try text(f).contains("router.show(InstructionGate.entryRoute(flow))"), "\(f)")
-        }
+        #expect(try text("Sources/FocusUI/Peripheral/PeripheralViews.swift").contains("router.show(InstructionGate.entryRoute(flow))"))
+        // Präzise Sakkaden (adaptive entry, Step E3): the same gate, with the sessions for the stage.
+        #expect(try text("Sources/FocusUI/Neuro/PreciseSaccadesViews.swift").contains("router.show(InstructionGate.entryRoute(flow, sessions: model.sessions))"))
         let record = try text("Sources/FocusCore/Records/SessionRecord.swift")
         #expect(!record.contains("instruction") && !record.contains("Instruction"))
     }

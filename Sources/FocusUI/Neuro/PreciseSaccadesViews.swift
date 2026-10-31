@@ -63,6 +63,7 @@ enum SaccadeTexts {
 /// Two equal options; nothing is preselected. Comes after the introduction, before the mode's instructions.
 struct PreciseSaccadesModeSelectionView: View {
     @Environment(AppRouter.self) private var router
+    @Environment(AppModel.self) private var model
 
     var body: some View {
         ScrollView {
@@ -85,7 +86,7 @@ struct PreciseSaccadesModeSelectionView: View {
     }
 
     private func modeCard(title: String, text: String, button: String, visual: NeuroVisual, flow: InstructionGate.Flow) -> some View {
-        Button { router.show(InstructionGate.entryRoute(flow)) } label: {
+        Button { router.show(InstructionGate.entryRoute(flow, sessions: model.sessions)) } label: {
             FocusCard {
                 NeuroIllustration(visual: visual).frame(maxWidth: .infinity).frame(height: 84)
                 Text(title).focusFont(.cardTitle).foregroundStyle(FocusColor.textPrimary).padding(.top, FocusSpacing.m)

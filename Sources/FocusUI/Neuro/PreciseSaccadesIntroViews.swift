@@ -39,7 +39,9 @@ struct SaccadeInstructionsView: View {
     var body: some View {
         DrillInstructionsView(steps: SaccadeInstructions.steps(for: mode),
                               onFinish: { InstructionGate.markCompleted(.saccades(mode)); router.show(.saccadeReady(mode)) },
-                              onSkip: { router.show(.saccadeReady(mode)) })
+                              onSkip: { router.show(.saccadeReady(mode)) },
+                              // LEARN: the required instructions cannot be skipped; a voluntary repeat can.
+                              allowsSkip: InstructionGate.isCompleted(.saccades(mode)))
             .navigationTitle(mode.displayName)
             .navigationBarTitleDisplayMode(.inline)
     }

@@ -68,11 +68,11 @@ enum NeuroLibraryArt {
 /// worked through, otherwise straight to the ready screen of that mode (existing `InstructionGate`). A drill without a
 /// stored mode opens its introduction.
 enum NeuroQuickStart {
-    static func route(for session: SessionRecord) -> AppRoute {
+    static func route(for session: SessionRecord, sessions: [SessionRecord]) -> AppRoute {
         let id = session.drill?.drillId ?? ""
         switch id {
         case PreciseSaccades.drillId:
-            if let m = session.preciseSaccades?.modeId { return InstructionGate.entryRoute(.saccades(m)) }
+            if let m = session.preciseSaccades?.modeId { return InstructionGate.entryRoute(.saccades(m), sessions: sessions) }
         case Convergence.drillId:
             return InstructionGate.entryRoute(.convergence)
         case PeripheralAttention.drillId:
@@ -111,7 +111,7 @@ struct NeuroLibraryView: View {
                         NeuroSectionTitle(text: "Weitertrainieren")
                         ContinueTrainingCard(drill: drill, detail: "Zuletzt: \(NeuroLibraryActivity.dayLabel(last.createdAt, now: now))",
                                              hint: "Öffnet die Vorbereitung im zuletzt trainierten Modus") {
-                            router.show(NeuroQuickStart.route(for: last))
+                            router.show(NeuroQuickStart.route(for: last, sessions: model.sessions))
                         }
                     } else if let first = drills.first {
                         // First use: no completed neuro session yet – the first drill of the library, through its introduction.
