@@ -6,13 +6,15 @@ import SwiftUI
 // the screen through soft edge fades instead of a visible image border. Illustrative only: the luminous points are art,
 // not a depiction of measured or selectively activated brain regions.
 
+/// Asset names use their own prefix "nl2-": the line-art lookup `NeuroAsset` loads "neuro-<visual>" renderings, so a
+/// "neuro-saccades" artwork would silently replace the saccade line art of the instructions.
 enum NeuroArtwork: String, CaseIterable, Sendable {
-    case libraryHero = "neuro-library-hero"
-    case saccades = "neuro-saccades"
-    case visualControl = "neuro-area-visual"
-    case vestibularControl = "neuro-area-vestibular"
-    case cognitiveControl = "neuro-area-cognitive"
-    case sensorimotorControl = "neuro-area-sensorimotor"
+    case libraryHero = "nl2-library-hero"
+    case saccades = "nl2-saccades"
+    case visualControl = "nl2-area-visual"
+    case vestibularControl = "nl2-area-vestibular"
+    case cognitiveControl = "nl2-area-cognitive"
+    case sensorimotorControl = "nl2-area-sensorimotor"
 
     var image: Image { Image(rawValue, bundle: .module) }
 

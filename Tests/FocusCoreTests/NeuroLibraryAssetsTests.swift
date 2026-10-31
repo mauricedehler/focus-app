@@ -11,8 +11,8 @@ import Testing
     private func text(_ path: String) throws -> String { try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8) }
 
     private let assets: [(name: String, width: Int)] = [
-        ("neuro-library-hero", 1672), ("neuro-saccades", 1320), ("neuro-area-visual", 1320),
-        ("neuro-area-vestibular", 1320), ("neuro-area-cognitive", 1320), ("neuro-area-sensorimotor", 1320),
+        ("nl2-library-hero", 1672), ("nl2-saccades", 1320), ("nl2-area-visual", 1320),
+        ("nl2-area-vestibular", 1320), ("nl2-area-cognitive", 1320), ("nl2-area-sensorimotor", 1320),
     ]
 
     @Test func everyArtworkIsBundledSharpAndCompact() throws {
@@ -50,6 +50,11 @@ import Testing
         let art = try text("Sources/FocusUI/Design/NeuroArtwork.swift")
         for asset in assets { #expect(art.contains("\"\(asset.name)\""), "\(asset.name)") }
         #expect(art.contains("Image(rawValue, bundle: .module)") && !art.contains("systemName"))
+        // Own prefix: never in the "neuro-<visual>" namespace of the line-art renderings (NeuroAsset), so no artwork can
+        // replace a line drawing of the instructions (regression: "neuro-saccades").
+        #expect(try text("Sources/FocusUI/Design/NeuroLineArt.swift").contains("UIImage(named: \"neuro-\\(visual.rawValue)\\(suffix)\""))
+        let catalog = try FileManager.default.contentsOfDirectory(atPath: root.appendingPathComponent("Sources/FocusUI/Resources/NeuroLibrary.xcassets").path)
+        #expect(catalog.filter { $0.hasSuffix(".imageset") }.allSatisfy { $0.hasPrefix("nl2-") } && catalog.contains("nl2-saccades.imageset"))
         let descriptions = art.components(separatedBy: "var accessibilityDescription: String {")[1].components(separatedBy: "\n    }\n")[0]
         for claim in ["aktiv", "stärkt", "verbessert", "Dopamin", "Frontallappen", "Gehirn"] { #expect(!descriptions.contains(claim), "\(claim)") }
         // Decorative unless asked otherwise: the surrounding text carries the meaning.

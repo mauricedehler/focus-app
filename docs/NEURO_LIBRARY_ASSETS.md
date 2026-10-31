@@ -34,6 +34,9 @@ Erzeugt mit `design/neuro-library/make_neuro_library_assets.sh` (prüft die SHA-
 beschnitten gezeigt), alle anderen 1320 px (Breite iPhone Pro Max @3x). Zusammen ca. 1,9 MB statt 13 MB.
 Speicher: dekodiert ca. 6 MB (Hero) bzw. 4 MB je Motiv.
 
+Asset-Namen mit eigenem Präfix `nl2-` (nicht `neuro-`: dieser Namensraum gehört den Strichzeichnungen von
+`NeuroAsset`; `neuro-saccades` hatte die Sakkaden-Strichzeichnung der Anleitung verdrängt, behoben in Step E).
+
 Darstellung ausschließlich über `NeuroArtworkView` (`Sources/FocusUI/Design/NeuroArtwork.swift`): Fokuspunkt und Zoom
 bestimmen den Ausschnitt, weiche Kantenverläufe lassen den dunklen Bildhintergrund in Karte oder Bildschirm übergehen.
 Standardmäßig dekorativ für VoiceOver (der Kartentext trägt die Information); beschreibende Labels ohne Wirkungsaussagen.

@@ -11,7 +11,7 @@ OUT=../../Sources/FocusUI/Resources/NeuroLibrary.xcassets
 declare -a NAMES=(01_neuro_library_hero 02_sakkaden 03_visuelle_kontrolle 04_vestibulaere_kontrolle 05_kognitive_kontrolle_pfc 06_sensomotorische_kontrolle)
 declare -a SHA1=(fafcf0d5c7264982bcb1561e72b44af5ebe4f416 fdadfa9df24e4f4aa99810a92007c2f2482b58c7 ea50e897bf715d47f439612172709289e9e473cc
                  c0a41262103e77b82a3f0230876960176de0c713 e7fc07986d3d1a4027241c4d9f7044389f3dffc0 99334b132b0845ee56670d4cfb916c85611cec98)
-declare -a ASSET=(neuro-library-hero neuro-saccades neuro-area-visual neuro-area-vestibular neuro-area-cognitive neuro-area-sensorimotor)
+declare -a ASSET=(nl2-library-hero nl2-saccades nl2-area-visual nl2-area-vestibular nl2-area-cognitive nl2-area-sensorimotor)
 declare -a WIDTH=(1672 1320 1320 1320 1320 1320)
 
 mkdir -p "$OUT"
