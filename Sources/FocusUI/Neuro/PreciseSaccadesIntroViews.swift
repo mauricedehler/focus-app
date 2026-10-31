@@ -2,23 +2,9 @@
 import SwiftUI
 import FocusCore
 
-// Präzise Sakkaden – premium introduction: introduction → mode selection → instructions (for the chosen mode) →
-// ready → existing training screen. Every instruction text is an unchanged protocol text from
+// Präzise Sakkaden: detail page (ExerciseDetailView, Neuro Library 2.0) → mode selection → instructions (for the
+// chosen mode) → ready → existing training screen. Every instruction text is an unchanged protocol text from
 // `DisplaySaccadePreparationView` / `RealWorldSaccadePreparationView` / `SaccadeTexts`; only the short step titles are new.
-
-struct PreciseSaccadesIntroductionView: View {
-    @Environment(AppRouter.self) private var router
-
-    var body: some View {
-        DrillDiscoverView(
-            number: "01", title: "Präzise Sakkaden", category: PreciseSaccades.drill.category.shortDisplayName, visual: .saccades,
-            tiles: [("Dauer", "30 Sekunden"), ("Trainingsziel", "Kontrollierte Blickwechsel"), ("Equipment", "iPhone oder deine Daumen")],
-            description: "Gezielte horizontale Blickwechsel zwischen zwei Zielen mit anschließender ruhiger Fixation.",
-            note: SaccadeTexts.noMeasurement,
-            onPrepare: { router.show(.saccadeModeSelection) },
-            onHistory: { router.show(.neuroDrillHistory(PreciseSaccades.drillId)) }, drillId: PreciseSaccades.drillId)
-    }
-}
 
 /// Instructions for the chosen mode. Step titles are new; all paragraphs are the protocol texts, complete.
 enum SaccadeInstructions {

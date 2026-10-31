@@ -119,7 +119,8 @@ public struct RootView: View {
         case .peripheralModeSelection: PeripheralModeSelectionView()
         case .convergenceInstructions: ConvergenceInstructionsView()
         case .convergenceReady: ConvergenceReadyView()
-        case .neuroDrill(PreciseSaccades.drillId): PreciseSaccadesIntroductionView()
+        // Neuro Library 2.0, Step D: premium detail page (drills with an ExerciseProfile).
+        case .neuroDrill(PreciseSaccades.drillId): ExerciseDetailView(profile: .saccades)
         // V7.5: an unknown drill id never opens another drill – a calm notice with the normal back navigation instead.
         case .neuroDrill(let id): UnavailableDrillView(drillId: id)
         case .saccadeModeSelection: PreciseSaccadesModeSelectionView()

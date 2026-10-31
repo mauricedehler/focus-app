@@ -8,17 +8,18 @@ import Testing
     let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
     private func text(_ path: String) throws -> String { try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8) }
 
-    /// Flow: card → introduction → mode selection → instructions (chosen mode) → ready → existing training screen.
+    /// Flow: card → detail page (Neuro Library 2.0) → mode selection → instructions (chosen mode) → ready → training.
     @Test func saccadeIntroductionFlowOrder() throws {
         let rootView = try text("Sources/FocusUI/Navigation/RootView.swift")
-        #expect(rootView.contains("case .neuroDrill(PreciseSaccades.drillId): PreciseSaccadesIntroductionView()"))
+        #expect(rootView.contains("case .neuroDrill(PreciseSaccades.drillId): ExerciseDetailView(profile: .saccades)"))
         #expect(rootView.contains("case .saccadeModeSelection: PreciseSaccadesModeSelectionView()"))
         #expect(rootView.contains("case .saccadePreparation(let mode): SaccadeInstructionsView(mode: mode)"))
         #expect(rootView.contains("case .saccadeReady(.display): DisplaySaccadePreparationView()")
             && rootView.contains("case .saccadeReady(.realWorld): RealWorldSaccadePreparationView()"))
         #expect(rootView.contains("case .saccadeSession(let configuration): SaccadeSessionView(configuration: configuration)"))
         let intro = try text("Sources/FocusUI/Neuro/PreciseSaccadesIntroViews.swift")
-        #expect(intro.contains("router.show(.saccadeModeSelection)"))                       // intro → mode selection
+        #expect(try text("Sources/FocusUI/NeuroLibrary/ExerciseDetailView.swift")
+            .contains("case PreciseSaccades.drillId: .saccadeModeSelection"))                // detail → mode selection
         #expect(intro.contains("router.show(.saccadeReady(mode))"))                         // instructions → ready (also skip)
         let views = try text("Sources/FocusUI/Neuro/PreciseSaccadesViews.swift")
         #expect(views.contains("router.show(.saccadeSession(.display(configuration)))")

@@ -215,7 +215,7 @@ import AppKit
             .components(separatedBy: "#else")[0]
         // No catch-all that silently opens the saccade introduction or history.
         #expect(!ios.contains("case .neuroDrill: ") && !ios.contains("case .neuroDrillHistory: "))
-        #expect(ios.contains("case .neuroDrill(PreciseSaccades.drillId): PreciseSaccadesIntroductionView()"))
+        #expect(ios.contains("case .neuroDrill(PreciseSaccades.drillId): ExerciseDetailView(profile: .saccades)"))
         #expect(ios.contains("case .neuroDrillHistory(PreciseSaccades.drillId): PreciseSaccadesHistoryView()"))
         // Every active drill has its own entry, before the safe fallback.
         let known: [(String, String)] = [("PreciseSaccades", PreciseSaccades.drillId), ("Convergence", Convergence.drillId),

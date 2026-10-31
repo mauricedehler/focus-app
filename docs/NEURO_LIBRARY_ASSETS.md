@@ -1,7 +1,13 @@
 # Neuro Library 2.0 – Bildmotive
 
 Stand 31.10.2026 · Phase B (Asset-Integration) · gehört zu docs/design/NEURO_LIBRARY_AUDIT.md und zur Referenz
-`docs/design/reference/neuro-library-2.0-final-reference.webp`.
+`docs/design/reference/neuro-library-2.0-ui-referenz.png`.
+
+## Designreferenz
+
+`docs/design/reference/neuro-library-2.0-ui-referenz.png` = `00_ui_referenz.png` aus der freigegebenen ZIP-Datei,
+unverändert (SHA-1 `e4ece3dba01d7c2c227bbf7efd915072a8dd8ce5`). Verbindliche visuelle Zielvorlage für Library,
+Übungsdetail, READY, LEARN, REMEMBER und TRAIN.
 
 ## Herkunft
 

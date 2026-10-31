@@ -3,7 +3,7 @@ import SwiftUI
 import FocusCore
 
 // Neuro Library 2.0 – Step C (docs/design/NEURO_LIBRARY_AUDIT.md, reference
-// docs/design/reference/neuro-library-2.0-final-reference.webp): the Training tab. Hero with the approved artwork,
+// docs/design/reference/neuro-library-2.0-ui-referenz.png): the Training tab. Hero with the approved artwork,
 // "Weitertrainieren" from the last completed session (or a first-use entry), the four training areas, and per area its
 // drills. Reads the drill catalog and the stored sessions only; opens the existing drill flows unchanged (the premium
 // detail page and the adaptive LEARN · REMEMBER · TRAIN entry follow in later steps).
@@ -49,6 +49,13 @@ enum NeuroLibraryArt {
     static let dedicated: [String: Motif] = [
         PreciseSaccades.drillId: Motif(artwork: .saccades, focus: UnitPoint(x: 0.62, y: 0.4), zoom: 1.1),
     ]
+
+    /// Detail page hero (wide, tall frame): the drill's own motif, cropped for the full width.
+    static func detailMotif(for drillId: String) -> Motif {
+        if drillId == PreciseSaccades.drillId { return Motif(artwork: .saccades, focus: UnitPoint(x: 0.56, y: 0.42)) }
+        if let drill = DrillCatalog.all.first(where: { $0.id == drillId }) { return motif(for: drill) }
+        return Motif(artwork: .libraryHero, focus: .center)
+    }
 
     static func motif(for drill: DrillDefinition) -> Motif {
         if let own = dedicated[drill.id] { return own }
