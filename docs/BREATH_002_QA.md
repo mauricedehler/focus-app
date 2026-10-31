@@ -666,3 +666,9 @@ keine Optimierung vorgenommen.
 Abschlusston, Pause/Fortsetzen durch echte Berührung, VoiceOver, AX-Pause-Leiste auf dem Gerät (manuelle Prüfung
 durch den Nutzer). Navigationsbeobachtung (Custom-Box-Startbildschirm, 16:03) nicht reproduziert; vermutlich
 Nutzereingabe während der Automatisierung.
+
+### 19.4 Designstand Breathwork V9 abgeschlossen (2026-10-31)
+
+Das Session-Design ist mit `68603a3` abgeschlossen (Übersicht: docs/design/V9_DESIGN_STUDY.md §13). Offene QA-Punkte
+unverändert: OLED-Bildqualität, Haptik, Abschlusston, Pause/Fortsetzen durch Berührung, VoiceOver, AX-Pause-Leiste
+auf dem Gerät.
