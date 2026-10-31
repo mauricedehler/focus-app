@@ -72,6 +72,16 @@ func stabilization() -> [CGPath] {
             outline(line([P(5, 12.6), P(2.6, 15.6), P(5, 18.6)])), outline(line([P(19, 12.6), P(21.4, 15.6), P(19, 18.6)]))]
 }
 
+/// Zungen-Kreis: closed lips (outline with the lip line) and a circular arrow around them – the tongue tip circles in
+/// the oral vestibule.
+func tongue() -> [CGPath] {
+    let lips = CGPath(ellipseIn: CGRect(x: 6.2, y: 9.4, width: 11.6, height: 6.4), transform: nil)
+    let arc = CGMutablePath(); arc.addArc(center: P(12, 12.6), radius: 9.2, startAngle: .pi * 1.15, endAngle: .pi * 2.75, clockwise: false)
+    let end = P(12 + 9.2 * cos(.pi * 2.75), 12.6 + 9.2 * sin(.pi * 2.75))
+    return [outline(lips), outline(line([P(8.4, 12.6), P(15.6, 12.6)])), outline(arc),
+            outline(line([P(end.x - 0.6, end.y - 2.9), end, P(end.x + 2.5, end.y - 1.4)]))]
+}
+
 func union(_ parts: [CGPath]) -> CGPath { parts.dropFirst().reduce(parts[0]) { $0.union($1, using: .winding) } }
 
 func svgPath(_ path: CGPath, scale s: CGFloat, dx: CGFloat, dy: CGFloat) -> String {
@@ -128,7 +138,7 @@ let out = URL(fileURLWithPath: CommandLine.arguments[1])
 for (name, parts) in [("focus.saccades.jump", saccades()), ("focus.convergence.near", convergence()),
                       ("focus.peripheral.field", peripheral()), ("focus.stroop.conflict", stroop()),
                       ("focus.vor.movingtarget", vor()), ("focus.pursuit.eight", pursuit()),
-                      ("focus.vor.stabilization", stabilization())] {
+                      ("focus.vor.stabilization", stabilization()), ("focus.tongue.circle", tongue())] {
     try! template(name, parts).write(to: out.appendingPathComponent("\(name).svg"), atomically: true, encoding: .utf8)
     print("wrote", name)
 }

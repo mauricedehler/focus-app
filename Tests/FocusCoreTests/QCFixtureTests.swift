@@ -124,15 +124,16 @@ import Testing
         #expect(try suggested(.v5Home) == StroopClap.drillId)
         #expect(try suggested(.v5HomeLongTitle) == PeripheralAttention.drillId)
         #expect(try suggested(.v5HomeVOR) == VORCancellation.drillId)
-        // V6/V7: together the fixtures cover all seven possible suggestions; the empty history suggests the first drill.
+        // V6/V7: together the fixtures cover all eight possible suggestions; the empty history suggests the first drill.
         #expect(try suggested(.v6Saccades) == PreciseSaccades.drillId)
         #expect(try suggested(.v6Convergence) == Convergence.drillId)
         #expect(try suggested(.v6Stroop) == StroopClap.drillId)
         #expect(try suggested(.v6Pursuit) == SmoothPursuit.drillId)
         #expect(try suggested(.v7GazeStab) == GazeStabilization.drillId)
+        #expect(try suggested(.v8Tongue) == TongueCircles.drillId)
         #expect(try QCFixture.v6Empty.sessions(referenceDay: reference).isEmpty && suggested(.v6Empty) == PreciseSaccades.drillId)
         let covered = try Set([QCFixture.v6Saccades, .v6Convergence, .v5HomeLongTitle, .v6Stroop, .v5HomeVOR, .v6Pursuit,
-                                .v7GazeStab].compactMap(suggested))
+                                .v7GazeStab, .v8Tongue].compactMap(suggested))
         #expect(covered == Set(drills.map(\.id)))
         for f in QCFixture.allCases {
             let s = try f.sessions(referenceDay: reference)

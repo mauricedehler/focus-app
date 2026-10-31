@@ -51,6 +51,11 @@ public enum AppRoute: Hashable, Sendable {
     case gazeInstructions(GazeStabMode)
     case gazeReady(GazeStabMode)
     case gazeSession(GazeStabConfiguration)
+    /// Zungen-Kreis (real world only): variant selection, instructions of a variant, ready screen, then the session.
+    case tongueVariantSelection
+    case tongueInstructions(TongueVariant)
+    case tongueReady(TongueVariant)
+    case tongueSession(TongueConfiguration)
     /// BREATH-001 Physiologischer Seufzer: mode selection (after DISCOVER) and the instructions of a mode. The entry is
     /// `.neuroDrill(PhysiologicalSigh.drillId)`, the history `.neuroDrillHistory(PhysiologicalSigh.drillId)`.
     case breathModeSelection

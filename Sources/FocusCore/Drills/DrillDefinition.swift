@@ -30,6 +30,9 @@ public enum TaskParadigm: String, Codable, Sendable, CaseIterable {
     /// a green anchor in the centre of a phone standing still; real world: the own thumb). Nothing is measured; no trial
     /// difficulty levels, no scoring.
     case vorGazeStabilization
+    /// Orofacial sensorimotor task: slow self-paced tongue-tip circles in the oral vestibule (real world only), in phases
+    /// clockwise / counter-clockwise, optionally with a real-world fixation point. Nothing is measured; no scoring.
+    case tongueCircles
     /// Guided breathing pattern along a modelled breath curve (breathwork); self-paced, breathing is not measured.
     /// No trials, no difficulty levels, no scoring.
     case pacedBreathing

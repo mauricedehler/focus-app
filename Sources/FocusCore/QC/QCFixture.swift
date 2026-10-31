@@ -20,6 +20,8 @@ public enum QCFixture: String, CaseIterable, Sendable {
     case v6Pursuit = "v6-home-pursuit"
     /// V7: every drill trained, Blickstabilisation is the longest untrained → suggested (with the ones above: all seven).
     case v7GazeStab = "v7-home-gaze"
+    /// V8: every drill trained, Zungen-Kreis is the longest untrained → suggested (with the ones above: all eight).
+    case v8Tongue = "v8-home-tongue"
     /// V6: empty history (first start) – no sessions, the first catalog drill is suggested as "Neu für dich".
     case v6Empty = "v6-home-empty"
     /// V7.4 activity states: exactly one session (today) / training only in an earlier week (none this week).
@@ -75,6 +77,7 @@ public enum QCFixture: String, CaseIterable, Sendable {
         case .v6Stroop: Self.allDrillsTrained(oldest: StroopClap.drillId)
         case .v6Pursuit: Self.allDrillsTrained(oldest: SmoothPursuit.drillId)
         case .v7GazeStab: Self.allDrillsTrained(oldest: GazeStabilization.drillId)
+        case .v8Tongue: Self.allDrillsTrained(oldest: TongueCircles.drillId)
         case .v6Empty: []
         case .v74One: [Entry(day: 0, hour: 7, minute: 30, drillId: PreciseSaccades.drillId, activeSeconds: 30, completed: true)]
         case .v8Progress: [
@@ -97,13 +100,15 @@ public enum QCFixture: String, CaseIterable, Sendable {
         }
     }
 
-    /// All seven neuro drills completed within the week; `oldest` was trained first, so Today's Focus suggests it.
+    /// All eight neuro drills completed within the week; `oldest` was trained first, so Today's Focus suggests it.
     static func allDrillsTrained(oldest: String) -> [Entry] {
         let order = [PreciseSaccades.drillId, Convergence.drillId, PeripheralAttention.drillId, StroopClap.drillId,
-                     VORCancellation.drillId, SmoothPursuit.drillId, GazeStabilization.drillId].filter { $0 != oldest }
+                     VORCancellation.drillId, SmoothPursuit.drillId, GazeStabilization.drillId,
+                     TongueCircles.drillId].filter { $0 != oldest }
         return [Entry(day: -6, hour: 8, minute: 0, drillId: oldest, activeSeconds: 90, completed: true)]
             + order.enumerated().map { i, id in
-                Entry(day: -5 + i, hour: 18, minute: 30, drillId: id, activeSeconds: [120, 90, 45, 60, 40, 30][i], completed: true)
+                // Seven further drills: the first one later on the oldest's day, the last one today (never in the future).
+                Entry(day: -6 + i, hour: 18, minute: 30, drillId: id, activeSeconds: [120, 90, 45, 60, 40, 30, 40][i], completed: true)
             }
     }
 
@@ -144,6 +149,10 @@ public enum QCFixture: String, CaseIterable, Sendable {
                 var r = PursuitRecord(configuration: .realWorld(.init()))
                 r.activeTrainingMs = activeMs
                 s.smoothPursuit = r
+            case TongueCircles.drillId:
+                var r = TongueRecord(configuration: TongueConfiguration(variant: .quickReset))
+                r.activeTrainingMs = activeMs
+                s.tongueCircles = r
             case GazeStabilization.drillId:
                 var r = GazeStabRecord(configuration: GazeStabConfiguration(mode: .realWorld))
                 r.activeTrainingMs = activeMs

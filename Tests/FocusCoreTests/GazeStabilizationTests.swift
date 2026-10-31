@@ -33,7 +33,7 @@ import Testing
         #expect(d.validationIssues().isEmpty && !d.paradigm.isTrialBased && d.nominalDurationSeconds == 30)
         #expect(d.category == .vestibuloOcularCoordination && d.safety.loadedModalities.contains(.vestibular))
         #expect(GazeStabilization.englishName == "VOR Gaze Stabilization")
-        #expect(DrillCatalog.all.last?.id == GazeStabilization.drillId && DrillCatalog.all.count == 7)
+        #expect(DrillCatalog.all.firstIndex { $0.id == GazeStabilization.drillId } == 6)
         #expect(GazeStabMode.allCases.map(\.rawValue) == ["display", "real-world"])
         #expect(GazeStabAudioMode.allCases.map(\.rawValue) == ["self-paced", "guided"])
         // Drills 01–06 untouched (definitions as registered before) and distinct from drill 05 (VOR cancellation).

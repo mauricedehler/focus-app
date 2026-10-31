@@ -129,6 +129,9 @@ public struct SessionRecord: Codable, Sendable, Hashable, Identifiable {
     /// Blickstabilisation (VOR × 1): mode, protocol, audio mode and summary, time frame, pauses, relaxation and
     /// self-report. No head, eye or VOR values. Optional (absent in older sessions).
     public var gazeStabilization: GazeStabRecord?
+    /// Zungen-Kreis: variant, protocol, time frame, pauses, relaxation and self-report. No circle count, no movement
+    /// quality, no ARAS / brainstem / concentration value. Optional (absent in older sessions).
+    public var tongueCircles: TongueRecord?
     /// BREATH-001 Physiologischer Seufzer: everything the session stores (optional; absent in older sessions).
     public var breathwork: BreathRecord?
 

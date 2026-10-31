@@ -74,6 +74,7 @@ extension DrillCategory {
         case .focusedAttention: String(localized: "Neuroathletik · Fokussierte / Selektive Aufmerksamkeit")
         case .vestibuloOcularCoordination: String(localized: "Neuroathletik · Vestibulookuläre Koordination")
         case .breathRegulation: String(localized: "Breathwork · Stressregulation")
+        case .orofacialSensorimotor: String(localized: "Neuroathletik · Orofaziale Sensomotorik")
         default: rawValue
         }
     }
@@ -113,6 +114,7 @@ extension DrillDefinition {
         case VORCancellation.drillId: .vor
         case SmoothPursuit.drillId: .infinity
         case GazeStabilization.drillId: .gazeStab
+        case TongueCircles.drillId: .tongueCircle
         case PhysiologicalSigh.drillId: .breathCurve
         case BoxBreathing.drillId: .boxSquare
         default: nil
@@ -129,6 +131,7 @@ extension DrillDefinition {
         case VORCancellation.drillId: VORMode.allCases.count
         case SmoothPursuit.drillId: PursuitMode.allCases.count
         case GazeStabilization.drillId: GazeStabMode.allCases.count
+        case TongueCircles.drillId: TongueVariant.allCases.count
         case PhysiologicalSigh.drillId: BreathMode.modes(forDrill: PhysiologicalSigh.drillId).count
         case BoxBreathing.drillId: BreathMode.modes(forDrill: BoxBreathing.drillId).count
         default: nil
@@ -145,6 +148,7 @@ extension DrillDefinition {
         case VORCancellation.drillId: "iPhone oder Daumen"
         case SmoothPursuit.drillId: "iPhone oder Daumen"
         case GazeStabilization.drillId: "iPhone oder Daumen"
+        case TongueCircles.drillId: "Keins"
         case PhysiologicalSigh.drillId: BreathTexts.equipment
         case BoxBreathing.drillId: BoxBreathingTexts.equipment
         default: nil
@@ -171,6 +175,7 @@ extension DrillDefinition {
         case PreciseSaccades.drillId: "Blicksprünge zwischen zwei Zielen."
         case SmoothPursuit.drillId: "Einer liegenden Acht mit dem Blick folgen."
         case GazeStabilization.drillId: "Ruhendes Ziel fixieren, den Kopf langsam bewegen."
+        case TongueCircles.drillId: "Langsame Zungenkreise mit leichtem Kontakt."
         case Convergence.drillId: "Fingerspitze zur Nase und zurück fixieren."
         case PeripheralAttention.drillId: "Zentral fixieren, den Rand wahrnehmen."
         case VORCancellation.drillId: "Ziel fixieren und mit dem Kopf mitdrehen."
@@ -194,6 +199,7 @@ extension DrillDefinition {
         case VORCancellation.drillId: "Mitbewegtes Ziel"
         // VOR × 1: the head moves, the target stays still – describes the task, not the reflex.
         case GazeStabilization.drillId: "Ruhendes Ziel"
+        case TongueCircles.drillId: "Zungenkreise"
         default: category.shortDisplayName
         }
     }
@@ -210,6 +216,7 @@ extension DrillDefinition {
         case VORCancellation.drillId: "gyroscope"
         case StroopClap.drillId: "hands.clap"
         case GazeStabilization.drillId: "dot.scope"
+        case TongueCircles.drillId: "mouth"
         default: "circle"
         }
     }

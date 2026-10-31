@@ -244,6 +244,26 @@ struct NeuroSessionDetail {
             safetyText = PursuitTexts.complaintNotice
             noMeasurement = r.modeId == .display ? PursuitTexts.displayNoMeasurement : PursuitTexts.realWorldNoMeasurement
             usesDisplay = r.modeId == .display
+        } else if let r = s.tongueCircles {
+            drillName = TongueHistory.title(r.variant)
+            mode = TongueTexts.variantName(r.variant)
+            training = [("Variante", mode), ("Status", status),
+                        ("Aktive Trainingszeit", SessionDetailText.seconds(r.activeTrainingMs)),
+                        ("Geplante Dauer", SessionDetailText.seconds(r.plannedDurationSeconds * 1000)),
+                        ("Ton", TongueTexts.audioName(r.configuration.audio)),
+                        ("Ausführung", "Selbstgesteuert, ohne Messung"), ("Pausen", Self.pauses(r.pauses.count))]
+                + Self.relaxation(r.relaxation)
+            task = nil
+            selfReport = r.feedback.map { f in
+                [("Bewegung", f.control.map(TongueTexts.name) ?? "Nicht beantwortet"),
+                 ("Kiefer und Gesicht entspannt", f.relaxation.map(TongueTexts.name) ?? "Nicht beantwortet"),
+                 ("Beschwerden", Self.symptoms(f.complaintsAnswered, f.complaints.map(TongueTexts.name))),
+                 ("Aufmerksamkeit jetzt (0–10, Selbstauskunft)", f.attentionNow.map(String.init) ?? "Nicht beantwortet")]
+            }
+            reportedSymptoms = r.feedback?.reportedComplaints ?? false
+            safetyText = TongueTexts.complaintNotice
+            noMeasurement = TongueTexts.noMeasurement
+            usesDisplay = false
         } else if let r = s.gazeStabilization {
             drillName = GazeStabHistory.title(r.modeId)
             mode = r.modeId.displayName

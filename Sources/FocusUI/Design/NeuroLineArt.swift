@@ -36,6 +36,10 @@ enum NeuroVisual: String, CaseIterable {
     /// Blickstabilisation (VOR × 1): top view of the head turning left / right while the target stays still – the phone
     /// on a stand (display) or the still thumb (real world); side view of the head nodding with the target ahead.
     case gazeStab, gazeStabThumb, gazeStabNod
+    /// Zungen-Kreis (schematic pictogram, no anatomical rendering): frontal view of the mouth with lips, the two tooth
+    /// rows slightly apart and the oral vestibule between them as the circle path; the tongue tip on the path with the
+    /// direction (clockwise / counter-clockwise); the same with a stationary real-world point for the fixation phases.
+    case tongueCircle, tongueCircleReverse, tongueFixation
     /// Physiologischer Seufzer: one cycle of the modelled breath curve (hero); the same curve with one phase highlighted
     /// (instructions). Drawn from `BreathCurve` – a modelled guide, never a measurement.
     case breathCurve, breathInhale, breathTopUp, breathExhale
@@ -284,6 +288,9 @@ struct NeuroLineArtCanvas: View {
             case .gazeStab: drawGazeStab(pen, thumb: false)
             case .gazeStabThumb: drawGazeStab(pen, thumb: true)
             case .gazeStabNod: drawGazeStabNod(pen)
+            case .tongueCircle: drawTongue(pen, clockwise: true, fixation: false)
+            case .tongueCircleReverse: drawTongue(pen, clockwise: false, fixation: false)
+            case .tongueFixation: drawTongue(pen, clockwise: true, fixation: true)
             case .breathCurve: drawBreath(pen, highlight: nil)
             case .breathInhale: drawBreath(pen, highlight: .inhale)
             case .breathTopUp: drawBreath(pen, highlight: .topUp)
@@ -743,6 +750,53 @@ struct NeuroLineArtCanvas: View {
         pen.glow(at: target, radius: 11)
         pen.dot(target, r: 3)
         pen.line(CGPoint(x: head.x + 14, y: head.y - 6), CGPoint(x: target.x - 9, y: target.y), opacity: 0.5, dash: [2, 3])
+    }
+
+    // MARK: Zungen-Kreis – schematic oral vestibule (frontal), tongue tip circling between tooth rows and lips
+
+    /// Pictogram, not anatomy art: lips (outer contour), the tooth rows slightly apart (inner), and between them the
+    /// vestibule as a dashed loop – the tongue tip stays on this loop and never passes through the teeth. Arrows show
+    /// the direction seen from the user. With `fixation`, a stationary point to the side with a dashed gaze line.
+    private func drawTongue(_ pen: Pen, clockwise: Bool, fixation: Bool) {
+        let c = CGPoint(x: fixation ? 112 : 140, y: 70)
+        // Lips: outer mouth contour, lips closed (a soft line where they meet).
+        let lips = Path(ellipseIn: CGRect(x: c.x - 74, y: c.y - 46, width: 148, height: 92))
+        pen.shade(lips, opacity: 0.1)
+        pen.stroke(lips, opacity: 0.55)
+        pen.stroke(Path { p in
+            p.move(to: CGPoint(x: c.x - 60, y: c.y)); p.addQuadCurve(to: CGPoint(x: c.x + 60, y: c.y), control: CGPoint(x: c.x, y: c.y + 5))
+        }, opacity: 0.3)
+        // Tooth rows (upper / lower), slightly apart.
+        for (y, h) in [(c.y - 20, 16.0), (c.y + 5, 15.0)] {
+            pen.stroke(Path(roundedRect: CGRect(x: c.x - 38, y: y, width: 76, height: h), cornerRadius: 7), opacity: 0.45)
+            for k in 1...4 {
+                let x = c.x - 38 + Double(k) * 76 / 5
+                pen.line(CGPoint(x: x, y: y + 2), CGPoint(x: x, y: y + h - 2), opacity: 0.2)
+            }
+        }
+        // Vestibule path: between the tooth rows and the lips.
+        let rx = 56.0, ry = 33.0
+        pen.stroke(Path(ellipseIn: CGRect(x: c.x - rx, y: c.y - ry, width: 2 * rx, height: 2 * ry)), opacity: 0.6, dash: [2, 3])
+        // Direction arrows (screen y grows downward; clockwise as seen by the user facing forward = as drawn).
+        for a in [-0.5, 2.64] {
+            let s = clockwise ? 1.0 : -1.0
+            let p0 = CGPoint(x: c.x + rx * cos(a), y: c.y + ry * sin(a))
+            let p1 = CGPoint(x: c.x + rx * cos(a + 0.18 * s), y: c.y + ry * sin(a + 0.18 * s))
+            let ang = atan2(p1.y - p0.y, p1.x - p0.x)
+            for w in [-0.5, 0.5] {
+                pen.line(p1, CGPoint(x: p1.x - 7 * cos(ang + w), y: p1.y - 7 * sin(ang + w)), opacity: 0.75)
+            }
+        }
+        // Tongue tip on the path.
+        let tip = CGPoint(x: c.x + rx * cos(0.9), y: c.y + ry * sin(0.9))
+        pen.glow(at: tip, radius: 10)
+        pen.dot(tip, r: 3.5)
+        if fixation {
+            let target = CGPoint(x: 252, y: 40)
+            pen.glow(at: target, radius: 11)
+            pen.dot(target, r: 3)
+            pen.line(CGPoint(x: c.x + 76, y: c.y - 18), CGPoint(x: target.x - 9, y: target.y + 2), opacity: 0.45, dash: [2, 3])
+        }
     }
 
     // MARK: Unendlicher Daumen-Kreis – lying figure eight (Lissajous 1:2), the path as faint guide in the illustration only
