@@ -26,7 +26,7 @@ import Testing
         // Other drills keep their entry screens; the training card opens the drill entry for every drill.
         #expect(rootView.contains("case .neuroDrill(Convergence.drillId): ConvergencePreparationView()")
             && rootView.contains("case .neuroDrill(PeripheralAttention.drillId): PeripheralIntroductionView()"))
-        #expect(try text("Sources/FocusUI/Screens/TabScreens.swift").contains("router.show(.neuroDrill(drill.id))"))
+        #expect(try text("Sources/FocusUI/NeuroLibrary/NeuroLibraryViews.swift").contains("router.show(.neuroDrill(drill.id))"))
     }
 
     /// Every protocol text of the chosen mode appears in its instructions (complete, unchanged, nothing invented).
@@ -110,7 +110,9 @@ import Testing
         #expect(components.contains("item(.home, \"Home\", \"house\", \"house.fill\")")
             && components.contains("item(.progress, \"Fortschritt\", \"chart.bar\", \"chart.bar.fill\")")
             && components.contains("item(.profile, \"Profil\", \"person\", \"person.fill\")"))
-        let cards = try text("Sources/FocusUI/Screens/TabScreens.swift")
-        #expect(cards.contains("NeuroHero(visual: visual, height: 132)") && cards.contains("router.show(.neuroDrillHistory(drill.id))"))
+        // Neuro Library 2.0: the approved artworks in the library; a drill's history is opened from its introduction.
+        let cards = try text("Sources/FocusUI/NeuroLibrary/NeuroLibraryViews.swift")
+        #expect(cards.contains("NeuroArtworkView(artwork:") && !cards.contains("systemName: \"brain\""))
+        #expect(try text("Sources/FocusUI/Design/DrillIntroComponents.swift").contains("Button(action: onHistory)"))
     }
 }

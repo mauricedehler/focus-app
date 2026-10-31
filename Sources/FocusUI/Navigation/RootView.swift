@@ -49,7 +49,7 @@ public struct RootView: View {
     private func root(_ tab: AppTab) -> some View {
         switch tab {
         case .home: HomeView()
-        case .training: TrainingOverviewView()
+        case .training: NeuroLibraryView()
         case .breathwork: BreathworkOverviewView()
         case .progress: ProgressOverviewView()
         case .profile: ProfileView()
@@ -73,6 +73,7 @@ public struct RootView: View {
         case .about: AboutView()
         #if canImport(UIKit)
         case .trash: TrashView()
+        case .neuroArea(let id): NeuroAreaView(areaId: id)
         // BREATH-002 Box Breathing (catalog entry → Breathwork tab).
         case .neuroDrill(BoxBreathing.drillId): BoxIntroductionView()
         case .neuroDrillHistory(BoxBreathing.drillId): BreathHistoryView(drillId: BoxBreathing.drillId)
@@ -141,7 +142,7 @@ public struct RootView: View {
         case .peripheralReady(.realWorld): PeripheralRealWorldPreparationView()
         case .peripheralSession(let configuration): PeripheralSessionView(configuration: configuration)
         #else
-        case .neuroDrill, .neuroDrillHistory, .saccadeModeSelection, .saccadePreparation, .saccadeReady, .saccadeSession, .convergenceSession,
+        case .neuroArea, .neuroDrill, .neuroDrillHistory, .saccadeModeSelection, .saccadePreparation, .saccadeReady, .saccadeSession, .convergenceSession,
              .peripheralPreparation, .peripheralSession, .convergenceInstructions, .convergenceReady, .peripheralModeSelection,
              .peripheralReady, .trash, .stroopModeSelection, .stroopInstructions, .stroopReady, .stroopSession,
              .vorModeSelection, .vorInstructions, .vorReady, .vorSession,
@@ -156,6 +157,7 @@ public struct RootView: View {
             if QCFixture.requestedName() == nil { TimingDiagnosticsView() }
             else { Text("Timing-Diagnose ist im QC-Fixture-Modus deaktiviert.").padding() }
         case .scienceLayerPreview(let id): ScienceLayerPreview(drillId: id)
+        case .neuroLibraryAssetPreview: NeuroLibraryAssetPreview()
         #endif
         }
     }
@@ -220,6 +222,7 @@ enum QCLaunch {
             let arg = parts.count > 1 ? parts[1] : ""
             let mode = SaccadeMode(rawValue: arg) ?? .display
             switch parts[0] {
+            case "area": router.show(.neuroArea(arg))                                     // Neuro Library 2.0 area
             case "drill": router.show(.neuroDrill(arg))
             case "history": router.show(.neuroDrillHistory(arg))
             case "modes": router.show(.saccadeModeSelection)
@@ -252,6 +255,7 @@ enum QCLaunch {
             case "gready": router.show(.gazeReady(GazeStabMode(rawValue: arg) ?? .display))
             case "gstart": router.show(.gazeSession(GazeStabConfiguration(mode: GazeStabMode(rawValue: arg.components(separatedBy: "+")[0]) ?? .display,
                                                                          audio: arg.hasSuffix("+guided") ? .guided : .selfPaced)))
+            case "nl2assets": router.show(.neuroLibraryAssetPreview)                     // Neuro Library 2.0 assets
             case "science": router.show(.scienceLayerPreview(arg))                       // Science Layer prototype
             case "trash": router.show(.trash)
             case "bmodes": router.show(.breathModeSelection)

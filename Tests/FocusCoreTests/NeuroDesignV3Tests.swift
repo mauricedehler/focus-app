@@ -147,8 +147,9 @@ import Testing
         #expect(home.contains("Nicht abgeschlossen:") && home.contains("selectedRecovery = session"))   // unfinished stay reachable
         // V6 D2: no readiness element on Home at all (no card, no placeholder, no value).
         #expect(!home.contains("InsightCard") && !home.contains("readinessCard") && !home.contains("Readiness"))
-        let tabs = try text("Sources/FocusUI/Screens/TabScreens.swift")
-        #expect(tabs.contains("DrillMetaRow(drill: drill, showsCategory: false)") && tabs.contains(".frame(minHeight: 48)"))
+        // Neuro Library 2.0: one shared glass card system; the start control is 44 pt.
+        let library = try text("Sources/FocusUI/NeuroLibrary/NeuroLibraryViews.swift")
+        #expect(library.contains("NeuroGlassCard(minHeight: 84)") && library.contains(".frame(width: 44, height: 44)"))
     }
 
     @Test func lastCompletedAndSummaryUseRealSessionsOnly() throws {

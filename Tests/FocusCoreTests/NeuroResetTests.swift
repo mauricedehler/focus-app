@@ -87,8 +87,10 @@ import Testing
     @Test func homeIsNeutralAndDebugToolsStayDebugOnly() throws {
         let home = try text("Sources/FocusUI/Screens/HomeView.swift")
         let tabs = try text("Sources/FocusUI/Screens/TabScreens.swift")
-        #expect(tabs.contains("Neuroathletisches Training") && tabs.contains("Hier entstehen deine zukünftigen neuroathletischen Trainingsbereiche."))
-        #expect(tabs.contains("Neuroathletische Assessments") && tabs.contains("Noch keine Assessments verfügbar."))
+        // Neuro Library 2.0 replaced the old list (and its empty "Assessments" placeholder, no assessment drills exist).
+        let library = try text("Sources/FocusUI/NeuroLibrary/NeuroLibraryViews.swift")
+        #expect(library.contains("Text(\"Neuro\\nLibrary\")") && library.contains("ForEach(NeuroTrainingArea.allCases)"))
+        #expect(!library.contains("Hier entstehen") && DrillCatalog.assessmentDrillIds.isEmpty)
         // No scores, readiness values or streaks on Home.
         for forbidden in ["/ 100", "Score", "Streak", "Badge"] { #expect(!home.contains(forbidden), "\(forbidden)") }
         // V6 D2: the readiness note left Home (no value, no placeholder); real activity and the suggestion stay
@@ -96,7 +98,7 @@ import Testing
         #expect(!home.contains("Readiness") && home.contains("HomeActivityCard(now: now)") && home.contains("TodaysFocus.suggestion"))
         // Every former Home destination is still reachable from a tab root.
         for route in ["router.show(.history)", "router.show(.about)", "router.show(.neuroDrill(drill.id))"] {
-            #expect((home + tabs).contains(route), "\(route)")
+            #expect((home + tabs + library).contains(route), "\(route)")
         }
         #expect(tabs.contains("router.show(.timingDiagnostics)"))
         // Timing diagnostics only inside `#if DEBUG`.

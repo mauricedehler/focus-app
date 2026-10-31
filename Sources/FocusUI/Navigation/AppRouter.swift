@@ -10,6 +10,8 @@ public enum AppRoute: Hashable, Sendable {
     case about
     /// Profil › Daten & Verlauf › Papierkorb (Session Data Safety V1).
     case trash
+    /// Neuro Library 2.0: one training area of the Training tab with its drills (`NeuroTrainingArea` raw value).
+    case neuroArea(String)
     /// Entry of a neuro drill (by DrillDefinition id), e.g. the mode selection of Präzise Sakkaden.
     case neuroDrill(String)
     /// Session history of one neuro drill, separated by mode.
@@ -74,6 +76,8 @@ public enum AppRoute: Hashable, Sendable {
     case timingDiagnostics
     /// Science Layer prototype (Home V4 / Science Layer review only).
     case scienceLayerPreview(String)
+    /// Neuro Library 2.0 step B: the approved artworks in their planned card formats (asset review only).
+    case neuroLibraryAssetPreview
     #endif
 }
 

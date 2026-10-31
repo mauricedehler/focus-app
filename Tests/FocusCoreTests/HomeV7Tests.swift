@@ -172,8 +172,8 @@ import AppKit
         #expect(VORCancellation.name == "VOR-Unterdrückung")                            // drill name unchanged
         for word in ["Gehirn", "Hirn", "aktiviert", "neuronal", "verbessert"] { #expect(!block.contains(word), "\(word)") }
         // Home only: library (Training tab) and the stored category stay untouched.
-        let tabs = try text("Sources/FocusUI/Screens/TabScreens.swift")
-        #expect(!tabs.contains("homeCategory") && tabs.contains("drill.category.shortDisplayName"))
+        let library = try text("Sources/FocusUI/NeuroLibrary/NeuroLibraryViews.swift")       // Neuro Library 2.0
+        #expect(!library.contains("homeCategory") && library.contains("drill.category.shortDisplayName"))
         #expect(PreciseSaccades.drill.category == .oculomotorControl && VORCancellation.drill.category == .vestibuloOcularCoordination)
         #if canImport(AppKit)
         // One line on the iPhone 17e at the standard size: row text width ≈ 358 − 2·14 − 44 − 16 − 24 = 246 pt (13 pt regular).

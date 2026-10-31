@@ -134,8 +134,9 @@ import Testing
         #expect(SmoothPursuit.name == "Unendlicher Daumen-Kreis" && PeripheralAttention.name == "Peripheres Sehen & Peripheres Tippen")
         #expect(SmoothPursuit.drillId == "neuro-infinity-thumb" && PeripheralAttention.drillId == "neuro-peripheral-attention")
         // Library, history and introductions keep `drill.name`; Home uses the compact title.
-        #expect(try text("Sources/FocusUI/Screens/TabScreens.swift").contains("Text(drill.name)"))
-        #expect(!(try text("Sources/FocusUI/Screens/TabScreens.swift")).contains("homeTitle"))
+        // Neuro Library 2.0 (Training tab) keeps the full drill name.
+        #expect(try text("Sources/FocusUI/NeuroLibrary/NeuroLibraryViews.swift").contains("Text(drill.name)"))
+        #expect(!(try text("Sources/FocusUI/NeuroLibrary/NeuroLibraryViews.swift")).contains("homeTitle"))
         #expect(!(try text("Sources/FocusUI/Screens/SessionHistoryView.swift")).contains("homeTitle"))
         #expect(!(try text("Sources/FocusUI/Design/DrillIntroComponents.swift")).contains("homeTitle"))
         // VoiceOver and the start button name the full drill.

@@ -240,7 +240,8 @@ import UIKit
 /// Sentence case everywhere; letter-spaced capitals only for the wordmark (`screenLabel`).
 enum FocusFont {
     case greeting, screenTitle, screenLabel, eyebrow, cardLabel, cardTitle, trainingTitle, body, secondary, metric,
-         metricUnit, statValue, statLabel, axis, button, tab, arrivalMetric, homeGreeting, heroTitle, heroButton, heroDescription, sectionTitle, rowTitle, rowDetail
+         metricUnit, statValue, statLabel, axis, button, tab, arrivalMetric, homeGreeting, heroTitle, heroButton, heroDescription, sectionTitle, rowTitle, rowDetail,
+         libraryTitle
     /// Frozen pre-V5 styles of the running training (EXECUTE) – see `TrainingChrome`.
     case trainingScreenTitle, trainingButton
 
@@ -249,6 +250,8 @@ enum FocusFont {
         case .greeting: (30, .semibold, .largeTitle, -0.5, false)
         /// Home V6: large line of the header (the time-of-day greeting).
         case .homeGreeting: (30, .bold, .largeTitle, -0.6, false)
+        /// Neuro Library 2.0: the large two-line title of the Training tab ("Neuro / Library") and of an area.
+        case .libraryTitle: (40, .bold, .largeTitle, -1.0, false)
         /// Home V6 hero: drill title and its one-sentence description.
         case .heroTitle: (27, .bold, .title1, -0.6, false)
         /// V7.1 start button label.
