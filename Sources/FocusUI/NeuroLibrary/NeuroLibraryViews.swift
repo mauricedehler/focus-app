@@ -82,6 +82,9 @@ enum NeuroQuickStart {
             if let m = session.peripheralAttention?.modeId { return InstructionGate.entryRoute(.peripheral(m)) }
         case StroopClap.drillId:
             if let m = session.stroopClap?.modeId { return InstructionGate.entryRoute(.stroop(m)) }
+            if let r = session.stroopNaming {
+                return InstructionGate.entryRoute(.stroopNaming(StroopNamingSelection(variant: r.variant, movement: r.movement)))
+            }
         case VORCancellation.drillId:
             if let m = session.vorCancellation?.modeId { return InstructionGate.entryRoute(.vor(m)) }
         case SmoothPursuit.drillId:

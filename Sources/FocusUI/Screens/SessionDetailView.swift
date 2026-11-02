@@ -154,6 +154,32 @@ struct NeuroSessionDetail {
             safetyText = "Mach eine Pause und steigere das Training nicht. Lass wiederholt auftretende oder anhaltende Beschwerden bitte fachlich abklären."
             noMeasurement = PeripheralTexts.resultFootnote(r.modeId)
             usesDisplay = r.modeId == .display
+        } else if let r = s.stroopNaming {
+            drillName = StroopNamingHistory.title(r.variant)
+            mode = StroopNamingHistory.title(r.variant)
+            training = [("Variante", mode), ("Status", status),
+                        ("Aktive Trainingszeit", SessionDetailText.seconds(r.activeTrainingMs)),
+                        ("Geplante Dauer", SessionDetailText.seconds(r.configuration.trainingDurationMs)),
+                        ("Bewegung", r.movement.map(StroopNamingTexts.movementName) ?? "Keine"),
+                        ("Pausen", Self.pauses(r.pauses.count)), ("Übungsdurchgänge", "\(r.practiceRuns)")]
+                + Self.relaxation(r.relaxation)
+            task = [("Wörter geplant", "\(r.plannedCount) (\(r.plannedIncongruent) Konflikt, \(r.plannedCongruent) passend)"),
+                    ("Wörter gezeigt", "\(r.trials.filter { $0.presentation != nil }.count)"),
+                    ("Vollständig gezeigt", "\(r.timing?.regular ?? 0)"),
+                    ("Verspätet / übersprungen / durch Pause unterbrochen",
+                     "\(r.timing?.frameDelayed ?? 0) / \(r.timing?.skipped ?? 0) / \(r.timing?.pauseInterrupted ?? 0)")]
+            taskNote = StroopNamingTexts.noMeasurement
+            selfReport = r.feedback.map { f in
+                var rows = [("Farben benannt", f.naming.map(StroopNamingTexts.name) ?? "Nicht beantwortet")]
+                if r.variant == .movement { rows.append(("Bewegung gleichzeitig", f.movement.map(StroopNamingTexts.name) ?? "Nicht beantwortet")) }
+                rows.append(("Anstrengung (0–10)", f.exertion.map(String.init) ?? "Nicht beantwortet"))
+                rows.append(("Bemerkte Fehler (Selbsteinschätzung)", f.errors.map(StroopNamingTexts.name) ?? "Nicht beantwortet"))
+                return rows
+            }
+            reportedSymptoms = false
+            safetyText = ""
+            noMeasurement = StroopNamingTexts.noMeasurement
+            usesDisplay = true
         } else if let r = s.stroopClap {
             drillName = "\(StroopClap.name) · \(StroopHistory.title(r.modeId))"
             mode = r.modeId.displayName

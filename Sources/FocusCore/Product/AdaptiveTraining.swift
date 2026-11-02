@@ -57,7 +57,7 @@ public enum TrainingExperience {
         case PreciseSaccades.drillId: session.preciseSaccades?.modeId.rawValue
         case Convergence.drillId: session.convergence.map { _ in "single" }
         case PeripheralAttention.drillId: session.peripheralAttention?.modeId.rawValue
-        case StroopClap.drillId: session.stroopClap?.modeId.rawValue
+        case StroopClap.drillId: session.stroopClap?.modeId.rawValue ?? session.stroopNaming?.variant.rawValue
         case VORCancellation.drillId: session.vorCancellation?.modeId.rawValue
         case SmoothPursuit.drillId: session.smoothPursuit?.modeId.rawValue
         case GazeStabilization.drillId: session.gazeStabilization?.modeId.rawValue

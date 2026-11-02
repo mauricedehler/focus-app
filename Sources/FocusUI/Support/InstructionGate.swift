@@ -11,6 +11,7 @@ enum InstructionGate {
         case tongue(TongueVariant)
         case antiSaccade(AntiSaccadeMode)
         case breath(BreathMode)
+        case stroopNaming(StroopNamingSelection)
     }
 
     /// Both stores on one preferences domain, created once. QC fixture runs keep their own (cleared once per run); the
@@ -44,6 +45,7 @@ enum InstructionGate {
         case .convergence: ConvergenceIntro.steps
         case .peripheral(let mode): PeripheralIntro.steps[mode] ?? []
         case .stroop(let mode): StroopIntro.steps[mode] ?? []
+        case .stroopNaming(let selection): StroopNamingIntro.steps(selection)
         case .vor(let mode): VORIntro.steps[mode] ?? []
         case .pursuit(let mode): PursuitIntro.steps[mode] ?? []
         case .gaze(let mode): GazeStabIntro.steps[mode] ?? []
@@ -64,6 +66,9 @@ enum InstructionGate {
         case .peripheral(let mode):
             return InstructionProtocol(drillId: PeripheralAttention.drillId, mode: mode.rawValue, drillVersion: PeripheralAttention.version,
                                        texts: texts)
+        case .stroopNaming(let s):
+            return InstructionProtocol(drillId: StroopClap.drillId, mode: s.variant.rawValue + (s.movement.map { "-" + $0.rawValue } ?? ""),
+                                       drillVersion: StroopClap.version, texts: texts)
         case .stroop(let mode):
             return InstructionProtocol(drillId: StroopClap.drillId, mode: mode.rawValue, drillVersion: StroopClap.version, texts: texts)
         case .vor(let mode):
@@ -93,6 +98,7 @@ enum InstructionGate {
         case .convergence: .convergenceInstructions
         case .peripheral(let mode): .peripheralPreparation(mode)
         case .stroop(let mode): .stroopInstructions(mode)
+        case .stroopNaming(let selection): .stroopNamingInstructions(selection)
         case .vor(let mode): .vorInstructions(mode)
         case .pursuit(let mode): .pursuitInstructions(mode)
         case .gaze(let mode): .gazeInstructions(mode)
@@ -108,6 +114,7 @@ enum InstructionGate {
         case .convergence: .convergenceReady
         case .peripheral(let mode): .peripheralReady(mode)
         case .stroop(let mode): .stroopReady(mode)
+        case .stroopNaming(let selection): .stroopNamingReady(selection)
         case .vor(let mode): .vorReady(mode)
         case .pursuit(let mode): .pursuitReady(mode)
         case .gaze(let mode): .gazeReady(mode)

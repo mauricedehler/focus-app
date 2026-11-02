@@ -124,13 +124,33 @@ struct StroopSessionView: View {
 
 // MARK: Colour check (no colour-vision test, no diagnosis)
 
-struct StroopColorCheckView: View {
-    let controller: StroopSessionController
+/// What the shared colour check needs from a session: Stroop Reaction (`StroopSessionController`) and Stroop Classic /
+/// Movement (`StroopNamingSessionController`) use the same model (`StroopColorCheck`) and the same view.
+@MainActor
+protocol StroopColorCheckDriving: AnyObject, Observable {
+    var colorCheck: StroopColorCheck { get }
+    var colorContext: StroopColorContext { get }
+    var colorCheckPalette: StroopPalette { get }
+    /// Title of the button after a passed check (Reaction: "Weiter zur Übung").
+    var colorCheckContinueTitle: String { get }
+    func answerColor(_ c: StroopColor)
+    func repeatColorCheck()
+    func skipColorCheck()
+    func finishColorCheck()
+}
+
+extension StroopSessionController: StroopColorCheckDriving {
+    var colorCheckPalette: StroopPalette { configuration.palette }
+    var colorCheckContinueTitle: String { "Weiter zur Übung" }
+}
+
+struct StroopColorCheckView<Controller: StroopColorCheckDriving>: View {
+    let controller: Controller
     let onBack: () -> Void
 
     var body: some View {
         let check = controller.colorCheck
-        let palette = controller.configuration.palette
+        let palette = controller.colorCheckPalette
         ScrollView {
             VStack(alignment: .leading, spacing: FocusSpacing.screen) {
                 VStack(alignment: .leading, spacing: 4) {
@@ -175,10 +195,13 @@ struct StroopColorCheckView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             StickyActionBar {
                 if check.allDistinguished {
-                    Button("Weiter zur Übung") { controller.finishColorCheck() }.buttonStyle(PrimaryButtonStyle())
+                    Button(controller.colorCheckContinueTitle) { controller.finishColorCheck() }.buttonStyle(PrimaryButtonStyle())
                 } else if check.isComplete {
                     Button("Erneut prüfen") { controller.repeatColorCheck() }.buttonStyle(PrimaryButtonStyle(showsArrow: false))
-                    Button("Trotzdem zur Übung") { controller.finishColorCheck() }.buttonStyle(SecondaryButtonStyle())
+                    Button(controller.colorCheckContinueTitle == "Weiter zur Übung" ? "Trotzdem zur Übung" : "Trotzdem weiter") {
+                        controller.finishColorCheck()
+                    }
+                    .buttonStyle(SecondaryButtonStyle())
                 } else {
                     Button("Farbprüfung überspringen") { controller.skipColorCheck() }
                         .focusFont(.secondary).foregroundStyle(FocusColor.textSecondary).frame(minHeight: 44)
@@ -375,6 +398,17 @@ struct StroopHistoryView: View {
                                         : e.feedback?.rule.map { "Regel umgesetzt laut Selbstauskunft: \(StroopTexts.name($0))" },
                                      flagged: false)
                     }, chart: Self.strip(entries).map { AnyView($0) })
+                }
+                // Stroop Classic and Stroop Movement (new variants; Stroop-Klatschen sections above unchanged).
+                ForEach(StroopNamingVariant.allCases, id: \.self) { variant in
+                    let entries = StroopNamingHistory.entries(model.sessions, variant: variant)
+                    SessionTimeline(title: StroopNamingHistory.title(variant), items: entries.map { e in
+                        TimelineItem(id: e.id, date: e.date, title: StroopNamingHistory.summary(e), detail: nil, completed: e.completed,
+                                     note: StroopNamingHistory.differsFromLatest(e, in: entries)
+                                        ? "Andere Konfiguration – nicht direkt vergleichbar"
+                                        : e.feedback?.naming.map { "Farben benannt laut Selbstauskunft: \(StroopNamingTexts.name($0))" },
+                                     flagged: false)
+                    })
                 }
                 Text("Display- und Realitätsmodus werden getrennt geführt und nicht miteinander verglichen.")
                     .focusFont(.statLabel).foregroundStyle(FocusColor.textMuted).fixedSize(horizontal: false, vertical: true)

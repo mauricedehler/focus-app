@@ -64,7 +64,8 @@ import Testing
         let registry = try DrillCatalog.registry()
         let d = try #require(registry.drill(id: "neuro-stroop-clap"))
         #expect(d.name == "Stroop-Klatschen" && d.version == 1 && d.category == .focusedAttention)
-        #expect(d.primarySkill == .selectiveAttention && d.secondarySkills == [.inhibitoryControl])
+        // Stroop module (Classic / Reaction / Movement): inhibitory control first (classification only, no session change).
+        #expect(d.primarySkill == .inhibitoryControl && d.secondarySkills == [.selectiveAttention])
         #expect(d.paradigm == .stroopCongruency && !d.paradigm.isTrialBased && d.scoring == nil && d.validationIssues().isEmpty)
         #expect(Array(DrillCatalog.all.map(\.id).prefix(4)) == [PreciseSaccades.drillId, Convergence.drillId, PeripheralAttention.drillId, StroopClap.drillId])
         #expect(StroopMode.allCases.map(\.rawValue) == ["display", "real-world"])

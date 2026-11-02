@@ -135,6 +135,10 @@ public struct SessionRecord: Codable, Sendable, Hashable, Identifiable {
     /// Anti-Sakkaden: mode, protocol, seed and cue log (planned vs. shown, late / interrupted flags), time frame, pauses,
     /// relaxation and the self-estimate. No eye metric. Optional (absent in older sessions).
     public var antiSaccades: AntiSaccadeRecord?
+    /// Stroop module, variants Classic and Movement (drill id `neuro-stroop-clap`): variant, movement, configuration,
+    /// seed, shown words with timing flags, pauses, relaxation and self-report. Stroop-Klatschen (Reaction) sessions keep
+    /// using `stroopClap`. Optional (absent in older sessions).
+    public var stroopNaming: StroopNamingRecord?
     /// BREATH-001 Physiologischer Seufzer: everything the session stores (optional; absent in older sessions).
     public var breathwork: BreathRecord?
 

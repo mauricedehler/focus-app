@@ -23,19 +23,23 @@ public enum StroopClap {
         version: version,
         name: name,
         category: .focusedAttention,
-        primarySkill: .selectiveAttention,
-        secondarySkills: [.inhibitoryControl],
+        // Stroop module (Classic / Reaction / Movement): inhibitory control first, selective attention second. Drill
+        // metadata only – sessions store drill id and version, never the skill, so no stored session changes.
+        primarySkill: .inhibitoryControl,
+        secondarySkills: [.selectiveAttention],
         phase: .resist,
         paradigm: .stroopCongruency,
         evidence: EvidenceMetadata(
             tier: .e1Mechanistic,
             neuroRoles: [.cognitiveCore],
-            functionalTarget: "Focused/selective attention on one stimulus dimension (ink colour versus word meaning): "
-                + "conflict processing, rule-based response selection (display) and withholding a motor response on "
-                + "match trials (real world, go/no-go).",
-            rationale: "Stroop-type interference is a well-replicated laboratory effect. This congruency-decision variant is "
-                + "not the classic colour-naming test; its training value and any transfer are not validated. No brain-area "
-                + "activation, no general concentration effect and no inhibition index are claimed.",
+            functionalTarget: "Inhibitory control in Stroop conflicts (respond to the ink colour, suppress the word meaning) "
+                + "with selective attention, task-rule maintenance and – in the movement variant – cognitive-motor "
+                + "coordination: colour naming (Classic, Movement), congruency decision and go/no-go clap (Reaction).",
+            rationale: "Stroop-type interference is a well-replicated laboratory effect that engages several control processes "
+                + "(prefrontal, cingulate and fronto-parietal control networks, basal ganglia, motor and cerebellar "
+                + "contributions). The Reaction display variant is a congruency decision, not the classic colour-naming test "
+                + "(that is Stroop Classic). Training value and any transfer are not validated. No brain-area activation, no general "
+                + "concentration effect, no inhibition index and no dual-task score are claimed.",
             references: ["Stroop (1935), Journal of Experimental Psychology 18(6)",
                          "MacLeod (1991), Psychological Bulletin 109(2)"]
         ),

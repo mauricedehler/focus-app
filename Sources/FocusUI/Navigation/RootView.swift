@@ -100,6 +100,11 @@ public struct RootView: View {
         case .stroopReady(.display): StroopDisplayReadyView()
         case .stroopReady(.realWorld): StroopRealWorldReadyView()
         case .stroopSession(let configuration): StroopSessionView(configuration: configuration)
+        case .stroopVariantSelection: StroopVariantSelectionView()
+        case .stroopMovementSelection: StroopMovementSelectionView()
+        case .stroopNamingInstructions(let selection): StroopNamingInstructionsView(selection: selection)
+        case .stroopNamingReady(let selection): StroopNamingReadyView(selection: selection)
+        case .stroopNamingSession(let configuration): StroopNamingSessionView(configuration: configuration)
         case .neuroDrill(VORCancellation.drillId): VORIntroductionView()
         case .vorModeSelection: VORModeSelectionView()
         case .vorInstructions(let mode): VORInstructionsView(mode: mode)
@@ -159,6 +164,7 @@ public struct RootView: View {
         case .routines, .neuroArea, .neuroDrill, .neuroDrillHistory, .saccadeModeSelection, .saccadePreparation, .saccadeReady, .saccadeRemember, .saccadeSession, .convergenceSession,
              .peripheralPreparation, .peripheralSession, .convergenceInstructions, .convergenceReady, .peripheralModeSelection,
              .peripheralReady, .trash, .stroopModeSelection, .stroopInstructions, .stroopReady, .stroopSession,
+             .stroopVariantSelection, .stroopMovementSelection, .stroopNamingInstructions, .stroopNamingReady, .stroopNamingSession,
              .vorModeSelection, .vorInstructions, .vorReady, .vorSession,
              .pursuitModeSelection, .pursuitInstructions, .pursuitReady, .pursuitSession,
              .gazeModeSelection, .gazeInstructions, .gazeReady, .gazeSession,
@@ -201,6 +207,13 @@ struct UnavailableDrillView: View {
 /// iready:<mode>, gmodes, gsteps:<mode>, gready:<mode>, gstart:<mode>[+guided], tmodes, tsteps:<variant>, tready:<variant>, tstart:<variant>[+tones], amodes, asteps:<mode>, aready:<mode>, astart:<mode>[+practice], bmodes, bsteps:<mode>, bready:<mode>, bstart:<quick-reset|daily-regulation>) open a screen directly, so
 /// screenshots are reproducible on every device size. Not part of release builds; no data is touched.
 enum QCLaunch {
+    /// A Stroop Classic / Movement selection from the QC argument: "classic", "movement" or "movement:<movement>".
+    private static func stroopNaming(_ arg: String) -> StroopNamingSelection {
+        let parts = arg.components(separatedBy: "+")[0].components(separatedBy: ":")
+        let variant = StroopNamingVariant(rawValue: parts[0]) ?? .classic
+        return StroopNamingSelection(variant: variant, movement: parts.count > 1 ? StroopMovement(rawValue: parts[1]) : nil)
+    }
+
     /// A BREATH-001 mode from the QC argument (falls back to Quick Reset).
     private static func sighMode(_ arg: String) -> BreathMode {
         BreathMode(rawValue: arg).flatMap { $0.drillId == PhysiologicalSigh.drillId ? $0 : nil } ?? .quickReset
@@ -252,6 +265,11 @@ enum QCLaunch {
             case "psteps": router.show(.peripheralPreparation(PeripheralMode(rawValue: arg) ?? .display))
             case "pready": router.show(.peripheralReady(PeripheralMode(rawValue: arg) ?? .display))
             case "smodes": router.show(.stroopModeSelection)
+            case "svariants": router.show(.stroopVariantSelection)
+            case "smove": router.show(.stroopMovementSelection)
+            case "nsteps": router.show(.stroopNamingInstructions(stroopNaming(arg)))
+            case "nready": router.show(.stroopNamingReady(stroopNaming(arg)))
+            case "nstart": router.show(.stroopNamingSession(StroopNamingConfiguration(selection: stroopNaming(arg), practice: arg.hasSuffix("+practice"))))
             case "ssteps": router.show(.stroopInstructions(StroopMode(rawValue: arg) ?? .display))
             case "sready": router.show(.stroopReady(StroopMode(rawValue: arg) ?? .display))
             case "sstart": router.show(.stroopSession(StroopMode(rawValue: arg) == .realWorld

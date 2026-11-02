@@ -40,6 +40,13 @@ public enum AppRoute: Hashable, Sendable {
     case stroopInstructions(StroopMode)
     case stroopReady(StroopMode)
     case stroopSession(StroopModeConfiguration)
+    /// Stroop module: variant overview (Classic / Reaction / Movement), movement choice, and instructions, ready screen and
+    /// session of Classic / Movement. Reaction goes on to the existing `stroopModeSelection`.
+    case stroopVariantSelection
+    case stroopMovementSelection
+    case stroopNamingInstructions(StroopNamingSelection)
+    case stroopNamingReady(StroopNamingSelection)
+    case stroopNamingSession(StroopNamingConfiguration)
     /// VOR-Unterdrückung: mode selection, instructions of a mode, ready screen, then the session.
     case vorModeSelection
     case vorInstructions(VORMode)

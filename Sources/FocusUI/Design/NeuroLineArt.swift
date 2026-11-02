@@ -28,6 +28,9 @@ enum NeuroVisual: String, CaseIterable {
     /// Stroop-Klatschen: phone with a conflict word and the two answer buttons (hero); the two examples MATCH / KONFLIKT
     /// with the correct button highlighted; the device standing in front with two hands for the clap rule.
     case stroop, stroopExamples, stroopClap
+    /// Stroop Classic / Movement: the device with one conflict word (no answer buttons – the colour is named, not tapped)
+    /// and a speech mark for "name the ink"; Movement adds a seated figure lifting one knee.
+    case stroopNaming, stroopMovement
     /// VOR-Unterdrückung: top view of head, trunk and phone turning together (gaze line to the dot fixed); the same with
     /// the hands and thumb in front of the face.
     case vor, vorThumb
@@ -284,6 +287,8 @@ struct NeuroLineArtCanvas: View {
                 drawStroopPhone(pen, center: CGPoint(x: 80, y: 70), word: .red, ink: .red, highlight: .match, decor: false)
                 drawStroopPhone(pen, center: CGPoint(x: 200, y: 70), word: .red, ink: .blue, highlight: .conflict, decor: false)
             case .stroopClap: drawStroopClap(pen)
+            case .stroopNaming: drawStroopNaming(pen, movement: false)
+            case .stroopMovement: drawStroopNaming(pen, movement: true)
             case .vor: drawVOR(pen, thumb: false)
             case .vorThumb: drawVOR(pen, thumb: true)
             case .infinity: drawInfinity(pen, thumb: false)
@@ -626,6 +631,35 @@ struct NeuroLineArtCanvas: View {
                      color: on ? .black : FocusColor.textMuted)
             if highlight == r { pen.stroke(Path(roundedRect: rect.insetBy(dx: -2.5, dy: -2.5), cornerRadius: 6), opacity: 0.9) }
         }
+    }
+
+    /// Device with one conflict word (GRÜN in red ink) and a speech mark: the ink colour is named aloud or quietly.
+    private func drawStroopNaming(_ pen: Pen, movement: Bool) {
+        let config = StroopNamingConfiguration(selection: .classic)
+        let cx: CGFloat = movement ? 104 : 140
+        let screen = CGRect(x: cx - 28, y: 16, width: 56, height: 100)
+        pen.shade(Path(roundedRect: screen, cornerRadius: 9), opacity: 0.06)
+        pen.stroke(Path(roundedRect: screen, cornerRadius: 9))
+        pen.text(StroopColor.green.word, at: CGPoint(x: cx, y: 66), size: 13, color: Color(uiColor: UIColor(hex: config.palette.hex(.red))))
+        // Speech mark to the side: three short arcs.
+        for k in 0..<3 {
+            let r = 8 + CGFloat(k) * 6
+            pen.stroke(Path { p in p.addArc(center: CGPoint(x: cx - 46, y: 66), radius: r, startAngle: .degrees(150), endAngle: .degrees(210), clockwise: false) },
+                       opacity: 0.55 - Double(k) * 0.15)
+        }
+        guard movement else { return }
+        // Seated figure (side view): head, trunk, thigh on a chair, one knee lifted, with a small up/down arrow.
+        let hip = CGPoint(x: 206, y: 92)
+        pen.circle(CGPoint(x: 206, y: 40), r: 9)
+        pen.line(CGPoint(x: 206, y: 49), hip, opacity: 0.8)
+        pen.line(hip, CGPoint(x: 236, y: 92), opacity: 0.5)                       // resting thigh
+        pen.line(CGPoint(x: 236, y: 92), CGPoint(x: 236, y: 120), opacity: 0.5)
+        pen.line(hip, CGPoint(x: 232, y: 78), opacity: 0.9)                       // lifted thigh
+        pen.line(CGPoint(x: 232, y: 78), CGPoint(x: 234, y: 106), opacity: 0.9)
+        pen.line(CGPoint(x: 196, y: 96), CGPoint(x: 244, y: 96), opacity: 0.25)    // chair seat
+        pen.line(CGPoint(x: 252, y: 70), CGPoint(x: 252, y: 92), opacity: 0.55)
+        pen.line(CGPoint(x: 252, y: 70), CGPoint(x: 248, y: 76), opacity: 0.55)
+        pen.line(CGPoint(x: 252, y: 70), CGPoint(x: 256, y: 76), opacity: 0.55)
     }
 
     /// Device standing in front (conflict word on screen), two open hands meeting for one controlled clap.

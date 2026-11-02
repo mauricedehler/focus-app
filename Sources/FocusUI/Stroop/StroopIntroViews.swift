@@ -60,11 +60,10 @@ struct StroopIntroductionView: View {
     var body: some View {
         DrillDiscoverView(
             number: "04", title: StroopClap.name, category: StroopClap.drill.category.shortDisplayName, visual: .stroop,
-            tiles: [("Dauer", "\(Int(StroopDisplayConfiguration().trainingDurationSeconds)) / \(Int(StroopRealWorldConfiguration().trainingDurationSeconds)) Sekunden"),
-                    ("Trainingsziel", "Fokussierte Aufmerksamkeit bei Wort-Farb-Konflikten"), ("Equipment", "iPhone, Hände")],
-            description: StroopTexts.introDescription,
-            note: StroopTexts.introNote,
-            onPrepare: { router.show(.stroopModeSelection) },
+            tiles: [("Dauer", "40–45 Sekunden"), ("Varianten", "Classic · Reaction · Movement"), ("Equipment", "iPhone, Hände")],
+            description: StroopNamingTexts.discover + " " + StroopNamingTexts.explanation + " " + StroopNamingTexts.scienceNote,
+            note: StroopNamingTexts.moduleNote,
+            onPrepare: { router.show(.stroopVariantSelection) },
             onHistory: { router.show(.neuroDrillHistory(StroopClap.drillId)) })
     }
 }
