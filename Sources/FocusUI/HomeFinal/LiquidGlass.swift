@@ -141,6 +141,9 @@ enum LiquidGlassLevel {
     /// The three small area widgets: the most transparent level, with a soft light catch top left and a faint reflection
     /// along the lower edge (Etappe 3, 02.11.2026).
     case tile
+    /// Routinen: the large timeline panel – a green-teal glass (reference interior #023228), light along the top and the
+    /// bottom edge like the tiles.
+    case panel
 
     /// Tint opacity over the blurred photograph.
     var tint: Double {
@@ -150,6 +153,7 @@ enum LiquidGlassLevel {
         case .control: 0.45
         case .bar: 0.58
         case .tile: 0.50
+        case .panel: 0.58
         }
     }
 
@@ -161,13 +165,18 @@ enum LiquidGlassLevel {
         case .control: 0.05
         case .bar: 0.03
         case .tile: 0.02
+        case .panel: 0.012
         }
     }
 
     /// Tint colour: the dark green of the system; the area widgets use the reference's lighter blue-teal glass (measured
     /// #1B3438 inside, lighter than the page – never a near-black slab).
     var tintColor: Color {
-        self == .tile ? Color(hex: 0x2B4246) : Color(hex: 0x0F302B)
+        switch self {
+        case .tile: Color(hex: 0x2B4246)
+        case .panel: Color(hex: 0x04382D)
+        default: Color(hex: 0x0F302B)
+        }
     }
 }
 
@@ -223,7 +232,7 @@ struct LiquidGlassSurface<S: InsettableShape>: ViewModifier {
                         shape.fill(LinearGradient(stops: [.init(color: .white.opacity(0.04), location: 0), .init(color: .clear, location: 0.3),
                                                           .init(color: .clear, location: 0.8), .init(color: .white.opacity(0.03), location: 1)],
                                                   startPoint: .top, endPoint: .bottom))
-                        if level == .tile {
+                        if level == .tile || level == .panel {
                             // The reference's light: brighter along the top (L 62 vs 45 inside), light taken up again along
                             // the bottom edge (L 55), a soft catch in the upper left corner.
                             shape.fill(LinearGradient(stops: [.init(color: .white.opacity(0.07), location: 0), .init(color: .clear, location: 0.28),

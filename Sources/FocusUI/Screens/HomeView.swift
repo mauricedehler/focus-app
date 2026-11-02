@@ -31,7 +31,8 @@ struct HomeView: View {
             profile: { router.selectedTab = .profile },
             startFocus: { if let drill = suggested { router.show(.neuroDrill(drill.id)) } },
             neuro: { router.selectedTab = .training },
-            breathwork: { router.selectedTab = .breathwork })
+            breathwork: { router.selectedTab = .breathwork },
+            routines: { router.show(.routines) })
         HomeFinalPage(data: data, actions: actions) {
             if !model.recoverableSessions.isEmpty { recoveryCard.padding(.top, FocusSpacing.m) }
             if let error = model.loadError {

@@ -120,5 +120,35 @@ import Testing
         #expect(resources.contains("home-background.jpg") && resources.contains("focus-brain-a2.png"))
     }
 
+    /// Routinen (design approved 02.11.2026): reached from the Home routine card, labelled sample data only – no routine
+    /// model, no persistence, no data access; play and menu are not interactive; DEBUG switches stay in DEBUG.
+    @Test func routinesPageIsWiredWithSampleDataOnly() throws {
+        let view = try text("Sources/FocusUI/HomeFinal/RoutinesView.swift")
+        #expect(view.hasPrefix("#if canImport(UIKit)") && view.contains("Vorschau · Beispieldaten"))
+        for forbidden in ["AppModel", "model.", "save(", "repository", "UserDefaults", "AppStorage", "FileManager", "Codable"] {
+            #expect(!view.contains(forbidden), "\(forbidden)")
+        }
+        #expect(view.contains("Bald verfügbar") && view.contains("icon: .apple"))
+        // Play and menu: shown, not interactive, announced as not available.
+        #expect(view.contains(".allowsHitTesting(false)") && view.contains("starten, noch nicht verfügbar")
+                && view.contains("Mehr Optionen, noch nicht verfügbar"))
+        #expect(!view.contains("Button {} label"))                                          // no buttons without a function
+        #expect(view.contains("Button { dismiss() }") && view.contains("HomeTabBar(selection: $router.selectedTab)"))
+        // The disk override and the Evening switch exist in DEBUG only.
+        let debug = view.components(separatedBy: "#if DEBUG")[1].components(separatedBy: "#else")[0]
+        #expect(debug.contains("FOCUS_QC_ROUTINES_DIR") && debug.contains("FOCUS_QC_ROUTINE"))
+        let release = view.components(separatedBy: "#else")[1].components(separatedBy: "#endif")[0]
+        #expect(release.contains("private static let dir: String? = nil") && !release.contains("ProcessInfo"))
+        // Wiring: route, destination, Home entry.
+        #expect(try text("Sources/FocusUI/Navigation/AppRouter.swift").contains("    case routines\n"))
+        #expect(try text("Sources/FocusUI/Navigation/RootView.swift").contains("case .routines: RoutinesView()"))
+        #expect(try text("Sources/FocusUI/Screens/HomeView.swift").contains("routines: { router.show(.routines) }"))
+        #expect(try text("Sources/FocusUI/HomeFinal/HomeFinalPage.swift").contains("Button(action: actions.routines) { RefRoutineCard(routine: data.routine) }"))
+        let resources = try FileManager.default.contentsOfDirectory(atPath: root.appendingPathComponent("Sources/FocusUI/Resources").path)
+        for file in ["routinen-background.jpg", "routinen-cover-morning.jpg", "routinen-cover-evening.jpg"] {
+            #expect(resources.contains(file), "\(file)")
+        }
+    }
+
     private func root_() -> URL { root }
 }

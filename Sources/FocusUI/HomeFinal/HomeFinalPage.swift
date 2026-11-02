@@ -9,7 +9,7 @@ import FocusCore
 // RootView. Deviations: docs/design/HOME_ROUTINEN_FINAL_SPEC.md §9–14.
 
 /// Reference type, scaled with Dynamic Type relative to a system text style.
-private struct RefFont: ViewModifier {
+struct RefFont: ViewModifier {
     let size: CGFloat
     let weight: Font.Weight
     let style: UIFont.TextStyle
@@ -52,14 +52,14 @@ extension RefFont {
     }
 }
 
-private extension View {
+extension View {
     func ref(_ size: CGFloat, _ weight: Font.Weight = .regular, _ style: UIFont.TextStyle = .body, tracking: CGFloat = 0) -> some View {
         modifier(RefFont(size: size, weight: weight, style: style, tracking: tracking))
     }
 }
 
 /// Measured reference geometry (pt at 402 pt width) and the scaled type.
-private enum Ref {
+enum Ref {
     static let margin: CGFloat = 17
     static let cardGap: CGFloat = 8
     static let heroRadius: CGFloat = 18
@@ -118,6 +118,8 @@ struct HomeFinalActions {
     var startFocus: () -> Void = {}
     var neuro: () -> Void = {}
     var breathwork: () -> Void = {}
+    /// Opens the Routinen page (routine card).
+    var routines: () -> Void = {}
 }
 
 /// The Home page: photograph, header, Today's Focus, the three areas, routine, "Deine Woche". The tab bar is not part of
@@ -155,7 +157,10 @@ struct HomeFinalPage<Notices: View>: View {
                             RefHeroCard(focus: focus, start: actions.startFocus).padding(.top, 38)
                         }
                         RefAreaRow(neuro: actions.neuro, breathwork: actions.breathwork).padding(.top, 10)
-                        RefRoutineCard(routine: data.routine).padding(.top, 14)
+                        Button(action: actions.routines) { RefRoutineCard(routine: data.routine) }
+                            .buttonStyle(PressableCardStyle())
+                            .accessibilityHint("Öffnet die Routinen-Seite")
+                            .padding(.top, 14)
                         RefWeekSection(week: data.week).padding(.top, 24).id("week")
                         if let footnote {
                             Text(footnote).ref(10, .regular, .caption2).foregroundStyle(Color.white.opacity(0.35))
@@ -327,7 +332,7 @@ private struct RefBrain: View {
     }
 }
 
-private struct RefPlayButton: View {
+struct RefPlayButton: View {
     let diameter: CGFloat
     let label: String
     let action: () -> Void
@@ -455,7 +460,7 @@ private struct RefAreaRow: View {
 
 /// The reference's bar: a long, slightly lighter track and a glowing coloured segment with round ends, at the same
 /// height on every card. Decorative only (no goals exist) – the same segment everywhere; hidden from VoiceOver.
-private struct AccentTrack: View {
+struct AccentTrack: View {
     let color: Color
     static let share: CGFloat = 0.4
 
@@ -476,7 +481,7 @@ private struct AccentTrack: View {
 /// Fine line icons drawn after the reference (24 × 24 design grid, one stroke weight for all three): the brain from the
 /// front with two symmetric hemispheres, lungs with trachea and bronchi, three stacked layers.
 struct RefLineIcon: View {
-    enum Kind { case brain, lungs, layers }
+    enum Kind { case brain, lungs, layers, apple }
     let kind: Kind
     var lineWidth: CGFloat = 1.15
 
@@ -527,6 +532,17 @@ struct RefLineIcon: View {
                     path.addQuadCurve(to: q(1.8, 17.6), control: q(2.6, 20.6))
                     path.addQuadCurve(to: q(2.0, 7.5), control: q(1.4, 12.0))
                 }
+            case .apple:
+                // Ernährung (Routinen): an apple – round body with the top notch, stem and one leaf.
+                path.move(to: p(12, 7.6))
+                path.addCurve(to: p(4.4, 12.4), control1: p(9.0, 5.6), control2: p(4.4, 7.4))
+                path.addCurve(to: p(9.2, 21.2), control1: p(4.4, 16.8), control2: p(6.6, 21.2))
+                path.addQuadCurve(to: p(14.8, 21.2), control: p(12, 20.0))
+                path.addCurve(to: p(19.6, 12.4), control1: p(17.4, 21.2), control2: p(19.6, 16.8))
+                path.addCurve(to: p(12, 7.6), control1: p(19.6, 7.4), control2: p(15.0, 5.6))
+                path.move(to: p(12, 7.6)); path.addQuadCurve(to: p(12.8, 3.0), control: p(11.8, 4.6))
+                path.move(to: p(13.2, 5.4)); path.addQuadCurve(to: p(17.6, 3.6), control: p(15.0, 3.0))
+                path.addQuadCurve(to: p(13.2, 5.4), control: p(16.6, 6.2))
             case .layers:
                 path.move(to: p(12, 3.2)); path.addLine(to: p(21, 7.8)); path.addLine(to: p(12, 12.4)); path.addLine(to: p(3, 7.8))
                 path.closeSubpath()

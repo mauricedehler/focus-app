@@ -297,3 +297,17 @@ Eigene Line-Icons (`RefLineIcon`: Gehirn frontal mit zwei Hälften, Lunge mit Lu
 Strich 1,15 pt). Titel 11 pt semibold (Referenz 10,8), Beschreibung 10 pt (8,9), Zeilenabstand ≈ 1,0 em. Balken:
 hellere Spur, leuchtendes Segment 40 % (auf allen Karten gleich, dekorativ), 3,5 pt, unten bündig. Höhe ≈ 101 pt.
 Protocols: Chevron gedimmt, „Vorschau“ in der Icon-Zeile, kein Button-Trait.
+
+## 14. Routinen – technische Umsetzung (02.11.2026, Design freigegeben)
+
+- `Sources/FocusUI/HomeFinal/RoutinesView.swift`: die freigegebene Seite (Final Polish) als reguläre View, Route
+  `AppRoute.routines`, Einstieg über die Routine-Karte auf Home (Button, Optik unverändert). Zurück schließt die Seite;
+  die schwebende Tab-Bar ist an `router.selectedTab` gebunden.
+- Bilder im Bundle: `routinen-background.jpg`, `routinen-cover-morning.jpg`, `routinen-cover-evening.jpg` (aus
+  DesignReferences/FOCUS_ROUTINEN_BACKGROUND.png, FOCUS_COVER_MORNING.png, FOCUS_COVER_EVENING.png; JPEG 90).
+- Glas: eigene Ebene `.panel` (Timeline, grün-petrol), Segment-Spur `.tile`; Home unverändert.
+- Platzhalter: Beispieldaten (gekennzeichnet), Play- und Menü-Button nur Darstellung (nicht antippbar, VoiceOver
+  „noch nicht verfügbar“), Schritte nicht antippbar (ab xxLarge 44-pt-Zeilen, bereit für später), Discover „Bald
+  verfügbar“, Evening-Cover nur per DEBUG-Schalter. Offen: Routinen-Datenmodell, Erstellung/Bearbeitung, Auswahl
+  einzelner Schritte, Session-Steuerung, Verknüpfung mit abgeschlossenen Sessions.
+- DEBUG: `FOCUS_QC_PATH=routines` (Seite), `FOCUS_QC_ROUTINES_DIR`, `FOCUS_QC_ROUTINE=evening`.

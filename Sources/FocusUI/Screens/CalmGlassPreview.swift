@@ -5,11 +5,12 @@ import FocusCore
 // FOCUS Home Final – DEBUG review pages (`FOCUS_QC_PATH=glass:<page>`); nothing is read from or written to user data:
 // - `glass:final`   the approved Home page with labelled sample data (HomeFinalPage.swift);
 // - `glass:stage2`  the isolated Stage 2 header and Today's Focus (HomeFinalPreview.swift);
-// - `glass:stage3`  the Stage 3 concept (not approved, kept for reference; HomeFinalStage3Concept.swift).
+// - `glass:stage3`  the Stage 3 concept (not approved, kept for reference; HomeFinalStage3Concept.swift);
+// - `glass:routinen` the Routinen page (RoutinesView.swift; also `FOCUS_QC_PATH=routines`).
 // `FOCUS_QC_GLASS=reduce-transparency|increase-contrast|reduce-motion` forces an accessibility fallback.
 
 enum CalmGlassPreviewPage: String {
-    case final, stage2, stage3
+    case final, stage2, stage3, routinen
 }
 
 enum CalmGlassPreviewMode: String, CaseIterable, Hashable {
@@ -43,6 +44,7 @@ struct CalmGlassPreview: View {
             case .final: HomeReferencePreview()
             case .stage2: HomeFinalStage2Preview()
             case .stage3: HomeFinalStage3Concept()
+            case .routinen: RoutinesView()
             }
         }
         .environment(\.calmGlassOverride, CalmGlassPreviewMode.launchMode.override)

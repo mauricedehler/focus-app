@@ -79,6 +79,7 @@ public struct RootView: View {
         #if canImport(UIKit)
         case .trash: TrashView()
         case .neuroArea(let id): NeuroAreaView(areaId: id)
+        case .routines: RoutinesView()
         // BREATH-002 Box Breathing (catalog entry → Breathwork tab).
         case .neuroDrill(BoxBreathing.drillId): BoxIntroductionView()
         case .neuroDrillHistory(BoxBreathing.drillId): BreathHistoryView(drillId: BoxBreathing.drillId)
@@ -155,7 +156,7 @@ public struct RootView: View {
         case .peripheralReady(.realWorld): PeripheralRealWorldPreparationView()
         case .peripheralSession(let configuration): PeripheralSessionView(configuration: configuration)
         #else
-        case .neuroArea, .neuroDrill, .neuroDrillHistory, .saccadeModeSelection, .saccadePreparation, .saccadeReady, .saccadeRemember, .saccadeSession, .convergenceSession,
+        case .routines, .neuroArea, .neuroDrill, .neuroDrillHistory, .saccadeModeSelection, .saccadePreparation, .saccadeReady, .saccadeRemember, .saccadeSession, .convergenceSession,
              .peripheralPreparation, .peripheralSession, .convergenceInstructions, .convergenceReady, .peripheralModeSelection,
              .peripheralReady, .trash, .stroopModeSelection, .stroopInstructions, .stroopReady, .stroopSession,
              .vorModeSelection, .vorInstructions, .vorReady, .vorSession,
@@ -280,6 +281,7 @@ enum QCLaunch {
             case "glass": router.show(.calmGlassPreview(arg))                            // Calm Glass: home | materials | parts
             case "science": router.show(.scienceLayerPreview(arg))                       // Science Layer prototype
             case "trash": router.show(.trash)
+            case "routines": router.show(.routines)                                      // FOCUS Routinen
             case "bmodes": router.show(.breathModeSelection)
             // BREATH-001 modes only: BREATH-002 has no screens before C1.
             case "bsteps": router.show(.breathInstructions(sighMode(arg)))
