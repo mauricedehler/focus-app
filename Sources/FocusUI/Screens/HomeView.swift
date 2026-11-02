@@ -2,48 +2,47 @@
 import SwiftUI
 import FocusCore
 
-/// Home dashboard (V6 reference: Drafts/design-reference-v6-home.webp, docs/design/V6_HOME_LAYOUT.md). Calm: no
-/// streaks, badges, scores or readiness. Compact header (date, greeting, profile), the real training week, the Today's
-/// Focus hero, a quick list of three drills, then this week's real training activity with the last session (V7.4).
+/// Home (FOCUS Home Final, approved 02.11.2026; reference DesignReferences/FOCUS_HOME_FINAL_V2.png): the approved page
+/// (`HomeFinalPage`) with real data only – greeting with the optional name from Profil, Today's Focus from the existing
+/// suggestion (start = the drill's existing entry, so LEARN / REMEMBER / TRAIN stay unchanged), the three areas, the
+/// routine card as a quiet empty state (no routine feature yet) and "Deine Woche" from completed sessions
+/// (`CompletedWeek`). Unfinished sessions and load errors stay as notices below the greeting. No streaks, scores or
+/// readiness.
 struct HomeView: View {
     @Environment(AppModel.self) private var model
     @Environment(AppRouter.self) private var router
     @State private var selectedRecovery: SessionRecord?
     @State private var recoveryError: String?
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    /// V7.5: the one reference time of Home (`HomeClock`). Date line, greeting, week strip, hero status and activity card
-    /// all read it, so they can never show different days. Renewed at the next greeting boundary or midnight (one
-    /// scheduled wake-up, no polling), on system time changes (midnight, time zone, clock) and on return to the app.
+    /// Optional first name for the greeting (Profil › Dein Name); stored on its own, never in the profile file.
+    @AppStorage(HomeGreeting.nameKey) private var name = ""
+    /// V7.5: the one reference time of Home (`HomeClock`). Greeting and week read it, so they can never show different
+    /// days. Renewed at the next greeting boundary or midnight (one scheduled wake-up, no polling), on system time changes
+    /// and on return to the app.
     @State private var now = Date.now
 
     var body: some View {
-        ScrollView {
-            // V6 rhythm (pt): header 8 below the safe area · week 16 · hero 16 · "Dein Training" 24 · further cards 16.
-            let suggested = TodaysFocus.suggestion(drills: model.drills, sessions: model.sessions)
-            VStack(alignment: .leading, spacing: FocusSpacing.m) {
-                greeting
-                HomeWeekStrip(days: TrainingWeek.days(model.sessions, now: now))
-                if !model.recoverableSessions.isEmpty { recoveryCard }
-                if let drill = suggested {
-                    TodaysFocusCard(drill: drill, now: now)
-                }
-                HomeQuickList(drills: HomeQuickPicks.drills(model.drills, suggested: suggested))
-                    .padding(.top, FocusSpacing.xs)
-                // V7.4: this week's real activity with the last completed session as its footer (one card).
-                HomeActivityCard(now: now)
-                if let error = model.loadError {
-                    FocusCard {
-                        Text("Lokale Daten konnten nicht geladen werden: \(error)").focusFont(.secondary).foregroundStyle(FocusColor.error)
-                    }
-                }
+        let suggested = TodaysFocus.suggestion(drills: model.drills, sessions: model.sessions)
+        let data = HomeFinalData(
+            greeting: HomeGreeting.lines(HomeClock.period(for: now), name: name),
+            focus: suggested.map { .init(title: $0.homeTitle, spokenName: $0.name, durationSeconds: $0.nominalDurationSeconds) },
+            routine: .empty,
+            week: .init(CompletedWeek(model.sessions, now: now)))
+        let actions = HomeFinalActions(
+            profile: { router.selectedTab = .profile },
+            startFocus: { if let drill = suggested { router.show(.neuroDrill(drill.id)) } },
+            neuro: { router.selectedTab = .training },
+            breathwork: { router.selectedTab = .breathwork })
+        HomeFinalPage(data: data, actions: actions) {
+            if !model.recoverableSessions.isEmpty { recoveryCard.padding(.top, FocusSpacing.m) }
+            if let error = model.loadError {
+                Text("Lokale Daten konnten nicht geladen werden: \(error)").focusFont(.secondary).foregroundStyle(FocusColor.error)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(FocusSpacing.m)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .liquidGlass(.card, cornerRadius: FocusRadius.row)
+                    .padding(.top, FocusSpacing.m)
             }
-            .padding(.horizontal, FocusSpacing.screen)
-            .padding(.bottom, FocusSpacing.l)
         }
-        .scrollIndicators(.hidden)
-        // V7.1 scroll protection: content fades out under the status bar instead of running under the clock.
-        .overlay(alignment: .top) { StatusBarScrollFade() }
-        .background(FocusColor.backgroundPrimary.ignoresSafeArea())
         .referenceTimeRefresh($now)                                     // shared with Progress (ReferenceTimeRefresh)
         .confirmationDialog("Nicht abgeschlossene Session", isPresented: Binding(
             get: { selectedRecovery != nil }, set: { if !$0 { selectedRecovery = nil } }
@@ -58,51 +57,6 @@ struct HomeView: View {
         }
     }
 
-    // MARK: Header and greeting
-
-    /// Compact header (V6): small date line above the large time-of-day greeting, the profile as one round button on
-    /// the right. The session history stays reachable via Profil › Daten & Verlauf and "Zuletzt trainiert".
-    private var greeting: some View {
-        let text = VStack(alignment: .leading, spacing: 2) {
-            Text(now.formatted(.dateTime.weekday(.wide).day().month(.wide)))
-                .focusFont(.heroDescription).foregroundStyle(FocusColor.textMuted)
-            Text(Self.greeting(for: now)).focusFont(.homeGreeting).foregroundStyle(FocusColor.textPrimary)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(.isHeader)
-        }
-        return Group {
-            // At accessibility sizes the button moves below the greeting instead of squeezing it.
-            if dynamicTypeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: FocusSpacing.xs) { text; profileButton }
-            } else {
-                HStack(alignment: .center, spacing: FocusSpacing.s) {
-                    text
-                    Spacer(minLength: FocusSpacing.xs)
-                    profileButton
-                }
-            }
-        }
-        .padding(.horizontal, 4)
-        .padding(.top, FocusSpacing.xs)
-    }
-
-    /// V7.2: a quiet 42 pt disc with a deep turquoise fill and a fine mint ring – part of the hero's light language,
-    /// clearly secondary to it (no glow). 44 pt touch target.
-    private var profileButton: some View {
-        Button { router.selectedTab = .profile } label: {
-            Image(systemName: "person").font(.system(size: FocusIconSize.medium, weight: .medium))
-                .foregroundStyle(FocusColor.accentText)
-                .frame(width: 42, height: 42)
-                .background(RadialGradient(colors: [FocusColor.heroDeepTop, FocusColor.heroDeepBase], center: UnitPoint(x: 0.35, y: 0.3),
-                                           startRadius: 0, endRadius: 30), in: Circle())
-                .overlay(Circle().strokeBorder(FocusColor.accentText.opacity(0.35), lineWidth: 1))
-                .frame(width: 44, height: 44)
-                .contentShape(Circle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Profil")
-    }
-
     /// Dialog text for an unfinished session. Sessions without training time are named as such: saving keeps them,
     /// but they never count as a completed training.
     static func recoveryMessage(_ session: SessionRecord) -> String {
@@ -113,13 +67,9 @@ struct HomeView: View {
         return base + save + " Im Papierkorb bleibt sie unverändert erhalten und lässt sich unter Profil › Daten & Verlauf wiederherstellen."
     }
 
-    /// Time-of-day greeting without a stored name.
+    /// Time-of-day greeting without a name (single line of `HomeGreeting.lines`).
     static func greeting(for date: Date, calendar: Calendar = .current) -> String {
-        switch HomeClock.period(for: date, calendar: calendar) {
-        case .morning: "Guten Morgen."
-        case .day: "Guten Tag."
-        case .evening: "Guten Abend."
-        }
+        HomeGreeting.salutation(HomeClock.period(for: date, calendar: calendar))
     }
 
     // MARK: Cards
@@ -144,7 +94,7 @@ struct HomeView: View {
                     }
                     .padding(.horizontal, FocusSpacing.m)
                     .frame(minHeight: 56)
-                    .background(FocusColor.surfacePrimary, in: RoundedRectangle(cornerRadius: FocusRadius.row, style: .continuous))
+                    .liquidGlass(.card, cornerRadius: FocusRadius.row)
                     .overlay(RoundedRectangle(cornerRadius: FocusRadius.row, style: .continuous).strokeBorder(FocusColor.warning.opacity(0.35), lineWidth: 1))
                     .contentShape(Rectangle())
                 }

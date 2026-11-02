@@ -1,7 +1,8 @@
 import SwiftUI
 import FocusCore
 
-/// Entry view: bottom navigation (Home, Training, Breathwork, Progress, Profil), one NavigationStack per tab, destinations resolved
+/// Entry view: bottom navigation (Home, Neuro, Breathwork, Protocols – preview, not available –, Fortschritt; Profil via the
+/// Home header button), one NavigationStack per tab, destinations resolved
 /// centrally. The tab bar is shown on the tab roots only; pushed flows (preparation, training, results) use the full
 /// screen. Expects `AppModel` and `AppRouter` in the environment (owned by the app entry point).
 public struct RootView: View {
@@ -31,7 +32,11 @@ public struct RootView: View {
             ForEach(AppTab.allCases, id: \.self) { tab in
                 NavigationStack(path: Binding(get: { router.paths[tab] ?? [] }, set: { router.paths[tab] = $0 })) {
                     root(tab)
-                        .safeAreaInset(edge: .bottom, spacing: 0) { FocusTabBar(selection: $router.selectedTab) }
+                        // FOCUS Home Final: the floating Liquid Glass bar; it reaches a little into the home-indicator area
+                        // like the reference.
+                        .safeAreaInset(edge: .bottom, spacing: 0) {
+                            HomeTabBar(selection: $router.selectedTab).padding(.horizontal, 6).padding(.bottom, -18)
+                        }
                         .toolbar(.hidden, for: .navigationBar)
                         .navigationDestination(for: AppRoute.self) { destination($0).drillZoomDestination(for: $0) }
                 }
@@ -160,6 +165,7 @@ public struct RootView: View {
             else { Text("Timing-Diagnose ist im QC-Fixture-Modus deaktiviert.").padding() }
         case .scienceLayerPreview(let id): ScienceLayerPreview(drillId: id)
         case .neuroLibraryAssetPreview: NeuroLibraryAssetPreview()
+        case .calmGlassPreview(let page): CalmGlassPreview(page: page)
         #endif
         }
     }
@@ -259,6 +265,7 @@ enum QCLaunch {
             case "gstart": router.show(.gazeSession(GazeStabConfiguration(mode: GazeStabMode(rawValue: arg.components(separatedBy: "+")[0]) ?? .display,
                                                                          audio: arg.hasSuffix("+guided") ? .guided : .selfPaced)))
             case "nl2assets": router.show(.neuroLibraryAssetPreview)                     // Neuro Library 2.0 assets
+            case "glass": router.show(.calmGlassPreview(arg))                            // Calm Glass: home | materials | parts
             case "science": router.show(.scienceLayerPreview(arg))                       // Science Layer prototype
             case "trash": router.show(.trash)
             case "bmodes": router.show(.breathModeSelection)

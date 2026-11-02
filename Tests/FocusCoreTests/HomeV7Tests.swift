@@ -68,8 +68,10 @@ import AppKit
 
     /// Scroll protection: height from the device's safe area (no fixed status-bar value), no touches, not in VoiceOver.
     @Test func statusBarScrollProtection() throws {
-        let home = try text("Sources/FocusUI/Screens/HomeView.swift")
-        #expect(home.contains(".overlay(alignment: .top) { StatusBarScrollFade() }"))
+        // Home Final: the photograph runs under the status bar like the reference; the page starts from the device's safe
+        // area (no fixed value). The shared fade stays for the other screens.
+        let page = try text("Sources/FocusUI/HomeFinal/HomeFinalPage.swift")
+        #expect(page.contains(".padding(.top, max(page.safeAreaInsets.top - 14, 8))"))
         let fade = try text("Sources/FocusUI/Screens/HomeSections.swift").components(separatedBy: "struct StatusBarScrollFade: View {")[1]
             .components(separatedBy: "\n}\n")[0]
         #expect(fade.contains("let top = proxy.safeAreaInsets.top") && fade.contains(".frame(height: top + Self.fadeLength)"))
@@ -84,11 +86,12 @@ import AppKit
         let theme = try text("Sources/FocusUI/Design/FocusTheme.swift")
         #expect(theme.contains("case .homeGreeting: (30, .bold, .largeTitle, -0.6, false)"))
         let home = try text("Sources/FocusUI/Screens/HomeView.swift")
-        #expect(home.contains("Text(Self.greeting(for: now)).focusFont(.homeGreeting)"))
-        #expect(home.contains("\"Guten Morgen.\"") && !home.contains("userName") && !home.contains("model.name"))
-        let profile = home.components(separatedBy: "private var profileButton: some View {")[1].components(separatedBy: "\n    }\n")[0]
-        #expect(profile.contains(".frame(width: 42, height: 42)") && profile.contains(".frame(width: 44, height: 44)"))
-        #expect(profile.contains("router.selectedTab = .profile") && !profile.contains(".shadow("))       // no glow
+        // Home Final (02.11.2026): the greeting comes from HomeGreeting with the optional, separately stored name.
+        #expect(home.contains("greeting: HomeGreeting.lines(HomeClock.period(for: now), name: name)") && !home.contains("model.name"))
+        #expect(home.contains("@AppStorage(HomeGreeting.nameKey)") && home.contains("profile: { router.selectedTab = .profile }"))
+        let page = try text("Sources/FocusUI/HomeFinal/HomeFinalPage.swift")
+        let profile = page.components(separatedBy: "Button(action: actions.profile) {")[1].components(separatedBy: ".accessibilityLabel(\"Profil\")")[0]
+        #expect(profile.contains(".frame(width: 44, height: 44)") && !profile.contains(".shadow("))       // 44 pt, no glow
     }
 
     /// Week strip: same data and logic; today = luminous mint tile (shadow off with Increase Contrast), real training
@@ -103,7 +106,8 @@ import AppKit
         #expect(strip.contains(".dynamicTypeSize(...DynamicTypeSize.xxxLarge)") && strip.contains(".accessibilityElement(children: .ignore)"))
         #expect(!strip.contains("Button") && !strip.contains("onTapGesture"))                         // still not interactive
         let home = try text("Sources/FocusUI/Screens/HomeView.swift")
-        #expect(home.contains("HomeWeekStrip(days: TrainingWeek.days(model.sessions, now: now))"))      // same data source
+        // Home Final: the week strip left Home; its week lives in "Deine Woche" (CompletedWeek).
+        #expect(!home.contains("HomeWeekStrip") && home.contains("CompletedWeek(model.sessions, now: now)"))
     }
 
     /// Navigation: five tabs unchanged; 21 pt icons (active semibold/filled), 10.5 pt labels, dot + colour + weight for
@@ -141,8 +145,8 @@ import AppKit
         #expect(tile.contains("contrast == .increased") && tile.contains(".accessibilityHidden(true)"))
         let theme = try text("Sources/FocusUI/Design/FocusTheme.swift")
         #expect(theme.contains("case .rowTitle: (16.5, .semibold, .callout, -0.2, false)") && theme.contains("case .rowDetail: (13, .regular, .footnote, 0, false)"))
-        // The quick-pick rule and the home sections are unchanged.
-        #expect(try text("Sources/FocusUI/Screens/HomeView.swift").contains("HomeQuickList(drills: HomeQuickPicks.drills(model.drills, suggested: suggested))"))
+        // Home Final: the quick list left Home (its drills are reached through the Neuro area card and the library).
+        #expect(!(try text("Sources/FocusUI/Screens/HomeView.swift")).contains("HomeQuickList("))
     }
 
     /// Icon system: six distinct SF Symbols, one family, each showing the task – no duplicates, no placeholder.

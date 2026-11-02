@@ -134,17 +134,19 @@ import Testing
 
     // Package C: Home order, hero, last trained (real data), compact insight; library metadata.
     @Test func homeFollowsTheApprovedCardSystem() throws {
-        let home = try text("Sources/FocusUI/Screens/HomeView.swift")
-        let body = home.components(separatedBy: "var body: some View {")[1]
-        // V6: header, week, hero, quick list, then the real activity; V7.4: the last session is its footer (one card).
-        let order = ["greeting", "HomeWeekStrip(days:", "TodaysFocusCard(drill: drill, now: now)", "HomeQuickList(drills:", "HomeActivityCard(now: now)"]
+        let home = try text("Sources/FocusUI/HomeFinal/HomeFinalPage.swift")
+        let body = home.components(separatedBy: "struct HomeFinalPage<Notices: View>: View {")[1]
+            .components(separatedBy: "VStack(alignment: .leading, spacing: 0) {")[1]
+        // Home Final (reference FOCUS_HOME_FINAL_V2): header, notices, Today's Focus, areas, routine, "Deine Woche".
+        let order = ["header", "notices", "RefHeroCard(focus:", "RefAreaRow(neuro:", "RefRoutineCard(routine:", "RefWeekSection(week:"]
         let positions = order.map { body.range(of: $0)?.lowerBound }
         #expect(positions.allSatisfy { $0 != nil })
         #expect(zip(positions, positions.dropFirst()).allSatisfy { $0! < $1! }, "Home order")
-        #expect(home.contains(".weekday(.wide).day().month(.wide)"))                       // date in the greeting
+        #expect(!home.contains(".weekday(.wide).day().month(.wide)"))                      // reference: no date line
         let activity = try text("Sources/FocusCore/Product/WeekActivity.swift")
         #expect(activity.contains("TrainingActivity.lastCompleted(sessions)"))                // V7.4 footer, real data
-        #expect(home.contains("Nicht abgeschlossen:") && home.contains("selectedRecovery = session"))   // unfinished stay reachable
+        let view = try text("Sources/FocusUI/Screens/HomeView.swift")
+        #expect(view.contains("Nicht abgeschlossen:") && view.contains("selectedRecovery = session"))   // unfinished stay reachable
         // V6 D2: no readiness element on Home at all (no card, no placeholder, no value).
         #expect(!home.contains("InsightCard") && !home.contains("readinessCard") && !home.contains("Readiness"))
         // Neuro Library 2.0: one shared glass card system; the start control is 44 pt.

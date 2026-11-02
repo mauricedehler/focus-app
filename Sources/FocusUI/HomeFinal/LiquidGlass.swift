@@ -1,0 +1,264 @@
+#if canImport(UIKit)
+import SwiftUI
+import CoreImage
+
+// FOCUS Home Final – Calm Liquid Glass (01.11.2026). The cards of the binding Home reference are dark-green tinted glass
+// through which the photograph shows faintly: lifted over dark areas, calmed over bright ones, a fine light rim that
+// catches more light at the edges, almost no visible blur, no grey system material.
+//
+// How: the page photograph is drawn once sharp (the page) and once pre-blurred (computed once, cached). Every glass
+// surface shows the blurred copy at exactly its own position on the page (named coordinate space), then the tint and the
+// edge light. No live blur per card, no animation. Fallbacks: Reduce Transparency → opaque tint; Increase Contrast →
+// denser tint, solid brighter rim, no light effects. Not used by production screens yet (DEBUG preview: glass:final).
+
+/// The photograph behind a glass page: sharp, pre-blurred, and the tone that continues below the image.
+struct LiquidGlassBackdrop {
+    static let coordinateSpace = "liquidGlassPage"
+
+    let sharp: UIImage
+    let blurred: UIImage
+    /// Mean colour of the image's bottom rows – the page continues in it where the device is taller than the image.
+    let base: Color
+    /// Enlargement of the photograph over the width fit, anchored at the top centre (crops a little at the sides): moves
+    /// the landscape down by the device's taller status bar, so greeting and horizon keep the reference relation.
+    var zoom: CGFloat = 1
+
+    /// Size of the drawn image for a page `width`.
+    func imageSize(for width: CGFloat) -> CGSize {
+        CGSize(width: width * zoom, height: sharp.size.height / max(sharp.size.width, 1) * width * zoom)
+    }
+
+    /// Horizontal offset that centres the enlarged image.
+    func imageOffsetX(for width: CGFloat) -> CGFloat { -(width * zoom - width) / 2 }
+
+    @MainActor private static var cache: [String: LiquidGlassBackdrop] = [:]
+
+    /// Tonal grading of the page photograph, as fractions of the image height (top = 0). The reference keeps the sky
+    /// behind the header dark, the landscape calm and lets it sink softly into the deep petrol page, so it never
+    /// competes with the cards.
+    struct Grading {
+        /// Darkening of the sky at the very top (status bar, wordmark), fading out at `skyEnd`.
+        var skyShade: Double = 0.55
+        var skyEnd: Double = 0.26
+        /// Extra shade on the left behind the greeting (the reference's sky is darkest top left), fading out to the right
+        /// at `textShadeWidth` of the width and below `textShadeEnd` – the sun and the peak on the right keep their light.
+        var textShade: Double = 0.62
+        var textShadeWidth: Double = 0.62
+        var textShadeEnd: Double = 0.30
+        /// Saturation of the whole photograph (< 1 calms the orange).
+        var saturation: Double = 0.72
+        /// The landscape fades into `page` from `fadeStart` to `fadeEnd`.
+        var fadeStart: Double = 0.19
+        var fadeEnd: Double = 0.40
+        /// Strength of the fade at `fadeEnd` and below.
+        var fadeStrength: Double = 0.94
+    }
+
+    /// The page tone below the landscape (reference: deep petrol, L 26–32).
+    static let pageTone = (r: 0.016, g: 0.133, b: 0.153)
+
+    /// Loads, grades and prepares a photograph once (blur radius in image pixels).
+    @MainActor static func load(path: String, zoom: CGFloat = 1, grading: Grading = Grading(), blurRadius: Double = 10) -> LiquidGlassBackdrop? {
+        if var cached = cache[path] { cached.zoom = zoom; return cached }
+        guard let image = UIImage(contentsOfFile: path), let cg = image.cgImage else { return nil }
+        let source = CIImage(cgImage: cg)
+        let e = source.extent
+        let context = CIContext()
+        func gradient(_ y0: Double, _ a0: Double, _ y1: Double, _ a1: Double, _ rgb: (Double, Double, Double)) -> CIImage {
+            // CI origin is bottom left: image fraction f from the top is y = (1 − f) · height.
+            let g = CIFilter(name: "CILinearGradient", parameters: [
+                "inputPoint0": CIVector(x: 0, y: (1 - y0) * e.height), "inputColor0": CIColor(red: rgb.0, green: rgb.1, blue: rgb.2, alpha: a0),
+                "inputPoint1": CIVector(x: 0, y: (1 - y1) * e.height), "inputColor1": CIColor(red: rgb.0, green: rgb.1, blue: rgb.2, alpha: a1)])!
+            return g.outputImage!.cropped(to: e)
+        }
+        var graded = source.applyingFilter("CIColorControls", parameters: [kCIInputSaturationKey: grading.saturation])
+        graded = gradient(0, grading.skyShade, grading.skyEnd, 0, (0, 0.03, 0.04)).composited(over: graded)
+        graded = gradient(grading.fadeStart, 0, grading.fadeEnd, grading.fadeStrength, pageTone).composited(over: graded)
+        // Text shade: a horizontal fade (left → right), limited to the header band by a vertical alpha mask.
+        let shadeH = CIFilter(name: "CILinearGradient", parameters: [
+            "inputPoint0": CIVector(x: 0, y: 0), "inputColor0": CIColor(red: 0, green: 0.03, blue: 0.04, alpha: grading.textShade),
+            "inputPoint1": CIVector(x: grading.textShadeWidth * e.width, y: 0), "inputColor1": CIColor(red: 0, green: 0.03, blue: 0.04, alpha: 0)])!
+            .outputImage!.cropped(to: e)
+        let maskV = gradient(grading.textShadeEnd * 0.62, 1, grading.textShadeEnd, 0, (1, 1, 1))
+        let textShade = shadeH.applyingFilter("CIBlendWithAlphaMask", parameters: [kCIInputBackgroundImageKey: CIImage.empty(), kCIInputMaskImageKey: maskV])
+        graded = textShade.composited(over: graded)
+        guard let gradedCG = context.createCGImage(graded, from: e) else { return nil }
+        // The glass copy: softly blurred and a little calmer still (no milky, brownish haze behind the cards).
+        let blurredCI = graded.clampedToExtent().applyingGaussianBlur(sigma: blurRadius).cropped(to: e)
+            .applyingFilter("CIColorControls", parameters: [kCIInputSaturationKey: 0.7, kCIInputBrightnessKey: -0.03])
+        guard let blurredCG = context.createCGImage(blurredCI, from: e) else { return nil }
+        let backdrop = LiquidGlassBackdrop(sharp: UIImage(cgImage: gradedCG), blurred: UIImage(cgImage: blurredCG),
+                                           base: Color(.sRGB, red: pageTone.r, green: pageTone.g, blue: pageTone.b))
+        cache[path] = backdrop
+        var zoomed = backdrop
+        zoomed.zoom = zoom
+        return zoomed
+    }
+}
+
+private struct LiquidGlassBackdropKey: EnvironmentKey {
+    static let defaultValue: LiquidGlassBackdrop? = nil
+}
+
+private struct LiquidGlassPageWidthKey: EnvironmentKey {
+    static let defaultValue: CGFloat = 0
+}
+
+extension EnvironmentValues {
+    var liquidGlassBackdrop: LiquidGlassBackdrop? {
+        get { self[LiquidGlassBackdropKey.self] }
+        set { self[LiquidGlassBackdropKey.self] = newValue }
+    }
+
+    var liquidGlassPageWidth: CGFloat {
+        get { self[LiquidGlassPageWidthKey.self] }
+        set { self[LiquidGlassPageWidthKey.self] = newValue }
+    }
+}
+
+/// The photograph as page background: fitted to the width, top-aligned, continued below in its own bottom tone.
+struct LiquidGlassPageBackground: View {
+    let backdrop: LiquidGlassBackdrop
+    let width: CGFloat
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            backdrop.base
+            Image(uiImage: backdrop.sharp).resizable()
+                .frame(width: backdrop.imageSize(for: width).width, height: backdrop.imageSize(for: width).height)
+                .offset(x: backdrop.imageOffsetX(for: width))
+        }
+        .frame(width: width, alignment: .topLeading)
+        .clipped()
+        .ignoresSafeArea()
+        .accessibilityHidden(true)
+    }
+}
+
+/// Glass levels: same material, different tint density (the bar holds its labels over any content).
+enum LiquidGlassLevel {
+    case hero, card, control, bar
+    /// The three small area widgets: the most transparent level, with a soft light catch top left and a faint reflection
+    /// along the lower edge (Etappe 3, 02.11.2026).
+    case tile
+
+    /// Tint opacity over the blurred photograph.
+    var tint: Double {
+        switch self {
+        case .hero: 0.42
+        case .card: 0.40
+        case .control: 0.45
+        case .bar: 0.58
+        case .tile: 0.50
+        }
+    }
+
+    /// Neutral veil that lifts the deep page a little (reference: cards +15…25 over the page).
+    var veil: Double {
+        switch self {
+        case .hero: 0.03
+        case .card: 0.055
+        case .control: 0.05
+        case .bar: 0.03
+        case .tile: 0.02
+        }
+    }
+
+    /// Tint colour: the dark green of the system; the area widgets use the reference's lighter blue-teal glass (measured
+    /// #1B3438 inside, lighter than the page – never a near-black slab).
+    var tintColor: Color {
+        self == .tile ? Color(hex: 0x2B4246) : Color(hex: 0x0F302B)
+    }
+}
+
+/// Calm Liquid Glass behind a view, in any shape. Decorative: no touches, invisible to VoiceOver.
+struct LiquidGlassSurface<S: InsettableShape>: ViewModifier {
+    let level: LiquidGlassLevel
+    let shape: S
+    /// Faint wash of an area accent from the lower edge; nil = none.
+    var accent: Color? = nil
+    @Environment(\.liquidGlassBackdrop) private var backdrop
+    @Environment(\.liquidGlassPageWidth) private var pageWidth
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
+    /// DEBUG preview switch (`FOCUS_QC_GLASS`); production never sets it.
+    @Environment(\.calmGlassOverride) private var override
+
+    /// Tint of the glass: a dark green that lifts the deep petrol page and calms bright mist.
+    static var tintColor: Color { Color(hex: 0x0F302B) }
+
+    func body(content: Content) -> some View {
+        let high = override.increaseContrast ?? (contrast == .increased)
+        let reduceTransparency = override.reduceTransparency ?? reduceTransparency
+        content.background {
+            ZStack {
+                if reduceTransparency {
+                    shape.fill(Color(hex: 0x14302D))
+                } else {
+                    GeometryReader { proxy in
+                        let frame = proxy.frame(in: .named(LiquidGlassBackdrop.coordinateSpace))
+                        if let backdrop, pageWidth > 0 {
+                            ZStack(alignment: .topLeading) {
+                                backdrop.base
+                                Image(uiImage: backdrop.blurred).resizable()
+                                    .frame(width: backdrop.imageSize(for: pageWidth).width, height: backdrop.imageSize(for: pageWidth).height)
+                                    .offset(x: backdrop.imageOffsetX(for: pageWidth))
+                            }
+                            .frame(width: pageWidth, alignment: .topLeading)
+                            .offset(x: -frame.minX, y: -frame.minY)
+                        }
+                    }
+                    .clipShape(shape)
+                    // Pages without a photograph (the other tabs): content scrolls beneath the floating bar – the system
+                    // material and a denser tint keep its labels readable.
+                    if backdrop == nil && level == .bar { shape.fill(.ultraThinMaterial) }
+                    let tint = backdrop == nil && level == .bar ? 0.8 : level.tint
+                    shape.fill((high ? Self.tintColor : level.tintColor).opacity(high ? 0.86 : tint))
+                    if !high { shape.fill(Color.white.opacity(level.veil)) }
+                    if !high {
+                        if let accent {
+                            shape.fill(LinearGradient(colors: [.clear, accent.opacity(0.07)], startPoint: .center, endPoint: .bottom))
+                        }
+                        // Restrained light: a faint sheen at the top, light caught along the lower edge.
+                        shape.fill(LinearGradient(stops: [.init(color: .white.opacity(0.04), location: 0), .init(color: .clear, location: 0.3),
+                                                          .init(color: .clear, location: 0.8), .init(color: .white.opacity(0.03), location: 1)],
+                                                  startPoint: .top, endPoint: .bottom))
+                        if level == .tile {
+                            // The reference's light: brighter along the top (L 62 vs 45 inside), light taken up again along
+                            // the bottom edge (L 55), a soft catch in the upper left corner.
+                            shape.fill(LinearGradient(stops: [.init(color: .white.opacity(0.07), location: 0), .init(color: .clear, location: 0.28),
+                                                              .init(color: .clear, location: 0.8), .init(color: .white.opacity(0.05), location: 1)],
+                                                      startPoint: .top, endPoint: .bottom))
+                            shape.fill(RadialGradient(colors: [.white.opacity(0.05), .clear], center: .topLeading, startRadius: 0, endRadius: 90))
+                        }
+                    }
+                }
+            }
+            .overlay {
+                if high || reduceTransparency {
+                    shape.strokeBorder(Color.white.opacity(high ? 0.45 : 0.14), lineWidth: 1)
+                } else {
+                    // The fine rim of the reference: bright at the top, a little quieter on the sides, brightest at the
+                    // bottom edge.
+                    shape.strokeBorder(LinearGradient(stops: [.init(color: .white.opacity(0.24), location: 0),
+                                                              .init(color: .white.opacity(0.10), location: 0.5),
+                                                              .init(color: .white.opacity(0.20), location: 1)],
+                                                      startPoint: .top, endPoint: .bottom), lineWidth: 0.6)
+                }
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
+    }
+}
+
+extension View {
+    func liquidGlass<S: InsettableShape>(_ level: LiquidGlassLevel, in shape: S, accent: Color? = nil) -> some View {
+        modifier(LiquidGlassSurface(level: level, shape: shape, accent: accent))
+    }
+
+    func liquidGlass(_ level: LiquidGlassLevel, cornerRadius: CGFloat, accent: Color? = nil) -> some View {
+        liquidGlass(level, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous), accent: accent)
+    }
+}
+#endif

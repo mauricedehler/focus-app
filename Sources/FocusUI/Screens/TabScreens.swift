@@ -337,11 +337,28 @@ struct ProgressSectionHeader: View {
 struct ProfileView: View {
     @Environment(AppModel.self) private var model
     @Environment(AppRouter.self) private var router
+    /// Optional first name for the Home greeting – stored on its own (UserDefaults), never in the profile file.
+    @AppStorage(HomeGreeting.nameKey) private var name = ""
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: FocusSpacing.screen) {
                 ScreenHeader(title: "Profil")
+                SectionLabel(text: "Begrüßung").padding(.horizontal, 4)
+                FocusCard {
+                    VStack(alignment: .leading, spacing: FocusSpacing.xs) {
+                        TextField("Dein Name (optional)", text: $name)
+                            .textContentType(.givenName)
+                            .textInputAutocapitalization(.words)
+                            .autocorrectionDisabled()
+                            .submitLabel(.done)
+                            .focusFont(.body).foregroundStyle(FocusColor.textPrimary)
+                            .frame(minHeight: 44)
+                        Text("Erscheint nur in der Begrüßung auf Home und bleibt auf diesem Gerät.")
+                            .focusFont(.statLabel).foregroundStyle(FocusColor.textMuted)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
                 SectionLabel(text: "Daten & Verlauf").padding(.horizontal, 4)
                 FocusCard(padding: 0) {
                     row("Alle Sessions", "list.bullet") { router.show(.history) }

@@ -102,14 +102,15 @@ import Testing
         #expect(about.contains("Die Leistungsdarstellung wird verfügbar, sobald wissenschaftlich fundierte Werte vorliegen."))
         // V6 D2: Progress keeps its empty state; Home shows no readiness element at all.
         #expect(tabs.contains("Noch nicht verfügbar") && !home.contains("Readiness") && !home.contains("Noch keine Messung"))
-        #expect(home.contains("HomeActivityCard(now: now)") && tabs.contains("Trainingsaktivität"))     // V7.4: "Diese Woche" card
+        #expect(home.contains("CompletedWeek(model.sessions, now: now)") && tabs.contains("Trainingsaktivität"))     // "Deine Woche"
         for source in [home, tabs] {
             for claim in ["/ 100", "Focus Score", "verbessert", "Verbesserung", "Leistungssteigerung", "+%"] {
                 #expect(!source.contains(claim), "\(claim)")
             }
         }
-        // Greeting without a stored name.
-        #expect(home.contains("\"Guten Morgen.\"") && home.contains("\"Guten Tag.\"") && home.contains("\"Guten Abend.\""))
+        // Greeting: time of day, with the optional name only when the user entered one (HomeGreeting).
+        let greeting = try text("Sources/FocusCore/Product/HomeGreeting.swift")
+        #expect(greeting.contains("\"Guten Morgen\"") && greeting.contains("\"Guten Tag\"") && greeting.contains("\"Guten Abend\""))
     }
 
     // Palette: near-black, dark greenish surfaces, muted greens, grey text plus exactly the four approved accents

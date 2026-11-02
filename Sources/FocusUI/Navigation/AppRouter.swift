@@ -80,6 +80,8 @@ public enum AppRoute: Hashable, Sendable {
     case scienceLayerPreview(String)
     /// Neuro Library 2.0 step B: the approved artworks in their planned card formats (asset review only).
     case neuroLibraryAssetPreview
+    /// Home & Routinen redesign, Phase 1: the Calm Glass review pages ("home", "materials", "parts"; design review only).
+    case calmGlassPreview(String)
     #endif
 }
 

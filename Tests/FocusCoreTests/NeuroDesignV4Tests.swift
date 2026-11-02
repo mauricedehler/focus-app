@@ -79,7 +79,7 @@ import Testing
         let resources = try FileManager.default.contentsOfDirectory(atPath: root.appendingPathComponent("Sources/FocusUI/Resources").path)
         #expect(resources.filter { $0.hasPrefix("neuro-") } == ["neuro-home-hero.png"])   // A1.4: only the approved hero
         let home = try text("Sources/FocusUI/Screens/HomeView.swift")
-        #expect(home.contains("TodaysFocusCard(drill: drill, now: now)") && !home.contains("struct TodaysFocusCard"))
+        #expect(home.contains("TodaysFocus.suggestion(") && !home.contains("struct TodaysFocusCard"))
         #expect(!FileManager.default.fileExists(atPath: root.appendingPathComponent("Sources/FocusUI/Screens/HomeHeroVariants.swift").path))
     }
 

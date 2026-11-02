@@ -168,9 +168,9 @@ import Testing
     @Test func homeV6StructureUsesRealDataAndExistingRoutes() throws {
         let home = try text("Sources/FocusUI/Screens/HomeView.swift")
         let sections = try text("Sources/FocusUI/Screens/HomeSections.swift")
-        #expect(home.contains("HomeWeekStrip(days: TrainingWeek.days(model.sessions, now: now))"))
-        #expect(home.contains("HomeQuickList(drills: HomeQuickPicks.drills(model.drills, suggested: suggested))"))
+        // Home Final (02.11.2026): the page replaces week strip and quick list; the suggestion and the drill route stay.
         #expect(home.contains("let suggested = TodaysFocus.suggestion(drills: model.drills, sessions: model.sessions)"))
+        #expect(home.contains("router.show(.neuroDrill(drill.id))") && home.contains("neuro: { router.selectedTab = .training }"))
         // Header: one profile button, no history button on Home (history stays in Profil › Daten & Verlauf).
         #expect(home.contains("router.selectedTab = .profile") && !home.contains("\"calendar\""))
         #expect(try text("Sources/FocusUI/Screens/TabScreens.swift").contains("router.show(.history)"))
@@ -185,7 +185,7 @@ import Testing
         // Real duration from the definition, never invented minutes.
         #expect(list.contains("Int(drill.nominalDurationSeconds)) s") && !list.contains(" min ·") && !list.contains(" min\""))
         // One colour for all tiles: no blue (measurement) or violet (skill model), no gold.
-        for token in ["neuralBlue", "deepViolet", "warmGold"] { #expect(!list.contains(token) && !home.contains(token), "\(token)") }
+        for token in ["neuralBlue", "deepViolet", "warmGold"] { #expect(!list.contains(token), "\(token)") }
     }
 
     /// V6 B5 brand mark: every recommendation shows the same bundled brain – the image never depends on the drill,
@@ -202,7 +202,8 @@ import Testing
         let resources = try FileManager.default.contentsOfDirectory(atPath: root.appendingPathComponent("Sources/FocusUI/Resources").path)
         #expect(resources.contains("neuro-home-hero.png") && !resources.contains { $0.hasPrefix("neuro-") && $0 != "neuro-home-hero.png" })
         // Every recommendation of the catalog goes through this one card.
-        #expect(try text("Sources/FocusUI/Screens/HomeView.swift").contains("TodaysFocusCard(drill: drill, now: now)"))
+        // Home Final: the recommendation goes through the one Today's Focus card of the page (brain A2, A1 fallback).
+        #expect(try text("Sources/FocusUI/HomeFinal/HomeFinalPage.swift").contains("RefHeroCard(focus: focus, start: actions.startFocus)"))
         #expect(DrillCatalog.all.count == 8)
     }
 

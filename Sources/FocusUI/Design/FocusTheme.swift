@@ -102,6 +102,42 @@ enum FocusColor {
     static let iconDisc = Color(hex: 0x0F1614)
     /// Faint green top of a highlighted card (trash item).
     static let cardGlowTop = Color(hex: 0x12201A)
+
+    // Calm Glass (Home & Routinen redesign, Phase 1/1b) – see CalmGlass.swift. Light, contour and veil are white at the
+    // opacities of `CalmGlassMaterial`; only the tints have their own colours.
+    /// Petrol tint of the reference glass (balanced: 12 %).
+    static let glassTint = Color(hex: 0x123236)
+    /// Dense dark tint with Increase Contrast.
+    static let glassTintDeep = Color(hex: 0x071715)
+    /// Opaque fallback (Reduce Transparency): the measured mean tone of the reference cards, no blur.
+    static let glassOpaqueTop = Color(hex: 0x1B3538)
+    static let glassOpaqueBase = Color(hex: 0x142B2E)
+    /// Solid contour with Increase Contrast.
+    static let glassStrokeHighContrast = Color.white.opacity(0.40)
+    /// Selected segment / active item: a deep sage-green glass.
+    static let glassActiveTop = Color(hex: 0x2C634D)
+    static let glassActiveBase = Color(hex: 0x1A4034)
+    /// Page tone of the new Home and Routinen screens only (A9, measured in the references: L 26–32 petrol). Every other
+    /// screen keeps `backgroundPrimary`.
+    static let homePageTop = Color(hex: 0x042226)
+    static let homePageBottom = Color(hex: 0x06262C)
+    /// Empty part of a glass progress track.
+    static let glassTrack = Color(white: 1, opacity: 0.10, increasedContrastOpacity: 0.24)
+}
+
+/// Accents of the three Home areas (Home & Routinen redesign, approved 01.11.2026): icon, a thin line or track only –
+/// never a large coloured surface. Warm Gold for Performance Protocols is an approved exception to the milestone rule of
+/// `FocusAccentRole` (the only use outside the breath curve); Neural Blue marks the Breathwork area here, not a measurement.
+enum FocusAreaAccent: CaseIterable {
+    case neuro, breathwork, protocols
+
+    var color: Color {
+        switch self {
+        case .neuro: FocusColor.sageGreen
+        case .breathwork: FocusColor.neuralBlue
+        case .protocols: FocusColor.warmGold
+        }
+    }
 }
 
 /// Frozen chrome of the running training (EXECUTE: countdown layout, session top bars, pause overlay). These are the
@@ -241,7 +277,8 @@ import UIKit
 enum FocusFont {
     case greeting, screenTitle, screenLabel, eyebrow, cardLabel, cardTitle, trainingTitle, body, secondary, metric,
          metricUnit, statValue, statLabel, axis, button, tab, arrivalMetric, homeGreeting, heroTitle, heroButton, heroDescription, sectionTitle, rowTitle, rowDetail,
-         libraryTitle
+         libraryTitle, glassWordmark, glassGreeting, glassEyebrow, glassHeroTitle, glassSectionTitle, glassCardTitle, glassRowTitle,
+         glassMeta, glassCaption, glassScreenTitle, glassRoutineTitle
     /// Frozen pre-V5 styles of the running training (EXECUTE) – see `TrainingChrome`.
     case trainingScreenTitle, trainingButton
 
@@ -252,6 +289,23 @@ enum FocusFont {
         case .homeGreeting: (30, .bold, .largeTitle, -0.6, false)
         /// Neuro Library 2.0: the large two-line title of the Training tab ("Neuro / Library") and of an area.
         case .libraryTitle: (40, .bold, .largeTitle, -1.0, false)
+        /// Calm Glass hierarchy (Phase 1b), measured from the two references against SF Pro: their type is drawn smaller
+        /// than a 402 pt iPhone can read, so every size is scaled by one factor (≈ 1.2) – the reference proportions of
+        /// type to cards stay – with an 11.5 pt minimum: wide-tracked wordmark "FOCUS", the greeting (regular), the
+        /// letter-spaced eyebrow ("DEIN TAGESFOKUS"), hero title, section titles, the titles of the narrow area cards,
+        /// timeline rows, metadata and the captions of the area cards.
+        case .glassWordmark: (13, .regular, .footnote, 7, false)
+        case .glassGreeting: (31, .regular, .largeTitle, -0.6, false)
+        case .glassEyebrow: (11.5, .regular, .caption1, 2.2, false)
+        case .glassHeroTitle: (20, .semibold, .title3, -0.3, false)
+        case .glassSectionTitle: (18, .medium, .headline, -0.2, false)
+        case .glassCardTitle: (13, .semibold, .footnote, -0.1, false)
+        case .glassRowTitle: (16, .regular, .callout, -0.2, false)
+        case .glassMeta: (14, .regular, .subheadline, 0, false)
+        case .glassCaption: (11.5, .regular, .caption1, 0, false)
+        /// Phase 2: the centred screen title ("Routinen") and the large title of the active routine card.
+        case .glassScreenTitle: (19, .medium, .headline, -0.2, false)
+        case .glassRoutineTitle: (24, .semibold, .title2, -0.5, false)
         /// Home V6 hero: drill title and its one-sentence description.
         case .heroTitle: (27, .bold, .title1, -0.6, false)
         /// V7.1 start button label.

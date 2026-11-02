@@ -140,13 +140,12 @@ import AppKit
         let card = try text("Sources/FocusUI/Screens/HomeActivityCard.swift")
         let hero = try text("Sources/FocusUI/Screens/TodaysFocusCard.swift")
         #expect(home.components(separatedBy: "@State private var now").count == 2)            // exactly one
-        for use in ["Text(now.formatted(.dateTime.weekday(.wide).day().month(.wide)))", "Text(Self.greeting(for: now))",
-                    "HomeWeekStrip(days: TrainingWeek.days(model.sessions, now: now))", "TodaysFocusCard(drill: drill, now: now)",
-                    "HomeActivityCard(now: now)"] {
+        // Home Final: greeting and "Deine Woche" read the one reference time.
+        for use in ["HomeGreeting.lines(HomeClock.period(for: now), name: name)", "CompletedWeek(model.sessions, now: now)"] {
             #expect(home.contains(use), "\(use)")
         }
         // `.now` only where the reference time is renewed – never read directly by a Home part.
-        let body = home.components(separatedBy: "var body: some View {")[1].components(separatedBy: "// MARK: Header and greeting")[0]
+        let body = home.components(separatedBy: "var body: some View {")[1].components(separatedBy: "/// Dialog text for an unfinished session.")[0]
         let renewals = ["{ _ in now = .now }", "now: .now) { now = .now }", "timeIntervalSince(.now)", "{ now = .now }"]
         var rest = body
         for r in renewals { rest = rest.replacingOccurrences(of: r, with: "") }
@@ -157,7 +156,7 @@ import AppKit
         #expect(home.contains(".referenceTimeRefresh($now)"))
         #expect(refresh.contains("UIApplication.significantTimeChangeNotification") && refresh.contains("HomeClock.isStale(shown: now, now: .now)"))
         #expect(refresh.contains(".task(id: now)") && refresh.contains("HomeClock.nextRefresh(after: now)") && !refresh.contains("Timer."))
-        #expect(home.contains("switch HomeClock.period(for: date, calendar: calendar)"))
+        #expect(home.contains("HomeGreeting.salutation(HomeClock.period(for: date, calendar: calendar))"))
         for (source, name) in [(card, "card"), (hero, "hero")] {
             #expect(source.contains("let now: Date"), "\(name)")
             #expect(!source.contains("Date.now") && !source.contains("@State private var now") && !source.contains(".relative(presentation"), "\(name)")
