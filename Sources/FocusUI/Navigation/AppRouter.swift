@@ -60,6 +60,11 @@ public enum AppRoute: Hashable, Sendable {
     case tongueInstructions(TongueVariant)
     case tongueReady(TongueVariant)
     case tongueSession(TongueConfiguration)
+    /// Anti-Sakkaden: mode selection, instructions of a mode, ready screen, then the session (display: practice first).
+    case antiSaccadeModeSelection
+    case antiSaccadeInstructions(AntiSaccadeMode)
+    case antiSaccadeReady(AntiSaccadeMode)
+    case antiSaccadeSession(AntiSaccadeConfiguration)
     /// BREATH-001 Physiologischer Seufzer: mode selection (after DISCOVER) and the instructions of a mode. The entry is
     /// `.neuroDrill(PhysiologicalSigh.drillId)`, the history `.neuroDrillHistory(PhysiologicalSigh.drillId)`.
     case breathModeSelection

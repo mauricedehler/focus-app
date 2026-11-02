@@ -244,6 +244,29 @@ struct NeuroSessionDetail {
             safetyText = PursuitTexts.complaintNotice
             noMeasurement = r.modeId == .display ? PursuitTexts.displayNoMeasurement : PursuitTexts.realWorldNoMeasurement
             usesDisplay = r.modeId == .display
+        } else if let r = s.antiSaccades {
+            drillName = AntiSaccadeHistory.title(r.modeId)
+            mode = r.modeId.displayName
+            training = [("Trainingsmodus", mode), ("Status", status),
+                        ("Aktive Trainingszeit", SessionDetailText.seconds(r.activeTrainingMs)),
+                        ("Geplante Dauer", SessionDetailText.seconds(r.plannedDurationSeconds * 1000)),
+                        ("Pausen", Self.pauses(r.pauses.count))]
+                + Self.relaxation(r.relaxation)
+            if let d = r.display {
+                task = [("Reize geplant", "\(d.presentations.count)"), ("Reize gezeigt", "\(d.shownCues)"),
+                        ("Davon gekennzeichnet (verspätet oder unterbrochen)", "\(d.flaggedCues)"),
+                        ("Übungsrunden", "\(d.practiceRuns)")]
+                taskNote = AntiSaccadeTexts.displayNoMeasurement
+            } else {
+                task = nil
+            }
+            selfReport = r.feedback.map { f in
+                [("Versehentlich zum bewegten Ziel geschaut (Selbsteinschätzung)", f.mistakes.map(AntiSaccadeTexts.name) ?? "Nicht beantwortet")]
+            }
+            reportedSymptoms = false
+            safetyText = ""
+            noMeasurement = r.modeId == .display ? AntiSaccadeTexts.displayNoMeasurement : AntiSaccadeTexts.realWorldNoRating
+            usesDisplay = r.modeId == .display
         } else if let r = s.tongueCircles {
             drillName = TongueHistory.title(r.variant)
             mode = TongueTexts.variantName(r.variant)

@@ -90,6 +90,8 @@ enum NeuroQuickStart {
             if let m = session.gazeStabilization?.modeId { return InstructionGate.entryRoute(.gaze(m)) }
         case TongueCircles.drillId:
             if let v = session.tongueCircles?.variant { return InstructionGate.entryRoute(.tongue(v)) }
+        case AntiSaccades.drillId:
+            if let m = session.antiSaccades?.modeId { return InstructionGate.entryRoute(.antiSaccade(m)) }
         default: break
         }
         return .neuroDrill(id)

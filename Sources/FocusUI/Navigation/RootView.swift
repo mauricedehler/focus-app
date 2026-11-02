@@ -121,6 +121,11 @@ public struct RootView: View {
         case .tongueInstructions(let variant): TongueInstructionsView(variant: variant)
         case .tongueReady(let variant): TongueReadyView(variant: variant)
         case .tongueSession(let configuration): TongueSessionView(configuration: configuration)
+        case .neuroDrill(AntiSaccades.drillId): AntiSaccadeIntroductionView()
+        case .antiSaccadeModeSelection: AntiSaccadeModeSelectionView()
+        case .antiSaccadeInstructions(let mode): AntiSaccadeInstructionsView(mode: mode)
+        case .antiSaccadeReady(let mode): AntiSaccadeReadyView(mode: mode)
+        case .antiSaccadeSession(let configuration): AntiSaccadeSessionView(configuration: configuration)
         case .peripheralModeSelection: PeripheralModeSelectionView()
         case .convergenceInstructions: ConvergenceInstructionsView()
         case .convergenceReady: ConvergenceReadyView()
@@ -136,6 +141,7 @@ public struct RootView: View {
         case .neuroDrillHistory(SmoothPursuit.drillId): PursuitHistoryView()
         case .neuroDrillHistory(GazeStabilization.drillId): GazeStabHistoryView()
         case .neuroDrillHistory(TongueCircles.drillId): TongueHistoryView()
+        case .neuroDrillHistory(AntiSaccades.drillId): AntiSaccadeHistoryView()
         case .neuroDrillHistory(PreciseSaccades.drillId): PreciseSaccadesHistoryView()
         case .neuroDrillHistory(let id): UnavailableDrillView(drillId: id)
         case .saccadePreparation(let mode): SaccadeInstructionsView(mode: mode)
@@ -155,7 +161,8 @@ public struct RootView: View {
              .vorModeSelection, .vorInstructions, .vorReady, .vorSession,
              .pursuitModeSelection, .pursuitInstructions, .pursuitReady, .pursuitSession,
              .gazeModeSelection, .gazeInstructions, .gazeReady, .gazeSession,
-             .tongueVariantSelection, .tongueInstructions, .tongueReady, .tongueSession, .breathModeSelection,
+             .tongueVariantSelection, .tongueInstructions, .tongueReady, .tongueSession,
+             .antiSaccadeModeSelection, .antiSaccadeInstructions, .antiSaccadeReady, .antiSaccadeSession, .breathModeSelection,
              .breathInstructions, .breathReady, .breathSession, .boxModeSelection, .boxInstructions, .boxReady:
             Text("Nur auf iOS verfügbar.")
         #endif
@@ -190,7 +197,7 @@ struct UnavailableDrillView: View {
 /// Debug-only visual QC entry: `FOCUS_QC_TAB` (home/training/breathwork/progress/profile) and `FOCUS_QC_PATH` (comma-separated:
 /// drill:<id>, modes, steps:<display|real-world>, ready:<display|real-world>, history:<id>, smodes, ssteps:<mode>,
 /// sready:<mode>, sstart:<mode>, vmodes, vsteps:<mode>, vready:<mode>, imodes, isteps:<mode>,
-/// iready:<mode>, gmodes, gsteps:<mode>, gready:<mode>, gstart:<mode>[+guided], tmodes, tsteps:<variant>, tready:<variant>, tstart:<variant>[+tones], bmodes, bsteps:<mode>, bready:<mode>, bstart:<quick-reset|daily-regulation>) open a screen directly, so
+/// iready:<mode>, gmodes, gsteps:<mode>, gready:<mode>, gstart:<mode>[+guided], tmodes, tsteps:<variant>, tready:<variant>, tstart:<variant>[+tones], amodes, asteps:<mode>, aready:<mode>, astart:<mode>[+practice], bmodes, bsteps:<mode>, bready:<mode>, bstart:<quick-reset|daily-regulation>) open a screen directly, so
 /// screenshots are reproducible on every device size. Not part of release builds; no data is touched.
 enum QCLaunch {
     /// A BREATH-001 mode from the QC argument (falls back to Quick Reset).
@@ -256,6 +263,11 @@ enum QCLaunch {
             case "iready": router.show(.pursuitReady(PursuitMode(rawValue: arg) ?? .display))
             case "gmodes": router.show(.gazeModeSelection)
             case "tmodes": router.show(.tongueVariantSelection)
+            case "amodes": router.show(.antiSaccadeModeSelection)
+            case "asteps": router.show(.antiSaccadeInstructions(AntiSaccadeMode(rawValue: arg) ?? .display))
+            case "aready": router.show(.antiSaccadeReady(AntiSaccadeMode(rawValue: arg) ?? .display))
+            case "astart": router.show(.antiSaccadeSession(AntiSaccadeConfiguration(mode: AntiSaccadeMode(rawValue: arg.components(separatedBy: "+")[0]) ?? .display,
+                                                                                   practice: arg.hasSuffix("+practice"))))
             case "tsteps": router.show(.tongueInstructions(TongueVariant(rawValue: arg) ?? .quickReset))
             case "tready": router.show(.tongueReady(TongueVariant(rawValue: arg) ?? .quickReset))
             case "tstart": router.show(.tongueSession(TongueConfiguration(variant: TongueVariant(rawValue: arg.components(separatedBy: "+")[0]) ?? .quickReset,

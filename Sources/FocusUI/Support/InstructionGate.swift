@@ -9,6 +9,7 @@ enum InstructionGate {
         case saccades(SaccadeMode), convergence, peripheral(PeripheralMode), stroop(StroopMode), vor(VORMode), pursuit(PursuitMode)
         case gaze(GazeStabMode)
         case tongue(TongueVariant)
+        case antiSaccade(AntiSaccadeMode)
         case breath(BreathMode)
     }
 
@@ -47,6 +48,7 @@ enum InstructionGate {
         case .pursuit(let mode): PursuitIntro.steps[mode] ?? []
         case .gaze(let mode): GazeStabIntro.steps[mode] ?? []
         case .tongue(let variant): TongueIntro.steps(variant)
+        case .antiSaccade(let mode): AntiSaccadeIntro.steps[mode] ?? []
         case .breath(let mode): BreathIntro.steps(mode)
         }
     }
@@ -76,6 +78,9 @@ enum InstructionGate {
         case .tongue(let variant):
             return InstructionProtocol(drillId: TongueCircles.drillId, mode: variant.rawValue, drillVersion: TongueCircles.version,
                                        texts: texts)
+        case .antiSaccade(let mode):
+            return InstructionProtocol(drillId: AntiSaccades.drillId, mode: mode.rawValue, drillVersion: AntiSaccades.version,
+                                       texts: texts)
         case .breath(let mode):
             // Same texts as the visual steps (`BreathIntro` is built from them), defined in FocusCore and tested there.
             return BreathInstructions.instructionProtocol(mode)
@@ -92,6 +97,7 @@ enum InstructionGate {
         case .pursuit(let mode): .pursuitInstructions(mode)
         case .gaze(let mode): .gazeInstructions(mode)
         case .tongue(let variant): .tongueInstructions(variant)
+        case .antiSaccade(let mode): .antiSaccadeInstructions(mode)
         case .breath(let mode): .breathInstructions(mode)
         }
     }
@@ -106,6 +112,7 @@ enum InstructionGate {
         case .pursuit(let mode): .pursuitReady(mode)
         case .gaze(let mode): .gazeReady(mode)
         case .tongue(let variant): .tongueReady(variant)
+        case .antiSaccade(let mode): .antiSaccadeReady(mode)
         case .breath(let mode): .breathReady(mode)
         }
     }

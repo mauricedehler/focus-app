@@ -33,7 +33,7 @@ import Testing
         #expect(d.validationIssues().isEmpty && !d.paradigm.isTrialBased)
         #expect(DrillCatalog.all.map(\.id) == [PreciseSaccades.drillId, Convergence.drillId, PeripheralAttention.drillId,
                                                StroopClap.drillId, VORCancellation.drillId, SmoothPursuit.drillId, GazeStabilization.drillId,
-                                               TongueCircles.drillId])
+                                               TongueCircles.drillId, AntiSaccades.drillId])
         #expect(PursuitMode.allCases.map(\.rawValue) == ["display", "real-world"])
         for drill in [PreciseSaccades.drill, Convergence.drill, PeripheralAttention.drill, StroopClap.drill, VORCancellation.drill] {
             #expect(registry.drill(id: drill.id) == drill)

@@ -115,6 +115,7 @@ extension DrillDefinition {
         case SmoothPursuit.drillId: .infinity
         case GazeStabilization.drillId: .gazeStab
         case TongueCircles.drillId: .tongueCircle
+        case AntiSaccades.drillId: .antiSaccade
         case PhysiologicalSigh.drillId: .breathCurve
         case BoxBreathing.drillId: .boxSquare
         default: nil
@@ -132,6 +133,7 @@ extension DrillDefinition {
         case SmoothPursuit.drillId: PursuitMode.allCases.count
         case GazeStabilization.drillId: GazeStabMode.allCases.count
         case TongueCircles.drillId: TongueVariant.allCases.count
+        case AntiSaccades.drillId: AntiSaccadeMode.allCases.count
         case PhysiologicalSigh.drillId: BreathMode.modes(forDrill: PhysiologicalSigh.drillId).count
         case BoxBreathing.drillId: BreathMode.modes(forDrill: BoxBreathing.drillId).count
         default: nil
@@ -149,6 +151,7 @@ extension DrillDefinition {
         case SmoothPursuit.drillId: "iPhone oder Daumen"
         case GazeStabilization.drillId: "iPhone oder Daumen"
         case TongueCircles.drillId: "Keins"
+        case AntiSaccades.drillId: "iPhone oder Partner"
         case PhysiologicalSigh.drillId: BreathTexts.equipment
         case BoxBreathing.drillId: BoxBreathingTexts.equipment
         default: nil
@@ -176,6 +179,7 @@ extension DrillDefinition {
         case SmoothPursuit.drillId: "Einer liegenden Acht mit dem Blick folgen."
         case GazeStabilization.drillId: "Ruhendes Ziel fixieren, den Kopf langsam bewegen."
         case TongueCircles.drillId: "Langsame Zungenkreise mit leichtem Kontakt."
+        case AntiSaccades.drillId: "Bei Bewegung zur Gegenseite schauen."
         case Convergence.drillId: "Fingerspitze zur Nase und zurück fixieren."
         case PeripheralAttention.drillId: "Zentral fixieren, den Rand wahrnehmen."
         case VORCancellation.drillId: "Ziel fixieren und mit dem Kopf mitdrehen."
@@ -200,6 +204,7 @@ extension DrillDefinition {
         // VOR × 1: the head moves, the target stays still – describes the task, not the reflex.
         case GazeStabilization.drillId: "Ruhendes Ziel"
         case TongueCircles.drillId: "Zungenkreise"
+        case AntiSaccades.drillId: "Gegenblick"
         default: category.shortDisplayName
         }
     }
@@ -217,6 +222,7 @@ extension DrillDefinition {
         case StroopClap.drillId: "hands.clap"
         case GazeStabilization.drillId: "dot.scope"
         case TongueCircles.drillId: "mouth"
+        case AntiSaccades.drillId: "arrow.left.arrow.right"
         default: "circle"
         }
     }

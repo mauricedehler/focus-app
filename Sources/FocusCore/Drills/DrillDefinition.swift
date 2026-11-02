@@ -33,6 +33,10 @@ public enum TaskParadigm: String, Codable, Sendable, CaseIterable {
     /// Orofacial sensorimotor task: slow self-paced tongue-tip circles in the oral vestibule (real world only), in phases
     /// clockwise / counter-clockwise, optionally with a real-world fixation point. Nothing is measured; no scoring.
     case tongueCircles
+    /// Anti-saccades: fixate the centre, a peripheral target briefly rotates, look deliberately to the opposite target and
+    /// back (display: pseudo-random cue sequence on the session clock; real world: a partner moves a finger). Eye
+    /// movements are not measured; no trial difficulty levels, no scoring.
+    case antiSaccades
     /// Guided breathing pattern along a modelled breath curve (breathwork); self-paced, breathing is not measured.
     /// No trials, no difficulty levels, no scoring.
     case pacedBreathing

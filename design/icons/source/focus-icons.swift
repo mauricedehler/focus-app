@@ -82,6 +82,15 @@ func tongue() -> [CGPath] {
             outline(line([P(end.x - 0.6, end.y - 2.9), end, P(end.x + 2.5, end.y - 1.4)]))]
 }
 
+/// Anti-Sakkaden: a rotating target on the left (ring with rotation tick), the centre point and the arrow to the still
+/// target on the right.
+func antiSaccade() -> [CGPath] {
+    let arc = CGMutablePath(); arc.addArc(center: P(5, 12), radius: 3.6, startAngle: .pi * 1.25, endAngle: .pi * 2.6, clockwise: false)
+    return [outline(arc), disc(P(5, 12), 1.1), disc(P(11.2, 12), 1.7),
+            outline(line([P(13.8, 12), P(16.4, 12)])), outline(line([P(15.0, 10.4), P(16.6, 12), P(15.0, 13.6)])),
+            outline(CGPath(ellipseIn: CGRect(x: 18.2, y: 9.8, width: 4.4, height: 4.4), transform: nil))]
+}
+
 func union(_ parts: [CGPath]) -> CGPath { parts.dropFirst().reduce(parts[0]) { $0.union($1, using: .winding) } }
 
 func svgPath(_ path: CGPath, scale s: CGFloat, dx: CGFloat, dy: CGFloat) -> String {
@@ -138,7 +147,8 @@ let out = URL(fileURLWithPath: CommandLine.arguments[1])
 for (name, parts) in [("focus.saccades.jump", saccades()), ("focus.convergence.near", convergence()),
                       ("focus.peripheral.field", peripheral()), ("focus.stroop.conflict", stroop()),
                       ("focus.vor.movingtarget", vor()), ("focus.pursuit.eight", pursuit()),
-                      ("focus.vor.stabilization", stabilization()), ("focus.tongue.circle", tongue())] {
+                      ("focus.vor.stabilization", stabilization()), ("focus.tongue.circle", tongue()),
+                      ("focus.antisaccade.opposite", antiSaccade())] {
     try! template(name, parts).write(to: out.appendingPathComponent("\(name).svg"), atomically: true, encoding: .utf8)
     print("wrote", name)
 }

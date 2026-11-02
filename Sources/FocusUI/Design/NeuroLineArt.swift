@@ -40,6 +40,9 @@ enum NeuroVisual: String, CaseIterable {
     /// rows slightly apart and the oral vestibule between them as the circle path; the tongue tip on the path with the
     /// direction (clockwise / counter-clockwise); the same with a stationary real-world point for the fixation phases.
     case tongueCircle, tongueCircleReverse, tongueFixation
+    /// Anti-Sakkaden: centre point, the left target rotating (cue) and the gaze arrow to the still right target; the
+    /// real-world version with two fingers held by a partner.
+    case antiSaccade, antiSaccadeFingers
     /// Physiologischer Seufzer: one cycle of the modelled breath curve (hero); the same curve with one phase highlighted
     /// (instructions). Drawn from `BreathCurve` – a modelled guide, never a measurement.
     case breathCurve, breathInhale, breathTopUp, breathExhale
@@ -291,6 +294,8 @@ struct NeuroLineArtCanvas: View {
             case .tongueCircle: drawTongue(pen, clockwise: true, fixation: false)
             case .tongueCircleReverse: drawTongue(pen, clockwise: false, fixation: false)
             case .tongueFixation: drawTongue(pen, clockwise: true, fixation: true)
+            case .antiSaccade: drawAntiSaccade(pen, fingers: false)
+            case .antiSaccadeFingers: drawAntiSaccade(pen, fingers: true)
             case .breathCurve: drawBreath(pen, highlight: nil)
             case .breathInhale: drawBreath(pen, highlight: .inhale)
             case .breathTopUp: drawBreath(pen, highlight: .topUp)
@@ -750,6 +755,35 @@ struct NeuroLineArtCanvas: View {
         pen.glow(at: target, radius: 11)
         pen.dot(target, r: 3)
         pen.line(CGPoint(x: head.x + 14, y: head.y - 6), CGPoint(x: target.x - 9, y: target.y), opacity: 0.5, dash: [2, 3])
+    }
+
+    // MARK: Anti-Sakkaden – the cue on one side, the gaze goes to the other
+
+    private func drawAntiSaccade(_ pen: Pen, fingers: Bool) {
+        let c = CGPoint(x: 140, y: 70), left = CGPoint(x: 34, y: 70), right = CGPoint(x: 246, y: 70)
+        pen.line(CGPoint(x: 34, y: 104), CGPoint(x: 246, y: 104), opacity: 0.15)
+        // Cue: the left target with rotation marks; the right target is still.
+        for (p, cue) in [(left, true), (right, false)] {
+            if fingers {
+                pen.stroke(Path(roundedRect: CGRect(x: p.x - 6, y: p.y - 18, width: 12, height: 34), cornerRadius: 6), opacity: cue ? 0.9 : 0.55)
+            } else {
+                pen.circle(p, r: 11, opacity: cue ? 0.9 : 0.5)
+                pen.line(CGPoint(x: p.x - 6, y: p.y), CGPoint(x: p.x + 6, y: p.y), opacity: cue ? 0.9 : 0.5)
+                pen.line(CGPoint(x: p.x, y: p.y - 6), CGPoint(x: p.x, y: p.y + 6), opacity: cue ? 0.9 : 0.5)
+            }
+        }
+        pen.stroke(Path { p in p.addArc(center: left, radius: 19, startAngle: .degrees(200), endAngle: .degrees(320), clockwise: false) },
+                   opacity: 0.6, dash: [2, 3])
+        let tip = CGPoint(x: left.x + 19 * cos(320 * .pi / 180), y: left.y + 19 * sin(320 * .pi / 180))
+        pen.line(tip, CGPoint(x: tip.x - 5, y: tip.y - 2), opacity: 0.7)
+        pen.line(tip, CGPoint(x: tip.x - 1, y: tip.y + 5), opacity: 0.7)
+        // Centre point and the gaze arrow to the opposite (right) target.
+        pen.glow(at: c, radius: 12)
+        pen.dot(c, r: 4)
+        pen.line(CGPoint(x: c.x + 10, y: c.y), CGPoint(x: right.x - 18, y: right.y), opacity: 0.6, dash: [3, 3])
+        let a = CGPoint(x: right.x - 18, y: right.y)
+        pen.line(a, CGPoint(x: a.x - 7, y: a.y - 4), opacity: 0.75)
+        pen.line(a, CGPoint(x: a.x - 7, y: a.y + 4), opacity: 0.75)
     }
 
     // MARK: Zungen-Kreis – schematic oral vestibule (frontal), tongue tip circling between tooth rows and lips

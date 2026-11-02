@@ -62,6 +62,7 @@ public enum TrainingExperience {
         case SmoothPursuit.drillId: session.smoothPursuit?.modeId.rawValue
         case GazeStabilization.drillId: session.gazeStabilization?.modeId.rawValue
         case TongueCircles.drillId: session.tongueCircles?.variant.rawValue
+        case AntiSaccades.drillId: session.antiSaccades?.modeId.rawValue
         default: nil
         }
     }

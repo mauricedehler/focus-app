@@ -132,6 +132,9 @@ public struct SessionRecord: Codable, Sendable, Hashable, Identifiable {
     /// Zungen-Kreis: variant, protocol, time frame, pauses, relaxation and self-report. No circle count, no movement
     /// quality, no ARAS / brainstem / concentration value. Optional (absent in older sessions).
     public var tongueCircles: TongueRecord?
+    /// Anti-Sakkaden: mode, protocol, seed and cue log (planned vs. shown, late / interrupted flags), time frame, pauses,
+    /// relaxation and the self-estimate. No eye metric. Optional (absent in older sessions).
+    public var antiSaccades: AntiSaccadeRecord?
     /// BREATH-001 Physiologischer Seufzer: everything the session stores (optional; absent in older sessions).
     public var breathwork: BreathRecord?
 

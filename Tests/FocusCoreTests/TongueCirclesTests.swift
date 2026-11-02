@@ -29,7 +29,7 @@ import Testing
         #expect(d.name == "Zungen-Kreis" && d.version == 1 && d.paradigm == .tongueCircles && d.scoring == nil)
         #expect(d.validationIssues().isEmpty && !d.paradigm.isTrialBased && TongueCircles.englishName == "Tongue Circles")
         #expect(d.category == .orofacialSensorimotor && d.evidence.tier == .e0Experimental && d.evidence.neuroRoles == [.neuroSupport])
-        #expect(DrillCatalog.all.last?.id == TongueCircles.drillId && DrillCatalog.all.count == 8)
+        #expect(DrillCatalog.all.firstIndex { $0.id == TongueCircles.drillId } == 7)
         for drill in [PreciseSaccades.drill, Convergence.drill, PeripheralAttention.drill, StroopClap.drill, VORCancellation.drill,
                       SmoothPursuit.drill, GazeStabilization.drill] {
             #expect(registry.drill(id: drill.id) == drill)

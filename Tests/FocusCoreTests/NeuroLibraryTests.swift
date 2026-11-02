@@ -23,12 +23,12 @@ import Testing
 
     @Test func everyCatalogDrillBelongsToExactlyOneArea() {
         let all = DrillCatalog.all
-        #expect(all.count == 8)
+        #expect(all.count == 9)
         for drill in all { #expect(NeuroTrainingArea.area(for: drill.category) != nil, "\(drill.id)") }
         let counts = NeuroTrainingArea.allCases.map { $0.drills(in: all).count }
-        #expect(counts == [4, 2, 1, 1] && counts.reduce(0, +) == all.count)
+        #expect(counts == [5, 2, 1, 1] && counts.reduce(0, +) == all.count)
         #expect(NeuroTrainingArea.visual.drills(in: all).map(\.id)
-                == [PreciseSaccades.drillId, Convergence.drillId, PeripheralAttention.drillId, SmoothPursuit.drillId])
+                == [PreciseSaccades.drillId, Convergence.drillId, PeripheralAttention.drillId, SmoothPursuit.drillId, AntiSaccades.drillId])
         #expect(NeuroTrainingArea.vestibular.drills(in: all).map(\.id) == [VORCancellation.drillId, GazeStabilization.drillId])
         #expect(NeuroTrainingArea.cognitive.drills(in: all).map(\.id) == [StroopClap.drillId])
         #expect(NeuroTrainingArea.sensorimotor.drills(in: all).map(\.id) == [TongueCircles.drillId])
