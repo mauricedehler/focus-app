@@ -154,7 +154,10 @@ struct HomeFinalPage<Notices: View>: View {
                         header
                         notices
                         if let focus = data.focus {
-                            RefHeroCard(focus: focus, start: actions.startFocus).padding(.top, 38)
+                            // Lower on the page so more of the mountain landscape shows above (03.11.2026). The date line
+                            // (and the saying, once there are sayings) fill part of that space – the card keeps its place.
+                            RefHeroCard(focus: focus, start: actions.startFocus)
+                                .padding(.top, Self.saying(for: Date()) == nil ? 72 : 30)
                         }
                         RefAreaRow(neuro: actions.neuro, breathwork: actions.breathwork).padding(.top, 10)
                         Button(action: actions.routines) { RefRoutineCard(routine: data.routine) }
@@ -213,7 +216,31 @@ struct HomeFinalPage<Notices: View>: View {
             .foregroundStyle(Ref.text)
             .padding(.leading, 9)
             .accessibilityElement(children: .ignore).accessibilityLabel(data.greeting.joined(separator: " ")).accessibilityAddTraits(.isHeader)
+            dayLine.padding(.leading, 9).padding(.top, 4)
         }
+    }
+
+    /// Today's date under the greeting and, once Maurice's collection is filled, the saying of the day (`HomeSayings`).
+    private var dayLine: some View {
+        TimelineView(.everyMinute) { context in
+            VStack(alignment: .leading, spacing: 8) {
+                Text(HomeDateLine.text(for: context.date)).ref(13.5, .regular, .subheadline, tracking: 0.2)
+                    .foregroundStyle(Ref.text.opacity(0.78))
+                if let saying = Self.saying(for: context.date) {
+                    Text(saying).ref(15, .regular, .callout).foregroundStyle(Ref.text.opacity(0.92))
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: 300, alignment: .leading)
+                }
+            }
+        }
+    }
+
+    private static func saying(for date: Date) -> String? {
+        #if DEBUG
+        // QC only: `FOCUS_QC_SAYING` shows a placeholder line to judge the layout before the collection exists.
+        if let sample = ProcessInfo.processInfo.environment["FOCUS_QC_SAYING"], !sample.isEmpty { return sample }
+        #endif
+        return HomeSayings.saying(for: date)
     }
 }
 
@@ -382,69 +409,91 @@ private struct RefAreaRow: View {
         Area(icon: .layers, title: ["Performance", "Protocols"], detail: ["Schlaf\u{00A0}· Energie", "Ernährung\u{00A0}· mehr"],
              accent: Ref.gold, available: false),
     ]
-    static let leading: CGFloat = 14, trailing: CGFloat = 9
-    static let titleSize: CGFloat = 11, detailSize: CGFloat = 10
+    static let leading: CGFloat = 16, trailing: CGFloat = 12
+    static let titleSize: CGFloat = 14, detailSize: CGFloat = 12
 
-    private var inner: CGFloat { (rowWidth - 2 * Ref.cardGap) / 3 - Self.leading - Self.trailing }
+    /// Neuro Training and Breathwork as two large tiles side by side, Performance Protocols (preview) as a wide, flatter
+    /// tile below (03.11.2026: the three small tiles were too small).
+    private var inner: CGFloat { (rowWidth - Ref.cardGap) / 2 - Self.leading - Self.trailing }
 
-    /// Side by side only while every line fits its card; otherwise (large text) the cards stack – nothing is split.
+    /// Side by side only while every line fits its tile; otherwise (large text) the tiles stack – nothing is split.
     private var fitsSideBySide: Bool {
         guard rowWidth > 0 else { return dynamicTypeSize < .xxLarge }
-        let lines = Self.areas.flatMap { area in
-            // Title lines with the chevron beside them (≈ 6.5 pt + 4 pt gap), minus the tight tracking.
-            area.title.map { RefFont.width($0, Self.titleSize, .semibold, .caption1, dynamicTypeSize, words: false)
-                - 0.2 * CGFloat($0.count) + 11.5 }
-                + area.detail.map { RefFont.width($0, Self.detailSize, .regular, .caption2, dynamicTypeSize, words: false) }
+        var widest: CGFloat = 0
+        for area in Self.areas where area.available {
+            for line in area.title { widest = max(widest, titleWidth(line)) }
+            for line in area.detail { widest = max(widest, RefFont.width(line, Self.detailSize, .regular, .caption2, dynamicTypeSize, words: false)) }
         }
-        return (lines.max() ?? 0) <= inner
+        return widest <= inner
+    }
+
+    /// A title line with the chevron beside it (≈ 8 pt + 4 pt gap + rounding), minus the tight tracking.
+    private func titleWidth(_ line: String) -> CGFloat {
+        let text = RefFont.width(line, Self.titleSize, .semibold, .caption1, dynamicTypeSize, words: false)
+        return text - 0.2 * CGFloat(line.count) + 14
     }
 
     var body: some View {
         let stacked = !fitsSideBySide
-        let layout = stacked ? AnyLayout(VStackLayout(spacing: Ref.cardGap)) : AnyLayout(HStackLayout(alignment: .top, spacing: Ref.cardGap))
-        layout {
-            ForEach(Self.areas, id: \.title) { area in
-                if area.available {
+        let available = Self.areas.filter(\.available), preview = Self.areas.filter { !$0.available }
+        VStack(spacing: Ref.cardGap) {
+            (stacked ? AnyLayout(VStackLayout(spacing: Ref.cardGap)) : AnyLayout(HStackLayout(alignment: .top, spacing: Ref.cardGap))) {
+                ForEach(available, id: \.title) { area in
                     Button { area.icon == .brain ? neuro() : breathwork() } label: { card(area) }
                         .buttonStyle(PressableCardStyle())
-                } else {
-                    card(area)                                         // Protocols: not available, not a button
                 }
             }
+            .fixedSize(horizontal: false, vertical: !stacked)             // equal heights in the row
+            ForEach(preview, id: \.title) { area in wideCard(area) }      // Protocols: not available, not a button
         }
-        .fixedSize(horizontal: false, vertical: !stacked)                 // equal heights in the row
         .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { rowWidth = $0 }
     }
 
     private func card(_ area: Area) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .top) {
-                RefLineIcon(kind: area.icon).frame(width: 26, height: 22)
-                Spacer(minLength: 0)
-                if !area.available {
-                    Text("Vorschau").ref(9.5, .medium, .caption2).foregroundStyle(area.accent.opacity(0.75)).padding(.top, 1)
-                }
-            }
+            RefLineIcon(kind: area.icon).frame(width: 34, height: 29)
             HStack(alignment: .center, spacing: 4) {
                 lines(area.title, size: Self.titleSize, weight: .semibold, style: .caption1, color: Ref.text, tracking: -0.2)
                 Spacer(minLength: 0)
-                Image(systemName: "chevron.right").font(.system(size: 10.5, weight: .light))
-                    .foregroundStyle(Color.white.opacity(area.available ? 0.8 : 0.3))
+                Image(systemName: "chevron.right").font(.system(size: 12.5, weight: .light))
+                    .foregroundStyle(Color.white.opacity(0.8))
                     .accessibilityHidden(true)
             }
-            .padding(.top, area.title.count > 1 ? 5 : 7)
+            .padding(.top, 12)
             lines(area.detail, size: Self.detailSize, weight: .regular, style: .caption2, color: Color.white.opacity(0.68), tracking: 0)
-                .padding(.top, 3)
-            Spacer(minLength: 6)
-            AccentTrack(color: area.accent).padding(.trailing, 8)
+                .padding(.top, 4)
+            Spacer(minLength: 12)
+            AccentTrack(color: area.accent).padding(.trailing, 10)
         }
-        .padding(.leading, Self.leading).padding(.trailing, Self.trailing).padding(.top, 8).padding(.bottom, 8)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .liquidGlass(.tile, cornerRadius: 13, accent: area.accent)
+        .padding(.leading, Self.leading).padding(.trailing, Self.trailing).padding(.top, 14).padding(.bottom, 13)
+        .frame(maxWidth: .infinity, minHeight: 138, maxHeight: .infinity, alignment: .topLeading)
+        .liquidGlass(.tile, cornerRadius: 15, accent: area.accent)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(area.available ? "\(area.title.joined(separator: " ")), \(area.detail.joined(separator: " "))"
-                                           : "\(area.title.joined(separator: " ")), Vorschau, noch nicht verfügbar. \(area.detail.joined(separator: " "))")
-        .accessibilityHint(area.available ? "Öffnet den Bereich" : "")
+        .accessibilityLabel("\(area.title.joined(separator: " ")), \(area.detail.joined(separator: " "))")
+        .accessibilityHint("Öffnet den Bereich")
+    }
+
+    /// The wide preview tile: icon, title and details in one row, "Vorschau" on the right, the bar below.
+    private func wideCard(_ area: Area) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .center, spacing: 14) {
+                RefLineIcon(kind: area.icon).frame(width: 34, height: 29)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(area.title.joined(separator: " ")).ref(Self.titleSize, .semibold, .caption1, tracking: -0.2).foregroundStyle(Ref.text)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(area.detail.joined(separator: "\u{00A0}· ")).ref(Self.detailSize, .regular, .caption2).foregroundStyle(Color.white.opacity(0.68))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 6)
+                Text("Vorschau").ref(10.5, .medium, .caption2).foregroundStyle(area.accent.opacity(0.75))
+            }
+            AccentTrack(color: area.accent).frame(maxWidth: 150, alignment: .leading)
+        }
+        .padding(.leading, Self.leading).padding(.trailing, 14).padding(.vertical, 14)
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .liquidGlass(.tile, cornerRadius: 15, accent: area.accent)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(area.title.joined(separator: " ")), Vorschau, noch nicht verfügbar. \(area.detail.joined(separator: " "))")
     }
 
     /// Lines with the reference's tight leading (≈ 1.0 × the font size instead of the system's ≈ 1.2 ×).
