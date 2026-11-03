@@ -11,6 +11,7 @@ enum InstructionGate {
         case tongue(TongueVariant)
         case antiSaccade(AntiSaccadeMode)
         case ball(BallControlVariant)
+        case thumbPinky(ThumbPinkyLevel)
         case breath(BreathMode)
         case stroopNaming(StroopNamingSelection)
     }
@@ -53,6 +54,7 @@ enum InstructionGate {
         case .tongue(let variant): TongueIntro.steps(variant)
         case .antiSaccade(let mode): AntiSaccadeIntro.steps[mode] ?? []
         case .ball(let variant): BallControlIntro.steps(variant)
+        case .thumbPinky(let level): ThumbPinkyIntro.steps(level)
         case .breath(let mode): BreathIntro.steps(mode)
         }
     }
@@ -91,6 +93,9 @@ enum InstructionGate {
         case .ball(let variant):
             return InstructionProtocol(drillId: NeuroBallControl.drillId, mode: variant.rawValue, drillVersion: NeuroBallControl.version,
                                        texts: texts)
+        case .thumbPinky(let level):
+            return InstructionProtocol(drillId: ThumbPinkySwitch.drillId, mode: level.rawValue, drillVersion: ThumbPinkySwitch.version,
+                                       texts: texts)
         case .breath(let mode):
             // Same texts as the visual steps (`BreathIntro` is built from them), defined in FocusCore and tested there.
             return BreathInstructions.instructionProtocol(mode)
@@ -110,6 +115,7 @@ enum InstructionGate {
         case .tongue(let variant): .tongueInstructions(variant)
         case .antiSaccade(let mode): .antiSaccadeInstructions(mode)
         case .ball(let variant): .ballInstructions(variant)
+        case .thumbPinky(let level): .thumbPinkyInstructions(level)
         case .breath(let mode): .breathInstructions(mode)
         }
     }
@@ -127,6 +133,7 @@ enum InstructionGate {
         case .tongue(let variant): .tongueReady(variant)
         case .antiSaccade(let mode): .antiSaccadeReady(mode)
         case .ball(let variant): .ballReady(variant)
+        case .thumbPinky(let level): .thumbPinkyReady(level)
         case .breath(let mode): .breathReady(mode)
         }
     }

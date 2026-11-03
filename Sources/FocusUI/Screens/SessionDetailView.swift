@@ -293,6 +293,19 @@ struct NeuroSessionDetail {
             safetyText = ""
             noMeasurement = r.modeId == .display ? AntiSaccadeTexts.displayNoMeasurement : AntiSaccadeTexts.realWorldNoRating
             usesDisplay = r.modeId == .display
+        } else if let r = s.thumbPinkySwitch {
+            drillName = ThumbPinkySwitch.name
+            mode = ThumbPinkyTexts.levelLabel(r.level)
+            training = [("Trainingslevel", mode), ("Status", status),
+                        ("Aktive Trainingszeit", SessionDetailText.seconds(r.activeTrainingMs)),
+                        ("Geplante Dauer", SessionDetailText.seconds(r.plannedDurationSeconds * 1000)),
+                        ("Ausführung", "Selbstgesteuert, ohne Messung"), ("Pausen", Self.pauses(r.pauses.count))]
+            task = nil
+            selfReport = r.feedback.map { [("Bewegung (Selbsteinschätzung)", ThumbPinkyTexts.name($0.control))] }
+            reportedSymptoms = false
+            safetyText = ""
+            noMeasurement = ThumbPinkyTexts.noMeasurement
+            usesDisplay = false
         } else if let r = s.ballControl {
             drillName = BallControlHistory.title(r.variant)
             mode = BallControlTexts.variantName(r.variant)

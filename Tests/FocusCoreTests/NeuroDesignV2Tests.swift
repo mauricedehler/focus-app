@@ -82,6 +82,7 @@ import Testing
                      "Sources/FocusUI/GazeStab/GazeStabSessionController.swift", "Sources/FocusUI/Tongue/TongueSessionController.swift",
                      "Sources/FocusUI/AntiSaccade/AntiSaccadeSessionController.swift",
                      "Sources/FocusUI/BallControl/BallControlSessionController.swift",
+                     "Sources/FocusUI/ThumbPinky/ThumbPinkySessionController.swift",
                      "Sources/FocusUI/Stroop/StroopNamingSessionController.swift"] {
             let s = try text(file)
             for symbol in ["NeuroIllustration", "SaccadeDemo", "PressableCardStyle", "withAnimation", "neuralBlue", "deepViolet", "warmGold"] {

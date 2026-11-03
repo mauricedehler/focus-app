@@ -76,6 +76,7 @@ extension DrillCategory {
         case .breathRegulation: String(localized: "Breathwork · Stressregulation")
         case .orofacialSensorimotor: String(localized: "Neuroathletik · Orofaziale Sensomotorik")
         case .visuomotorCoordination: String(localized: "Neuroathletik · Visuomotorische Koordination")
+        case .fingerCoordination: String(localized: "Neuroathletik · Fingerkoordination")
         default: rawValue
         }
     }
@@ -118,6 +119,7 @@ extension DrillDefinition {
         case TongueCircles.drillId: .tongueCircle
         case AntiSaccades.drillId: .antiSaccade
         case NeuroBallControl.drillId: .ballTracking
+        case ThumbPinkySwitch.drillId: .thumbPinkyA
         case PhysiologicalSigh.drillId: .breathCurve
         case BoxBreathing.drillId: .boxSquare
         default: nil
@@ -137,6 +139,7 @@ extension DrillDefinition {
         case TongueCircles.drillId: TongueVariant.allCases.count
         case AntiSaccades.drillId: AntiSaccadeMode.allCases.count
         case NeuroBallControl.drillId: BallControlVariant.offered.count
+        case ThumbPinkySwitch.drillId: ThumbPinkyLevel.allCases.count
         case PhysiologicalSigh.drillId: BreathMode.modes(forDrill: PhysiologicalSigh.drillId).count
         case BoxBreathing.drillId: BreathMode.modes(forDrill: BoxBreathing.drillId).count
         default: nil
@@ -156,6 +159,7 @@ extension DrillDefinition {
         case TongueCircles.drillId: "Keins"
         case AntiSaccades.drillId: "iPhone oder Partner"
         case NeuroBallControl.drillId: "Weicher Ball, Augenklappe"
+        case ThumbPinkySwitch.drillId: ThumbPinkyTexts.equipment
         case PhysiologicalSigh.drillId: BreathTexts.equipment
         case BoxBreathing.drillId: BoxBreathingTexts.equipment
         default: nil
@@ -185,6 +189,7 @@ extension DrillDefinition {
         case TongueCircles.drillId: "Langsame Zungenkreise mit leichtem Kontakt."
         case AntiSaccades.drillId: "Bei Bewegung zur Gegenseite schauen."
         case NeuroBallControl.drillId: "Ball werfen und fangen – Hand, Auge, Stand."
+        case ThumbPinkySwitch.drillId: "Daumen und kleinen Finger beidhändig wechseln."
         case Convergence.drillId: "Fingerspitze zur Nase und zurück fixieren."
         case PeripheralAttention.drillId: "Zentral fixieren, den Rand wahrnehmen."
         case VORCancellation.drillId: "Ziel fixieren und mit dem Kopf mitdrehen."
@@ -211,6 +216,7 @@ extension DrillDefinition {
         case TongueCircles.drillId: "Zungenkreise"
         case AntiSaccades.drillId: "Gegenblick"
         case NeuroBallControl.drillId: "Werfen & Fangen"
+        case ThumbPinkySwitch.drillId: "Fingerwechsel"
         default: category.shortDisplayName
         }
     }
@@ -230,6 +236,7 @@ extension DrillDefinition {
         case TongueCircles.drillId: "mouth"
         case AntiSaccades.drillId: "arrow.left.arrow.right"
         case NeuroBallControl.drillId: "tennisball"
+        case ThumbPinkySwitch.drillId: "hand.raised.fingers.spread"
         default: "circle"
         }
     }

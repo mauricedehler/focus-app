@@ -100,6 +100,15 @@ func ballControl() -> [CGPath] {
             outline(line([P(12, 18.8), P(12, 21.2)]))]
 }
 
+/// Thumb–Pinky Switch: two upright fists side by side; the left one with the little finger out (outer side), the right one
+/// with the thumb out (inner side) – position A.
+func thumbPinky() -> [CGPath] {
+    func fist(_ x: CGFloat) -> CGPath {
+        outline(CGPath(roundedRect: CGRect(x: x, y: 11, width: 8.4, height: 10), cornerWidth: 2.6, cornerHeight: 2.6, transform: nil))
+    }
+    return [fist(2.4), fist(13.2), outline(line([P(4.2, 10.2), P(4.2, 3.6)])), outline(line([P(13.8, 13.6), P(12.4, 6.2)]))]
+}
+
 func union(_ parts: [CGPath]) -> CGPath { parts.dropFirst().reduce(parts[0]) { $0.union($1, using: .winding) } }
 
 func svgPath(_ path: CGPath, scale s: CGFloat, dx: CGFloat, dy: CGFloat) -> String {
@@ -157,7 +166,8 @@ for (name, parts) in [("focus.saccades.jump", saccades()), ("focus.convergence.n
                       ("focus.peripheral.field", peripheral()), ("focus.stroop.conflict", stroop()),
                       ("focus.vor.movingtarget", vor()), ("focus.pursuit.eight", pursuit()),
                       ("focus.vor.stabilization", stabilization()), ("focus.tongue.circle", tongue()),
-                      ("focus.antisaccade.opposite", antiSaccade()), ("focus.ball.control", ballControl())] {
+                      ("focus.antisaccade.opposite", antiSaccade()), ("focus.ball.control", ballControl()),
+                      ("focus.thumb.pinky", thumbPinky())] {
     try! template(name, parts).write(to: out.appendingPathComponent("\(name).svg"), atomically: true, encoding: .utf8)
     print("wrote", name)
 }

@@ -137,6 +137,11 @@ public struct RootView: View {
         case .ballInstructions(let variant): BallControlInstructionsView(variant: variant)
         case .ballReady(let variant): BallControlReadyView(variant: variant)
         case .ballSession(let configuration): BallControlSessionView(configuration: configuration)
+        case .neuroDrill(ThumbPinkySwitch.drillId): ThumbPinkyIntroductionView()
+        case .thumbPinkyLevelSelection: ThumbPinkyLevelSelectionView()
+        case .thumbPinkyInstructions(let level): ThumbPinkyInstructionsView(level: level)
+        case .thumbPinkyReady(let level): ThumbPinkyReadyView(level: level)
+        case .thumbPinkySession(let configuration): ThumbPinkySessionView(configuration: configuration)
         case .peripheralModeSelection: PeripheralModeSelectionView()
         case .convergenceInstructions: ConvergenceInstructionsView()
         case .convergenceReady: ConvergenceReadyView()
@@ -154,6 +159,7 @@ public struct RootView: View {
         case .neuroDrillHistory(TongueCircles.drillId): TongueHistoryView()
         case .neuroDrillHistory(AntiSaccades.drillId): AntiSaccadeHistoryView()
         case .neuroDrillHistory(NeuroBallControl.drillId): BallControlHistoryView()
+        case .neuroDrillHistory(ThumbPinkySwitch.drillId): ThumbPinkyHistoryView()
         case .neuroDrillHistory(PreciseSaccades.drillId): PreciseSaccadesHistoryView()
         case .neuroDrillHistory(let id): UnavailableDrillView(drillId: id)
         case .saccadePreparation(let mode): SaccadeInstructionsView(mode: mode)
@@ -176,7 +182,8 @@ public struct RootView: View {
              .gazeModeSelection, .gazeInstructions, .gazeReady, .gazeSession,
              .tongueVariantSelection, .tongueInstructions, .tongueReady, .tongueSession,
              .antiSaccadeModeSelection, .antiSaccadeInstructions, .antiSaccadeReady, .antiSaccadeSession,
-             .ballVariantSelection, .ballInstructions, .ballReady, .ballSession, .breathModeSelection,
+             .ballVariantSelection, .ballInstructions, .ballReady, .ballSession,
+             .thumbPinkyLevelSelection, .thumbPinkyInstructions, .thumbPinkyReady, .thumbPinkySession, .breathModeSelection,
              .breathInstructions, .breathReady, .breathSession, .boxModeSelection, .boxInstructions, .boxReady:
             Text("Nur auf iOS verfügbar.")
         #endif
@@ -211,7 +218,7 @@ struct UnavailableDrillView: View {
 /// Debug-only visual QC entry: `FOCUS_QC_TAB` (home/training/breathwork/progress/profile) and `FOCUS_QC_PATH` (comma-separated:
 /// drill:<id>, modes, steps:<display|real-world>, ready:<display|real-world>, history:<id>, smodes, ssteps:<mode>,
 /// sready:<mode>, sstart:<mode>, vmodes, vsteps:<mode>, vready:<mode>, imodes, isteps:<mode>,
-/// iready:<mode>, gmodes, gsteps:<mode>, gready:<mode>, gstart:<mode>[+guided], tmodes, tsteps:<variant>, tready:<variant>, tstart:<variant>[+tones], amodes, asteps:<mode>, aready:<mode>, astart:<mode>[+practice], balls, bsteps2:<variant>, bready2:<variant>, bstart2:<variant>, bmodes, bsteps:<mode>, bready:<mode>, bstart:<quick-reset|daily-regulation>) open a screen directly, so
+/// iready:<mode>, gmodes, gsteps:<mode>, gready:<mode>, gstart:<mode>[+guided], tmodes, tsteps:<variant>, tready:<variant>, tstart:<variant>[+tones], amodes, asteps:<mode>, aready:<mode>, astart:<mode>[+practice], balls, bsteps2:<variant>, bready2:<variant>, bstart2:<variant>, tplevels, tpsteps:<level>, tpready:<level>, tpstart:<level>, bmodes, bsteps:<mode>, bready:<mode>, bstart:<quick-reset|daily-regulation>) open a screen directly, so
 /// screenshots are reproducible on every device size. Not part of release builds; no data is touched.
 enum QCLaunch {
     /// A Stroop Classic / Movement selection from the QC argument: "classic", "movement" or "movement:<movement>".
@@ -291,6 +298,10 @@ enum QCLaunch {
             case "tmodes": router.show(.tongueVariantSelection)
             case "amodes": router.show(.antiSaccadeModeSelection)
             case "balls": router.show(.ballVariantSelection)
+            case "tplevels": router.show(.thumbPinkyLevelSelection)
+            case "tpsteps": router.show(.thumbPinkyInstructions(ThumbPinkyLevel(rawValue: arg) ?? .control))
+            case "tpready": router.show(.thumbPinkyReady(ThumbPinkyLevel(rawValue: arg) ?? .control))
+            case "tpstart": router.show(.thumbPinkySession(ThumbPinkyConfiguration(level: ThumbPinkyLevel(rawValue: arg) ?? .control)))
             case "bsteps2": router.show(.ballInstructions(BallControlVariant.offered.first { $0.rawValue == arg } ?? .ballControl))
             case "bready2": router.show(.ballReady(BallControlVariant.offered.first { $0.rawValue == arg } ?? .ballControl))
             case "bstart2": router.show(.ballSession(BallControlConfiguration(variant: BallControlVariant.offered.first { $0.rawValue == arg } ?? .ballControl)))

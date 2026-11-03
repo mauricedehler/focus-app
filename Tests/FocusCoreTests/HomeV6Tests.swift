@@ -90,8 +90,9 @@ import Testing
         #expect(ids(SmoothPursuit.drill) == [SmoothPursuit.drillId, GazeStabilization.drillId, TongueCircles.drillId])
         #expect(ids(GazeStabilization.drill) == [GazeStabilization.drillId, TongueCircles.drillId, AntiSaccades.drillId])
         #expect(ids(TongueCircles.drill) == [TongueCircles.drillId, AntiSaccades.drillId, NeuroBallControl.drillId])
-        #expect(ids(AntiSaccades.drill) == [AntiSaccades.drillId, NeuroBallControl.drillId, PreciseSaccades.drillId])
-        #expect(ids(NeuroBallControl.drill) == [NeuroBallControl.drillId, PreciseSaccades.drillId, Convergence.drillId])
+        #expect(ids(AntiSaccades.drill) == [AntiSaccades.drillId, NeuroBallControl.drillId, ThumbPinkySwitch.drillId])
+        #expect(ids(NeuroBallControl.drill) == [NeuroBallControl.drillId, ThumbPinkySwitch.drillId, PreciseSaccades.drillId])
+        #expect(ids(ThumbPinkySwitch.drill) == [ThumbPinkySwitch.drillId, PreciseSaccades.drillId, Convergence.drillId])
         #expect(ids(nil) == [PreciseSaccades.drillId, Convergence.drillId, PeripheralAttention.drillId])
         for drill in all {
             let picks = ids(drill)
@@ -151,7 +152,7 @@ import Testing
         let names = try text("Sources/FocusUI/Support/DisplayNames.swift")
         let block = names.components(separatedBy: "var homeDescription: String?")[1].components(separatedBy: "\n    }\n")[0]
         let lines = block.components(separatedBy: "\n").filter { $0.contains(".drillId: \"") }
-        #expect(lines.count == 10)
+        #expect(lines.count == 11)
         for drill in DrillCatalog.all { #expect(lines.contains { $0.contains(drill.typeName + ".drillId") }, "\(drill.id)") }
         let forbidden = ["Gehirn", "Hirn", "aktiviert", "Aktivierung", "Frontallappen", "Dopamin", "verbessert", "steigert",
                          "Konzentration", "ADHS", "heilt", "Therapie", "neuronal", "Neuro", "Reflex", "trainiert dein"]
@@ -206,7 +207,7 @@ import Testing
         // Every recommendation of the catalog goes through this one card.
         // Home Final: the recommendation goes through the one Today's Focus card of the page (brain A2, A1 fallback).
         #expect(try text("Sources/FocusUI/HomeFinal/HomeFinalPage.swift").contains("RefHeroCard(focus: focus, start: actions.startFocus)"))
-        #expect(DrillCatalog.all.count == 10)
+        #expect(DrillCatalog.all.count == 11)
     }
 
     /// D4: active tab by dot (shape), colour and a semibold label.
@@ -232,6 +233,7 @@ private extension DrillDefinition {
         case TongueCircles.drillId: "TongueCircles"
         case AntiSaccades.drillId: "AntiSaccades"
         case NeuroBallControl.drillId: "NeuroBallControl"
+        case ThumbPinkySwitch.drillId: "ThumbPinkySwitch"
         default: id
         }
     }

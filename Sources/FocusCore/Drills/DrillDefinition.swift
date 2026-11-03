@@ -40,6 +40,9 @@ public enum TaskParadigm: String, Codable, Sendable, CaseIterable {
     /// Visuomotor ball task: self-paced throwing and catching of a soft ball (real world only) in sections – right / left
     /// hand, between the hands, one eye covered, one-leg stance – with confirmed setup changes. Nothing is measured.
     case ballControl
+    /// Bimanual finger coordination: both fists in front of the chest, thumb and little finger switch between the hands
+    /// at the same time (real world only, self-paced). Nothing is measured; no scoring.
+    case thumbPinkySwitch
     /// Guided breathing pattern along a modelled breath curve (breathwork); self-paced, breathing is not measured.
     /// No trials, no difficulty levels, no scoring.
     case pacedBreathing

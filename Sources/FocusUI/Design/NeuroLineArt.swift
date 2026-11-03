@@ -53,6 +53,10 @@ enum NeuroVisual: String, CaseIterable {
     /// with a support in reach; the cross-hand arc with the side view of the covered left eye; the seven parts of the
     /// complete session as a row of tiles (width = duration).
     case ballTracking, ballCrossBody, ballEyePatchLeft, ballEyePatchRight, ballOneLeg, ballEyePatchCross, ballCompleteSession
+    /// Thumb–Pinky Switch (pictogram, the user's own view): two upright fists side by side in front of the chest, palms
+    /// towards the user, touching at the thumb side; index, middle and ring finger curled. Position A: left little finger
+    /// and right thumb out; position B: left thumb and right little finger out; the pair A ⇄ B for the switch.
+    case thumbPinkyA, thumbPinkyB, thumbPinkySwitch
     /// Physiologischer Seufzer: one cycle of the modelled breath curve (hero); the same curve with one phase highlighted
     /// (instructions). Drawn from `BreathCurve` – a modelled guide, never a measurement.
     case breathCurve, breathInhale, breathTopUp, breathExhale
@@ -315,6 +319,9 @@ struct NeuroLineArtCanvas: View {
             case .ballOneLeg: drawBallOneLeg(pen)
             case .ballEyePatchCross: drawBallEyePatch(pen, covered: .left, cross: true)
             case .ballCompleteSession: drawBallSession(pen)
+            case .thumbPinkyA: drawThumbPinky(pen, position: .a, label: true)
+            case .thumbPinkyB: drawThumbPinky(pen, position: .b, label: true)
+            case .thumbPinkySwitch: drawThumbPinkySwitch(pen)
             case .breathCurve: drawBreath(pen, highlight: nil)
             case .breathInhale: drawBreath(pen, highlight: .inhale)
             case .breathTopUp: drawBreath(pen, highlight: .topUp)
@@ -998,6 +1005,74 @@ struct NeuroLineArtCanvas: View {
         }
         pen.line(CGPoint(x: 16, y: 124), CGPoint(x: 264, y: 124), opacity: 0.2)
         pen.text("240 s aktive Zeit", at: CGPoint(x: 140, y: 20), size: 9, color: pen.tint.opacity(0.75), weight: .medium)
+    }
+
+    // MARK: Thumb–Pinky Switch – two upright fists, palms towards the user (own view)
+
+    /// One upright fist seen from the palm side. `inner` = +1 when the thumb side faces right (the user's left hand),
+    /// -1 when it faces left (right hand). The four fingers sit side by side, index on the thumb side, little finger on the
+    /// outer side; extended fingers point up. The extended thumb starts inside its own fist and points up, slightly away
+    /// from the other hand, so it clearly belongs to this hand.
+    private func thumbPinkyFist(_ pen: Pen, center c: CGPoint, inner s: CGFloat, thumbOut: Bool, pinkyOut: Bool, scale k: CGFloat) {
+        let w = 50 * k, h = 54 * k, top = c.y - h / 2
+        let body = Path(roundedRect: CGRect(x: c.x - w / 2, y: top, width: w, height: h), cornerRadius: 14 * k)
+        pen.shade(body, opacity: 0.12)
+        pen.stroke(body)
+        pen.line(CGPoint(x: c.x - 15 * k, y: top + h), CGPoint(x: c.x - 13 * k, y: top + h + 16 * k), opacity: 0.4)   // wrist
+        pen.line(CGPoint(x: c.x + 15 * k, y: top + h), CGPoint(x: c.x + 13 * k, y: top + h + 16 * k), opacity: 0.4)
+        // Curled fingers: index (thumb side) … little finger (outer side), each a folded segment across the top.
+        for i in 0..<4 {
+            let x = c.x + s * (w / 2 - 9 * k - CGFloat(i) * 10.5 * k)                         // i = 0: index next to the thumb
+            let isPinky = i == 3
+            if isPinky && pinkyOut {
+                let finger = Path(roundedRect: CGRect(x: x - 4.5 * k, y: top - 34 * k, width: 9 * k, height: 40 * k), cornerRadius: 4.5 * k)
+                pen.fill(finger, opacity: 0.16)
+                pen.stroke(finger)
+                pen.line(CGPoint(x: x - 3 * k, y: top - 18 * k), CGPoint(x: x + 3 * k, y: top - 18 * k), opacity: 0.35)   // joint
+            } else {
+                pen.stroke(Path(roundedRect: CGRect(x: x - 4.5 * k, y: top + 3 * k, width: 9 * k, height: 17 * k), cornerRadius: 4.5 * k),
+                           opacity: 0.7)
+            }
+        }
+        // Thumb on the inner side: extended up and slightly inwards, otherwise folded across the curled fingers.
+        let base = CGPoint(x: c.x + s * (w / 2 - 8 * k), y: top + 30 * k)
+        if thumbOut {
+            let thumb = Path(roundedRect: CGRect(x: -5.5 * k, y: -44 * k, width: 11 * k, height: 46 * k), cornerRadius: 5.5 * k)
+                .applying(CGAffineTransform(rotationAngle: -s * 0.12).concatenating(CGAffineTransform(translationX: base.x, y: base.y)))
+            pen.fill(thumb, opacity: 0.16)
+            pen.stroke(thumb)
+        } else {
+            pen.stroke(Path { p in
+                p.move(to: base)
+                p.addQuadCurve(to: CGPoint(x: c.x - s * 6 * k, y: top + 24 * k), control: CGPoint(x: c.x + s * 8 * k, y: top + 34 * k))
+            }, opacity: 0.8)
+        }
+    }
+
+    private func drawThumbPinky(_ pen: Pen, position: ThumbPinkyPosition, label: Bool, origin o: CGPoint = CGPoint(x: 140, y: 82),
+                                scale k: CGFloat = 1) {
+        let left = CGPoint(x: o.x - 27 * k, y: o.y), right = CGPoint(x: o.x + 27 * k, y: o.y)   // fists touch lightly
+        thumbPinkyFist(pen, center: left, inner: 1, thumbOut: position.leftExtended == .thumb,
+                       pinkyOut: position.leftExtended == .littleFinger, scale: k)
+        thumbPinkyFist(pen, center: right, inner: -1, thumbOut: position.rightExtended == .thumb,
+                       pinkyOut: position.rightExtended == .littleFinger, scale: k)
+        pen.text("L", at: CGPoint(x: left.x, y: o.y + 50 * k), size: 10 * k, color: pen.tint)
+        pen.text("R", at: CGPoint(x: right.x, y: o.y + 50 * k), size: 10 * k, color: pen.tint)
+        if label { pen.text(position == .a ? "A" : "B", at: CGPoint(x: o.x + 92 * k, y: o.y - 46 * k), size: 13 * k, color: pen.tint) }
+    }
+
+    /// Position A and position B side by side with the switch arrows between them.
+    private func drawThumbPinkySwitch(_ pen: Pen) {
+        drawThumbPinky(pen, position: .a, label: false, origin: CGPoint(x: 70, y: 84), scale: 0.78)
+        drawThumbPinky(pen, position: .b, label: false, origin: CGPoint(x: 210, y: 84), scale: 0.78)
+        pen.text("A", at: CGPoint(x: 70, y: 14), size: 11, color: pen.tint)
+        pen.text("B", at: CGPoint(x: 210, y: 14), size: 11, color: pen.tint)
+        for (y, d) in [(70.0, 1.0), (84.0, -1.0)] {
+            let a = CGPoint(x: 140 - 12 * d, y: y), b = CGPoint(x: 140 + 12 * d, y: y)
+            pen.line(a, b, opacity: 0.6)
+            pen.line(b, CGPoint(x: b.x - 4 * d, y: b.y - 3), opacity: 0.6)
+            pen.line(b, CGPoint(x: b.x - 4 * d, y: b.y + 3), opacity: 0.6)
+        }
     }
 
     // MARK: Zungen-Kreis – schematic oral vestibule (frontal), tongue tip circling between tooth rows and lips

@@ -41,11 +41,12 @@ import Testing
         // Since Neurodrill 02 the active catalog holds exactly the new neuro-athletic drills; no assessment yet.
         #expect(DrillCatalog.all.map(\.id) == [PreciseSaccades.drillId, Convergence.drillId, PeripheralAttention.drillId, StroopClap.drillId,
                                                VORCancellation.drillId, SmoothPursuit.drillId, GazeStabilization.drillId,
-                                               TongueCircles.drillId, AntiSaccades.drillId, NeuroBallControl.drillId] && DrillCatalog.assessmentDrillIds.isEmpty)
+                                               TongueCircles.drillId, AntiSaccades.drillId, NeuroBallControl.drillId, ThumbPinkySwitch.drillId] && DrillCatalog.assessmentDrillIds.isEmpty)
         // The registry also holds the breathwork drills (Breathwork tab only, not part of `DrillCatalog.all`).
         #expect(try DrillCatalog.registry().drills.keys.sorted()
             == [BoxBreathing.drillId, PhysiologicalSigh.drillId, AntiSaccades.drillId, NeuroBallControl.drillId, Convergence.drillId, SmoothPursuit.drillId,
-                PeripheralAttention.drillId, PreciseSaccades.drillId, StroopClap.drillId, TongueCircles.drillId, VORCancellation.drillId, GazeStabilization.drillId])
+                PeripheralAttention.drillId, PreciseSaccades.drillId, StroopClap.drillId, TongueCircles.drillId, VORCancellation.drillId, GazeStabilization.drillId,
+                ThumbPinkySwitch.drillId])
         // Retired definitions stay readable (old data), but are not part of the active catalog.
         #expect(LegacyDrills.all.map(\.id) == ["central-fixation-stability", "stable-response", "continuous-shapes", "f-cpt"])
         for drill in LegacyDrills.all { #expect(try DrillCatalog.registry().drill(id: drill.id) == nil) }

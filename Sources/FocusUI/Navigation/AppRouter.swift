@@ -77,6 +77,11 @@ public enum AppRoute: Hashable, Sendable {
     case ballInstructions(BallControlVariant)
     case ballReady(BallControlVariant)
     case ballSession(BallControlConfiguration)
+    /// Thumb–Pinky Switch: level selection (after DISCOVER), instructions of a level, ready screen, session.
+    case thumbPinkyLevelSelection
+    case thumbPinkyInstructions(ThumbPinkyLevel)
+    case thumbPinkyReady(ThumbPinkyLevel)
+    case thumbPinkySession(ThumbPinkyConfiguration)
     /// BREATH-001 Physiologischer Seufzer: mode selection (after DISCOVER) and the instructions of a mode. The entry is
     /// `.neuroDrill(PhysiologicalSigh.drillId)`, the history `.neuroDrillHistory(PhysiologicalSigh.drillId)`.
     case breathModeSelection

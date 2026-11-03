@@ -64,6 +64,7 @@ public enum TrainingExperience {
         case TongueCircles.drillId: session.tongueCircles?.variant.rawValue
         case AntiSaccades.drillId: session.antiSaccades?.modeId.rawValue
         case NeuroBallControl.drillId: session.ballControl?.variant.rawValue
+        case ThumbPinkySwitch.drillId: session.thumbPinkySwitch?.level.rawValue
         default: nil
         }
     }

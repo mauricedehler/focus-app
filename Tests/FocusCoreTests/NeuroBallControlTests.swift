@@ -48,7 +48,7 @@ import Testing
         #expect(d.validationIssues().isEmpty && d.scoring == nil && d.difficultyLevels.isEmpty && d.nominalDurationSeconds == 60)
         #expect(d.category == .visuomotorCoordination && d.evidence.neuroRoles == [.neuroSupport] && d.primarySkill == .selectiveAttention)
         #expect(AttentionSkill.allCases.count == 7)                                                // taxonomy unchanged
-        #expect(DrillCatalog.all.filter { $0.id == NeuroBallControl.drillId }.count == 1 && DrillCatalog.all.count == 10)
+        #expect(DrillCatalog.all.filter { $0.id == NeuroBallControl.drillId }.count == 1 && DrillCatalog.all.count == 11)
         #expect(DrillCatalog.all.firstIndex { $0.id == NeuroBallControl.drillId } == 9)
     }
 

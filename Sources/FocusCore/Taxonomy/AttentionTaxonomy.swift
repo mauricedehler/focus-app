@@ -40,6 +40,8 @@ public enum DrillCategory: String, Codable, Sendable, CaseIterable {
     /// Neuro-athletic visuomotor coordination / cognitive-motor control (e.g. throwing and catching a soft ball, optionally
     /// with a spoken hand rule).
     case visuomotorCoordination
+    /// Neuro-athletic finger coordination (e.g. bimanual thumb / little finger switch).
+    case fingerCoordination
     /// Breathwork: guided breathing patterns for self-regulation (e.g. the physiological sigh). Breathwork tab only.
     case breathRegulation
 }

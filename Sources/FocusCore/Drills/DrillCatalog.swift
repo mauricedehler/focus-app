@@ -16,7 +16,8 @@ public enum DrillCatalog {
     /// Drills offered by the app (neuro-athletic library).
     public static let all: [DrillDefinition] = [PreciseSaccades.drill, Convergence.drill, PeripheralAttention.drill, StroopClap.drill,
                                                    VORCancellation.drill, SmoothPursuit.drill, GazeStabilization.drill,
-                                                   TongueCircles.drill, AntiSaccades.drill, NeuroBallControl.drill]
+                                                   TongueCircles.drill, AntiSaccades.drill, NeuroBallControl.drill,
+                                                   ThumbPinkySwitch.drill]
 
     /// Breathwork drills: active (registered, so their sessions are visible), but offered in the Breathwork tab only –
     /// never in the neuro-athletic library above, the Training tab or Today's Focus.

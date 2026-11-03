@@ -222,6 +222,7 @@ import AppKit
                                          ("VORCancellation", VORCancellation.drillId), ("SmoothPursuit", SmoothPursuit.drillId),
                                          ("GazeStabilization", GazeStabilization.drillId), ("TongueCircles", TongueCircles.drillId),
                                          ("AntiSaccades", AntiSaccades.drillId), ("NeuroBallControl", NeuroBallControl.drillId),
+                                         ("ThumbPinkySwitch", ThumbPinkySwitch.drillId),
                                          ("BoxBreathing", BoxBreathing.drillId), ("PhysiologicalSigh", PhysiologicalSigh.drillId)]
         let registry = try DrillCatalog.registry()
         #expect(Set(registry.drills.keys) == Set(known.map(\.1)), "a new drill needs its own route")
@@ -232,7 +233,7 @@ import AppKit
             #expect(entry.lowerBound < fallback.lowerBound, "\(type)")
         }
         for type in ["PreciseSaccades", "Convergence", "PeripheralAttention", "StroopClap", "VORCancellation", "SmoothPursuit",
-                     "GazeStabilization", "TongueCircles", "AntiSaccades", "NeuroBallControl"] {
+                     "GazeStabilization", "TongueCircles", "AntiSaccades", "NeuroBallControl", "ThumbPinkySwitch"] {
             let entry = try #require(ios.range(of: "case .neuroDrillHistory(\(type).drillId):"), "\(type)")
             #expect(entry.lowerBound < historyFallback.lowerBound, "\(type)")
         }

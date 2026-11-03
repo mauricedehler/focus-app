@@ -98,6 +98,8 @@ enum NeuroQuickStart {
         case NeuroBallControl.drillId:
             // A version-1 variant is not offered any more: back to the variant selection.
             if let v = session.ballControl?.variant { return v.isLegacy ? .ballVariantSelection : InstructionGate.entryRoute(.ball(v)) }
+        case ThumbPinkySwitch.drillId:
+            if let l = session.thumbPinkySwitch?.level { return InstructionGate.entryRoute(.thumbPinky(l)) }
         default: break
         }
         return .neuroDrill(id)
