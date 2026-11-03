@@ -31,7 +31,7 @@ import Testing
         #expect(d.name == "Anti-Sakkaden" && d.version == 1 && d.paradigm == .antiSaccades && d.scoring == nil)
         #expect(d.validationIssues().isEmpty && !d.paradigm.isTrialBased && AntiSaccades.englishName == "Anti-Saccades")
         #expect(d.primarySkill == .inhibitoryControl && d.evidence.neuroRoles == [.neuroCore] && d.nominalDurationSeconds == 30)
-        #expect(DrillCatalog.all.last?.id == AntiSaccades.drillId && DrillCatalog.all.count == 9)
+        #expect(DrillCatalog.all.firstIndex { $0.id == AntiSaccades.drillId } == 8)
         #expect(AntiSaccadeMode.allCases.map(\.rawValue) == ["display", "real-world"])
         for drill in [PreciseSaccades.drill, Convergence.drill, PeripheralAttention.drill, StroopClap.drill, VORCancellation.drill,
                       SmoothPursuit.drill, GazeStabilization.drill, TongueCircles.drill] {

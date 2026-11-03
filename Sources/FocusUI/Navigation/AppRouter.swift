@@ -72,6 +72,11 @@ public enum AppRoute: Hashable, Sendable {
     case antiSaccadeInstructions(AntiSaccadeMode)
     case antiSaccadeReady(AntiSaccadeMode)
     case antiSaccadeSession(AntiSaccadeConfiguration)
+    /// Neuro Ball Control: variant selection (after DISCOVER), instructions of a variant, ready screen, session.
+    case ballVariantSelection
+    case ballInstructions(BallControlVariant)
+    case ballReady(BallControlVariant)
+    case ballSession(BallControlConfiguration)
     /// BREATH-001 Physiologischer Seufzer: mode selection (after DISCOVER) and the instructions of a mode. The entry is
     /// `.neuroDrill(PhysiologicalSigh.drillId)`, the history `.neuroDrillHistory(PhysiologicalSigh.drillId)`.
     case breathModeSelection

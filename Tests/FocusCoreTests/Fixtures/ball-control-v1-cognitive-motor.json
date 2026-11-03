@@ -1,0 +1,256 @@
+{
+  "appVersion": "0.1.0",
+  "ballControl": {
+    "activeTrainingMs": 60000,
+    "audioCues": [
+      "completionGong"
+    ],
+    "audioUnavailable": false,
+    "configuration": {
+      "protocolConfiguration": {
+        "cueIntervalMs": 5000,
+        "maxSameHandRun": 2,
+        "phases": [
+          {
+            "endMs": 10000,
+            "kind": "familiarization",
+            "startMs": 0
+          },
+          {
+            "endMs": 50000,
+            "kind": "cuedThrows",
+            "startMs": 10000
+          },
+          {
+            "endMs": 60000,
+            "kind": "controlledFinish",
+            "startMs": 50000
+          }
+        ],
+        "preparationSeconds": 5,
+        "variant": "cognitive-motor",
+        "version": 1
+      }
+    },
+    "cueOutput": "speech-synthesis",
+    "feedback": {
+      "drops": "notSure",
+      "exertion": 8,
+      "isSelfReport": true,
+      "recordedAt": "2026-11-02T16:20:13.378Z"
+    },
+    "firedCues": [
+      {
+        "firedAtSessionMs": 15002.845791663276,
+        "firedAtTrainingMs": 10002.845791663276,
+        "hand": "right",
+        "index": 0,
+        "interruptedByPause": false,
+        "late": false,
+        "plannedMs": 10000,
+        "spoken": true
+      },
+      {
+        "firedAtSessionMs": 20002.845791663276,
+        "firedAtTrainingMs": 15002.845791663276,
+        "hand": "left",
+        "index": 1,
+        "interruptedByPause": true,
+        "late": false,
+        "plannedMs": 15000,
+        "spoken": true
+      },
+      {
+        "firedAtSessionMs": 53102.8457916691,
+        "firedAtTrainingMs": 20021.102583341417,
+        "hand": "left",
+        "index": 2,
+        "interruptedByPause": false,
+        "late": false,
+        "plannedMs": 20000,
+        "spoken": true
+      },
+      {
+        "firedAtSessionMs": 58102.8457916691,
+        "firedAtTrainingMs": 25021.102583341417,
+        "hand": "right",
+        "index": 3,
+        "interruptedByPause": false,
+        "late": false,
+        "plannedMs": 25000,
+        "spoken": true
+      },
+      {
+        "firedAtSessionMs": 63102.8457916691,
+        "firedAtTrainingMs": 30021.102583341417,
+        "hand": "left",
+        "index": 4,
+        "interruptedByPause": false,
+        "late": false,
+        "plannedMs": 30000,
+        "spoken": true
+      },
+      {
+        "firedAtSessionMs": 68102.8457916691,
+        "firedAtTrainingMs": 35021.10258334142,
+        "hand": "right",
+        "index": 5,
+        "interruptedByPause": false,
+        "late": false,
+        "plannedMs": 35000,
+        "spoken": true
+      },
+      {
+        "firedAtSessionMs": 73102.8457916691,
+        "firedAtTrainingMs": 40021.10258334142,
+        "hand": "right",
+        "index": 6,
+        "interruptedByPause": false,
+        "late": false,
+        "plannedMs": 40000,
+        "spoken": true
+      },
+      {
+        "firedAtSessionMs": 78102.8457916691,
+        "firedAtTrainingMs": 45021.10258334142,
+        "hand": "left",
+        "index": 7,
+        "interruptedByPause": false,
+        "late": false,
+        "plannedMs": 45000,
+        "spoken": true
+      }
+    ],
+    "lastPhaseIndex": 2,
+    "pauses": [
+      {
+        "atActiveMs": 20238.891583336226,
+        "durationMs": 28081.74320832768,
+        "reason": "appBackgrounded",
+        "startedAtSessionMs": 20238.891583336226
+      }
+    ],
+    "phaseChanges": [
+      {
+        "atSessionMs": 15002.845791663276,
+        "atTrainingMs": 10002.845791663276,
+        "index": 1,
+        "kind": "cuedThrows"
+      },
+      {
+        "atSessionMs": 83102.8457916691,
+        "atTrainingMs": 50021.10258334142,
+        "index": 2,
+        "kind": "controlledFinish"
+      }
+    ],
+    "phaseSignals": 2,
+    "plannedCues": [
+      {
+        "hand": "right",
+        "index": 0,
+        "plannedMs": 10000
+      },
+      {
+        "hand": "left",
+        "index": 1,
+        "plannedMs": 15000
+      },
+      {
+        "hand": "left",
+        "index": 2,
+        "plannedMs": 20000
+      },
+      {
+        "hand": "right",
+        "index": 3,
+        "plannedMs": 25000
+      },
+      {
+        "hand": "left",
+        "index": 4,
+        "plannedMs": 30000
+      },
+      {
+        "hand": "right",
+        "index": 5,
+        "plannedMs": 35000
+      },
+      {
+        "hand": "right",
+        "index": 6,
+        "plannedMs": 40000
+      },
+      {
+        "hand": "left",
+        "index": 7,
+        "plannedMs": 45000
+      }
+    ],
+    "plannedDurationSeconds": 60,
+    "preparationSeconds": 5,
+    "protocolVersion": 1,
+    "seed": 5627638999005804936,
+    "skippedLateSignals": 0,
+    "speechVoice": "com.apple.voice.super-compact.de-DE.Anna",
+    "trainingEndedAtSessionMs": 93102.8457916691,
+    "trainingStartedAtSessionMs": 5002.845791663276,
+    "variant": "cognitive-motor"
+  },
+  "device": {
+    "inputMethod": "touch",
+    "isSimulator": true,
+    "model": "iPhone19,2",
+    "osVersion": "Version 27.0 (Build 24A434)"
+  },
+  "drill": {
+    "drillId": "neuro-ball-control",
+    "drillVersion": 1,
+    "stimulusSeed": 5627638999005804936
+  },
+  "environment": {
+    "appBuild": "1",
+    "appVersion": "0.1.0",
+    "buildConfiguration": "debug",
+    "lowPowerModeAtEnd": false,
+    "lowPowerModeAtStart": false,
+    "thermalStateAtEnd": "nominal",
+    "thermalStateAtStart": "nominal",
+    "timingArchitectureVersion": 1
+  },
+  "id": "0C0C0C0C-0000-4000-8000-0000000B0001",
+  "kind": "training",
+  "lifecycle": {
+    "events": [
+      {
+        "at": "2026-11-02T16:17:48.024Z",
+        "phase": "created"
+      },
+      {
+        "at": "2026-11-02T16:17:48.036Z",
+        "phase": "running",
+        "sessionTimeMs": 0
+      },
+      {
+        "at": "2026-11-02T16:18:08.282Z",
+        "interruptionReason": "appBackgrounded",
+        "phase": "interrupted",
+        "sessionTimeMs": 20238.891583336226
+      },
+      {
+        "at": "2026-11-02T16:18:36.357Z",
+        "phase": "running",
+        "sessionTimeMs": 48320.634791663906
+      },
+      {
+        "at": "2026-11-02T16:19:21.106Z",
+        "phase": "completed",
+        "sessionTimeMs": 93102.8457916691
+      }
+    ]
+  },
+  "schemaVersion": 3,
+  "timingClock": "machAbsoluteTime",
+  "trials": [],
+  "userId": "0C0C0C0C-0000-4000-8000-0000000B00FF"
+}

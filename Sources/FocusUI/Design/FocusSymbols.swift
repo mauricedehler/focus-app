@@ -26,6 +26,8 @@ enum FocusSymbol: String, CaseIterable {
     case tongueCircle = "focus.tongue.circle"
     /// Anti-Sakkaden: centre point, a rotating target on one side and the gaze arrow to the opposite target.
     case antiSaccade = "focus.antisaccade.opposite"
+    /// Neuro Ball Control: an open hand with the ball above it on a dashed arc.
+    case ballControl = "focus.ball.control"
 
     /// SF Symbol shown when the custom symbol cannot be loaded (the drill's previous Home symbol).
     var fallback: String {
@@ -39,6 +41,7 @@ enum FocusSymbol: String, CaseIterable {
         case .vorStabilization: "dot.scope"
         case .tongueCircle: "mouth"
         case .antiSaccade: "arrow.left.arrow.right"
+        case .ballControl: "tennisball"
         }
     }
 
@@ -48,7 +51,7 @@ enum FocusSymbol: String, CaseIterable {
     /// The custom symbol when bundled, otherwise the SF fallback – one call site for Home, library, introductions.
     var image: Image { isBundled ? Image(rawValue, bundle: .module) : Image(systemName: fallback) }
 
-    /// Symbol of each of the nine neuro drills.
+    /// Symbol of each of the ten neuro drills.
     static func forDrill(_ drillId: String) -> FocusSymbol? {
         switch drillId {
         case PreciseSaccades.drillId: .saccadesJump
@@ -60,6 +63,7 @@ enum FocusSymbol: String, CaseIterable {
         case GazeStabilization.drillId: .vorStabilization
         case TongueCircles.drillId: .tongueCircle
         case AntiSaccades.drillId: .antiSaccade
+        case NeuroBallControl.drillId: .ballControl
         default: nil
         }
     }

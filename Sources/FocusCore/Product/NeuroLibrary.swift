@@ -34,7 +34,7 @@ public enum NeuroTrainingArea: String, CaseIterable, Sendable, Identifiable {
         switch category {
         case .oculomotorControl, .visualControl, .visualAttentionControl: .visual
         case .vestibuloOcularCoordination: .vestibular
-        case .orofacialSensorimotor: .sensorimotor
+        case .orofacialSensorimotor, .visuomotorCoordination: .sensorimotor
         case .breathRegulation: nil
         case .attentionEndurance, .vigilance, .attentionStability, .focusedAttention, .auditoryAttentionControl,
              .distractionResistance, .focusRecovery, .realWorldDeepFocus: .cognitive

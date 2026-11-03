@@ -46,6 +46,13 @@ enum NeuroVisual: String, CaseIterable {
     /// Anti-Sakkaden: centre point, the left target rotating (cue) and the gaze arrow to the still right target; the
     /// real-world version with two fingers held by a partner.
     case antiSaccade, antiSaccadeFingers
+    /// Neuro Ball Control (pictograms, no measurement): one open hand with the ball on a low vertical path (right / left
+    /// hand); two hands with the ball on a low arc between them (cross-hand); a head in side view – the visible eye is the
+    /// covered one (eye patch with strap, marked "L" / "R"), the profile faces so that the covered side faces the viewer –
+    /// with a low throw in front; a standing figure on one leg (frontal: the person's right leg is on the viewer's left)
+    /// with a support in reach; the cross-hand arc with the side view of the covered left eye; the seven parts of the
+    /// complete session as a row of tiles (width = duration).
+    case ballTracking, ballCrossBody, ballEyePatchLeft, ballEyePatchRight, ballOneLeg, ballEyePatchCross, ballCompleteSession
     /// Physiologischer Seufzer: one cycle of the modelled breath curve (hero); the same curve with one phase highlighted
     /// (instructions). Drawn from `BreathCurve` – a modelled guide, never a measurement.
     case breathCurve, breathInhale, breathTopUp, breathExhale
@@ -301,6 +308,13 @@ struct NeuroLineArtCanvas: View {
             case .tongueFixation: drawTongue(pen, clockwise: true, fixation: true)
             case .antiSaccade: drawAntiSaccade(pen, fingers: false)
             case .antiSaccadeFingers: drawAntiSaccade(pen, fingers: true)
+            case .ballTracking: drawBall(pen, cross: false)
+            case .ballCrossBody: drawBall(pen, cross: true)
+            case .ballEyePatchLeft: drawBallEyePatch(pen, covered: .left, cross: false)
+            case .ballEyePatchRight: drawBallEyePatch(pen, covered: .right, cross: false)
+            case .ballOneLeg: drawBallOneLeg(pen)
+            case .ballEyePatchCross: drawBallEyePatch(pen, covered: .left, cross: true)
+            case .ballCompleteSession: drawBallSession(pen)
             case .breathCurve: drawBreath(pen, highlight: nil)
             case .breathInhale: drawBreath(pen, highlight: .inhale)
             case .breathTopUp: drawBreath(pen, highlight: .topUp)
@@ -818,6 +832,172 @@ struct NeuroLineArtCanvas: View {
         let a = CGPoint(x: right.x - 18, y: right.y)
         pen.line(a, CGPoint(x: a.x - 7, y: a.y - 4), opacity: 0.75)
         pen.line(a, CGPoint(x: a.x - 7, y: a.y + 4), opacity: 0.75)
+    }
+
+    // MARK: Neuro Ball Control – low, controlled throws (pictogram: open hands, ball, dashed flight path)
+
+    private func ballHand(_ pen: Pen, _ c: CGPoint, scale k: CGFloat = 1) {
+        // Open palm, slightly cupped, seen from the front: a shallow bowl with four short finger marks.
+        pen.stroke(Path { p in
+            p.move(to: CGPoint(x: c.x - 22 * k, y: c.y - 6 * k))
+            p.addQuadCurve(to: CGPoint(x: c.x + 22 * k, y: c.y - 6 * k), control: CGPoint(x: c.x, y: c.y + 16 * k))
+        })
+        for dx in [-15.0, -5.0, 5.0, 15.0] {
+            pen.line(CGPoint(x: c.x + dx * k, y: c.y - (6 + abs(dx) * 0.2) * k),
+                     CGPoint(x: c.x + dx * 1.1 * k, y: c.y - (13 + abs(dx) * 0.15) * k), opacity: 0.5)
+        }
+        pen.line(CGPoint(x: c.x, y: c.y + 6 * k), CGPoint(x: c.x, y: c.y + 26 * k), opacity: 0.35)                  // wrist
+    }
+
+    private func ballMark(_ pen: Pen, _ c: CGPoint, r: CGFloat = 8, opacity: Double = 1) {
+        pen.glow(at: c, radius: r * 1.75, opacity: 0.12 * opacity)
+        pen.circle(c, r: r, opacity: opacity)
+    }
+
+    private func drawBall(_ pen: Pen, cross: Bool) {
+        pen.line(CGPoint(x: 30, y: 132), CGPoint(x: 250, y: 132), opacity: 0.12)
+        guard cross else {
+            ballHand(pen, CGPoint(x: 140, y: 106))
+            pen.line(CGPoint(x: 140, y: 86), CGPoint(x: 140, y: 34), opacity: 0.45, dash: [2, 3])
+            pen.line(CGPoint(x: 140, y: 34), CGPoint(x: 135, y: 41), opacity: 0.6)
+            pen.line(CGPoint(x: 140, y: 34), CGPoint(x: 145, y: 41), opacity: 0.6)
+            ballMark(pen, CGPoint(x: 140, y: 22))
+            ballMark(pen, CGPoint(x: 140, y: 88), opacity: 0.35)
+            return
+        }
+        ballCrossArc(pen, left: CGPoint(x: 70, y: 106), right: CGPoint(x: 210, y: 106))
+    }
+
+    /// Two hands, the ball on a low arc between them, both directions.
+    private func ballCrossArc(_ pen: Pen, left l: CGPoint, right r: CGPoint) {
+        ballHand(pen, l)
+        ballHand(pen, r)
+        let top = CGPoint(x: (l.x + r.x) / 2, y: l.y - 102)
+        pen.stroke(Path { p in p.move(to: CGPoint(x: l.x + 8, y: l.y - 18)); p.addQuadCurve(to: CGPoint(x: r.x - 8, y: r.y - 18), control: top) },
+                   opacity: 0.45, dash: [2, 3])
+        pen.stroke(Path { p in p.move(to: CGPoint(x: r.x - 14, y: r.y - 12)); p.addQuadCurve(to: CGPoint(x: l.x + 14, y: l.y - 12),
+                                                                                             control: CGPoint(x: top.x, y: top.y + 36)) },
+                   opacity: 0.3, dash: [2, 3])
+        pen.line(CGPoint(x: r.x - 8, y: r.y - 18), CGPoint(x: r.x - 17, y: r.y - 20), opacity: 0.6)
+        pen.line(CGPoint(x: r.x - 8, y: r.y - 18), CGPoint(x: r.x - 12, y: r.y - 26), opacity: 0.6)
+        ballMark(pen, CGPoint(x: top.x, y: l.y - 60))
+    }
+
+    /// Head in side view. A profile facing right shows the person's right side, facing left their left side – so the
+    /// covered eye is always the visible one: patch with strap, marked "L" / "R".
+    private func ballProfile(_ pen: Pen, covered: BallEye, origin o: CGPoint, scale k: CGFloat) {
+        let facingRight = covered == .right
+        func P(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: o.x + (facingRight ? x : -x) * k, y: o.y + y * k) }
+        // Skull, forehead, brow, nose, lips, chin, jaw and neck (local coordinates, face towards +x).
+        let profile = Path { p in
+            p.move(to: P(-26, 40))
+            p.addCurve(to: P(-2, -36), control1: P(-40, 10), control2: P(-34, -36))
+            p.addCurve(to: P(26, -18), control1: P(14, -36), control2: P(24, -28))
+            p.addQuadCurve(to: P(29, -6), control: P(31, -12))                                           // brow
+            p.addLine(to: P(37, 9))                                                                       // nose bridge to tip
+            p.addQuadCurve(to: P(29, 13), control: P(36, 14))
+            p.addQuadCurve(to: P(31, 20), control: P(33, 16))                                             // upper lip
+            p.addQuadCurve(to: P(29, 26), control: P(32, 24))                                             // lower lip
+            p.addQuadCurve(to: P(25, 35), control: P(31, 33))                                             // chin
+            p.addQuadCurve(to: P(6, 36), control: P(16, 40))                                              // jaw
+            p.addLine(to: P(4, 52))                                                                       // neck front
+        }
+        pen.shade(profile, opacity: 0.1)
+        pen.stroke(profile)
+        pen.stroke(Path { p in p.addEllipse(in: CGRect(x: min(P(-6, -4).x, P(-1, -4).x), y: P(-6, -4).y, width: 5 * k, height: 9 * k)) },
+                   opacity: 0.45)                                                                         // ear
+        // Eye patch over the visible eye, strap to the back of the head.
+        let eye = P(19, -3)
+        pen.fill(Path(ellipseIn: CGRect(x: eye.x - 7 * k, y: eye.y - 5.5 * k, width: 14 * k, height: 11 * k)), opacity: 0.85)
+        pen.line(P(12, -6), P(-30, -12), opacity: 0.55)
+        pen.line(P(12, 0), P(-32, 2), opacity: 0.35)
+        pen.text(covered == .left ? "L" : "R", at: P(19, -20), size: 10 * k, color: pen.tint)
+    }
+
+    private func drawBallEyePatch(_ pen: Pen, covered: BallEye, cross: Bool) {
+        pen.line(CGPoint(x: 30, y: 132), CGPoint(x: 250, y: 132), opacity: 0.12)
+        if cross {
+            // The covered (visible) eye side faces the viewer, the face looks towards the arc.
+            let faceRight = covered == .right
+            ballCrossArc(pen, left: CGPoint(x: faceRight ? 128 : 44, y: 108), right: CGPoint(x: faceRight ? 236 : 152, y: 108))
+            ballProfile(pen, covered: covered, origin: CGPoint(x: faceRight ? 56 : 226, y: 62), scale: 0.95)
+            return
+        }
+        // Profile on the side the face points away from; the low throw in front of the face.
+        let faceRight = covered == .right
+        ballProfile(pen, covered: covered, origin: CGPoint(x: faceRight ? 84 : 196, y: 62), scale: 1.15)
+        let hand = CGPoint(x: faceRight ? 196 : 84, y: 112)
+        ballHand(pen, hand, scale: 0.85)
+        pen.line(CGPoint(x: hand.x, y: hand.y - 16), CGPoint(x: hand.x, y: 52), opacity: 0.4, dash: [2, 3])
+        ballMark(pen, CGPoint(x: hand.x, y: 42), r: 7)
+        // Gaze of the open eye (hidden side) towards the ball.
+        pen.line(CGPoint(x: faceRight ? 128 : 152, y: 58), CGPoint(x: faceRight ? 184 : 96, y: 46), opacity: 0.3, dash: [2, 3])
+    }
+
+    /// Frontal figure in right one-leg stance: the standing (right) leg on the viewer's left, the free leg only slightly
+    /// lifted, the free hand near a support, a low throw above the other hand.
+    private func drawBallOneLeg(_ pen: Pen) {
+        pen.line(CGPoint(x: 40, y: 132), CGPoint(x: 250, y: 132), opacity: 0.15)
+        let head = CGPoint(x: 120, y: 24), hip = CGPoint(x: 120, y: 78)
+        pen.shade(Path(ellipseIn: CGRect(x: head.x - 9, y: head.y - 10, width: 18, height: 20)), opacity: 0.12)
+        pen.circle(head, r: 9)
+        pen.line(CGPoint(x: 120, y: 34), hip)                                                             // trunk
+        pen.line(CGPoint(x: 120, y: 44), CGPoint(x: 100, y: 62))                                          // right arm (viewer's left)
+        pen.line(CGPoint(x: 100, y: 62), CGPoint(x: 92, y: 50))                                           // forearm up, catching hand
+        pen.line(CGPoint(x: 120, y: 44), CGPoint(x: 146, y: 60))                                          // left arm towards support
+        pen.line(CGPoint(x: 146, y: 60), CGPoint(x: 170, y: 66))
+        pen.line(CGPoint(x: 116, y: 78), CGPoint(x: 112, y: 131))                                         // standing right leg
+        pen.line(CGPoint(x: 108, y: 131), CGPoint(x: 118, y: 131))                                        // foot
+        pen.line(CGPoint(x: 124, y: 78), CGPoint(x: 132, y: 104))                                         // free leg, slightly lifted
+        pen.line(CGPoint(x: 132, y: 104), CGPoint(x: 130, y: 120))
+        pen.line(CGPoint(x: 130, y: 120), CGPoint(x: 138, y: 120), opacity: 0.8)
+        pen.text("R", at: CGPoint(x: 100, y: 124), size: 9, color: pen.tint)
+        // Support in reach (chair back / table edge).
+        pen.stroke(Path(roundedRect: CGRect(x: 172, y: 62, width: 34, height: 70), cornerRadius: 4), opacity: 0.4)
+        pen.line(CGPoint(x: 172, y: 92), CGPoint(x: 206, y: 92), opacity: 0.25)
+        // Low throw above the catching hand.
+        pen.line(CGPoint(x: 92, y: 44), CGPoint(x: 92, y: 18), opacity: 0.4, dash: [2, 3])
+        ballMark(pen, CGPoint(x: 92, y: 12), r: 6)
+    }
+
+    /// The seven parts of the complete session in order, tile width ∝ duration (30 s = 1, 60 s = 2), numbered 01–07.
+    private func drawBallSession(_ pen: Pen) {
+        let sections = BallControlProtocol(variant: .completeSession).sections
+        let unit = 252.0 / sections.reduce(0) { $0 + $1.durationMs / 30_000 }
+        var x = 14.0
+        for s in sections {
+            let w = s.durationMs / 30_000 * unit
+            let r = CGRect(x: x + 2, y: 36, width: w - 4, height: 62)
+            pen.shade(Path(roundedRect: r, cornerRadius: 8), opacity: s.number == 1 ? 0.14 : 0.07)
+            pen.stroke(Path(roundedRect: r, cornerRadius: 8), opacity: 0.55)
+            let c = CGPoint(x: r.midX, y: r.midY - 4)
+            if let eye = s.coveredEye {                                                                   // eye with patch
+                pen.stroke(Path { p in p.move(to: CGPoint(x: c.x - 9, y: c.y)); p.addQuadCurve(to: CGPoint(x: c.x + 9, y: c.y), control: CGPoint(x: c.x, y: c.y - 8))
+                    p.addQuadCurve(to: CGPoint(x: c.x - 9, y: c.y), control: CGPoint(x: c.x, y: c.y + 8)) }, opacity: 0.7)
+                pen.dot(c, r: 4.5)
+                pen.text(eye == .left ? "L" : "R", at: CGPoint(x: c.x, y: c.y + 18), size: 8, color: pen.tint)
+            } else if s.stance.isOneLeg {                                                                  // one-leg stick figure
+                pen.circle(CGPoint(x: c.x, y: c.y - 14), r: 3.5, opacity: 0.8)
+                pen.line(CGPoint(x: c.x, y: c.y - 10), CGPoint(x: c.x, y: c.y + 4))
+                pen.line(CGPoint(x: c.x, y: c.y + 4), CGPoint(x: c.x, y: c.y + 14))
+                pen.line(CGPoint(x: c.x, y: c.y + 4), CGPoint(x: c.x + (s.stance == .rightLeg ? 6 : -6), y: c.y + 9), opacity: 0.7)
+                pen.text(s.stance == .rightLeg ? "R" : "L", at: CGPoint(x: c.x, y: c.y + 22), size: 8, color: pen.tint)
+            } else if s.task == .crossHand {                                                               // arc between hands
+                pen.stroke(Path { p in p.move(to: CGPoint(x: c.x - 16, y: c.y + 8)); p.addQuadCurve(to: CGPoint(x: c.x + 16, y: c.y + 8), control: CGPoint(x: c.x, y: c.y - 18)) },
+                           opacity: 0.6, dash: [2, 2.5])
+                pen.circle(CGPoint(x: c.x, y: c.y - 5), r: 3.5)
+                for dx in [-16.0, 16.0] { pen.line(CGPoint(x: c.x + dx - 5, y: c.y + 12), CGPoint(x: c.x + dx + 5, y: c.y + 12), opacity: 0.7) }
+            } else {                                                                                       // one hand, vertical throw
+                pen.line(CGPoint(x: c.x, y: c.y + 6), CGPoint(x: c.x, y: c.y - 8), opacity: 0.45, dash: [2, 2])
+                pen.circle(CGPoint(x: c.x, y: c.y - 12), r: 3.5)
+                pen.line(CGPoint(x: c.x - 6, y: c.y + 10), CGPoint(x: c.x + 6, y: c.y + 10), opacity: 0.8)
+                pen.text(s.task == .rightHand ? "R" : "L", at: CGPoint(x: c.x, y: c.y + 20), size: 8, color: pen.tint)
+            }
+            pen.text(String(format: "%02d", s.number), at: CGPoint(x: r.midX, y: 112), size: 8, color: pen.tint.opacity(0.7), weight: .medium)
+            x += w
+        }
+        pen.line(CGPoint(x: 16, y: 124), CGPoint(x: 264, y: 124), opacity: 0.2)
+        pen.text("240 s aktive Zeit", at: CGPoint(x: 140, y: 20), size: 9, color: pen.tint.opacity(0.75), weight: .medium)
     }
 
     // MARK: Zungen-Kreis – schematic oral vestibule (frontal), tongue tip circling between tooth rows and lips

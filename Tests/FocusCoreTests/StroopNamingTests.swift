@@ -45,7 +45,7 @@ import Testing
         let rw = StroopRealWorldConfiguration()
         #expect(rw.stimulusIntervalMs == 1400 && rw.trialCount == 28 && rw.timingVersion == 2 && StroopSequence.generatorVersion == 1)
         #expect(try DrillCatalog.registry().drill(id: StroopClap.drillId) == StroopClap.drill)
-        #expect(DrillCatalog.all.filter { $0.id == StroopClap.drillId }.count == 1 && DrillCatalog.all.count == 9)   // no drill 10
+        #expect(DrillCatalog.all.filter { $0.id == StroopClap.drillId }.count == 1 && DrillCatalog.all.firstIndex { $0.id == StroopClap.drillId } == 3)   // still drill 04
     }
 
     // MARK: 5–9 Protocol and sequence

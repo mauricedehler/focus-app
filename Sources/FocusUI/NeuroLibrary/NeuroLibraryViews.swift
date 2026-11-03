@@ -95,6 +95,9 @@ enum NeuroQuickStart {
             if let v = session.tongueCircles?.variant { return InstructionGate.entryRoute(.tongue(v)) }
         case AntiSaccades.drillId:
             if let m = session.antiSaccades?.modeId { return InstructionGate.entryRoute(.antiSaccade(m)) }
+        case NeuroBallControl.drillId:
+            // A version-1 variant is not offered any more: back to the variant selection.
+            if let v = session.ballControl?.variant { return v.isLegacy ? .ballVariantSelection : InstructionGate.entryRoute(.ball(v)) }
         default: break
         }
         return .neuroDrill(id)

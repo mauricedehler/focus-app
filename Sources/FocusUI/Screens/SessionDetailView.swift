@@ -293,6 +293,38 @@ struct NeuroSessionDetail {
             safetyText = ""
             noMeasurement = r.modeId == .display ? AntiSaccadeTexts.displayNoMeasurement : AntiSaccadeTexts.realWorldNoRating
             usesDisplay = r.modeId == .display
+        } else if let r = s.ballControl {
+            drillName = BallControlHistory.title(r.variant)
+            mode = BallControlTexts.variantName(r.variant)
+            training = [("Variante", mode + (r.isLegacy ? " (frühere Version)" : "")), ("Status", status),
+                        ("Aktive Trainingszeit", SessionDetailText.seconds(r.activeTrainingMs)),
+                        ("Geplante Dauer", SessionDetailText.seconds(r.plannedDurationSeconds * 1000)),
+                        ("Ausführung", "Selbstgesteuert, ohne Messung"), ("Pausen", Self.pauses(r.pauses.count))]
+            if let sections = r.sections, !sections.isEmpty {
+                task = sections.map { l in
+                    let name = r.configuration.protocolConfiguration.map { BallControlTexts.planLine($0.sections[l.index]) } ?? "\(l.number)"
+                    let outcome = switch l.outcome { case .completed: "abgeschlossen"; case .skipped: "übersprungen"; case .aborted: "beendet" }
+                    return (name, "\(Int((l.activeMs / 1000).rounded())) s · \(outcome)"
+                        + (l.stance == .bothFeet && r.configuration.protocolConfiguration?.sections[l.index].stance.isOneLeg == true ? " · Zweibeinstand" : ""))
+                } + [("Bestätigte Wechsel", "\(r.transitions?.filter { $0.outcome == .confirmed }.count ?? 0) · "
+                        + SessionDetailText.seconds(r.transitionDurationMs) + " außerhalb der Übungszeit")]
+                taskNote = BallControlTexts.noMeasurement
+            } else if r.cueOutput != .none {
+                task = [("Ansagen geplant", "\(r.plannedCues.count)"), ("Ansagen ausgelöst", "\(r.firedCues.count)")]
+                taskNote = "Frühere Version mit gesprochenen Hinweisen – nicht mehr verfügbar."
+            } else {
+                task = nil
+            }
+            selfReport = r.feedback.map { f in
+                [("Ball kontrolliert gefangen", f.catchControl.map(BallControlTexts.name) ?? "Nicht beantwortet"),
+                 ("Anspruch (0–10, Selbstauskunft)", f.exertion.map(String.init) ?? "Nicht beantwortet"),
+                 ("Ball heruntergefallen (Schätzung)", f.drops.map(BallControlTexts.name) ?? "Nicht beantwortet")]
+                    + (f.cueFollowing.map { [("Ansagen gefolgt (frühere Version)", BallControlTexts.name($0))] } ?? [])
+            }
+            reportedSymptoms = false
+            safetyText = ""
+            noMeasurement = BallControlTexts.noMeasurement
+            usesDisplay = false
         } else if let r = s.tongueCircles {
             drillName = TongueHistory.title(r.variant)
             mode = TongueTexts.variantName(r.variant)

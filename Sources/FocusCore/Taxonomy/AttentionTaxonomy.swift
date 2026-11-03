@@ -37,6 +37,9 @@ public enum DrillCategory: String, Codable, Sendable, CaseIterable {
     case vestibuloOcularCoordination
     /// Neuro-athletic orofacial sensorimotor control (e.g. slow tongue-tip circles with attention to the touch).
     case orofacialSensorimotor
+    /// Neuro-athletic visuomotor coordination / cognitive-motor control (e.g. throwing and catching a soft ball, optionally
+    /// with a spoken hand rule).
+    case visuomotorCoordination
     /// Breathwork: guided breathing patterns for self-regulation (e.g. the physiological sigh). Breathwork tab only.
     case breathRegulation
 }

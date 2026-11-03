@@ -31,7 +31,7 @@ import Testing
         for file in ["VOR/VORViews.swift", "Stroop/StroopViews.swift", "Pursuit/PursuitViews.swift",
                      "Neuro/PreciseSaccadesViews.swift", "Peripheral/PeripheralViews.swift", "Convergence/ConvergenceViews.swift",
                      "GazeStab/GazeStabViews.swift", "Tongue/TongueViews.swift",
-                     "AntiSaccade/AntiSaccadeViews.swift", "Stroop/StroopNamingViews.swift"] {
+                     "AntiSaccade/AntiSaccadeViews.swift", "BallControl/BallControlViews.swift", "Stroop/StroopNamingViews.swift"] {
             let source = try text("Sources/FocusUI/" + file)
             guard let start = source.range(of: #"struct [A-Za-z]*SessionView: View \{"#, options: .regularExpression) else {
                 Issue.record("\(file): no session view"); continue

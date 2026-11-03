@@ -10,6 +10,7 @@ enum InstructionGate {
         case gaze(GazeStabMode)
         case tongue(TongueVariant)
         case antiSaccade(AntiSaccadeMode)
+        case ball(BallControlVariant)
         case breath(BreathMode)
         case stroopNaming(StroopNamingSelection)
     }
@@ -51,6 +52,7 @@ enum InstructionGate {
         case .gaze(let mode): GazeStabIntro.steps[mode] ?? []
         case .tongue(let variant): TongueIntro.steps(variant)
         case .antiSaccade(let mode): AntiSaccadeIntro.steps[mode] ?? []
+        case .ball(let variant): BallControlIntro.steps(variant)
         case .breath(let mode): BreathIntro.steps(mode)
         }
     }
@@ -86,6 +88,9 @@ enum InstructionGate {
         case .antiSaccade(let mode):
             return InstructionProtocol(drillId: AntiSaccades.drillId, mode: mode.rawValue, drillVersion: AntiSaccades.version,
                                        texts: texts)
+        case .ball(let variant):
+            return InstructionProtocol(drillId: NeuroBallControl.drillId, mode: variant.rawValue, drillVersion: NeuroBallControl.version,
+                                       texts: texts)
         case .breath(let mode):
             // Same texts as the visual steps (`BreathIntro` is built from them), defined in FocusCore and tested there.
             return BreathInstructions.instructionProtocol(mode)
@@ -104,6 +109,7 @@ enum InstructionGate {
         case .gaze(let mode): .gazeInstructions(mode)
         case .tongue(let variant): .tongueInstructions(variant)
         case .antiSaccade(let mode): .antiSaccadeInstructions(mode)
+        case .ball(let variant): .ballInstructions(variant)
         case .breath(let mode): .breathInstructions(mode)
         }
     }
@@ -120,6 +126,7 @@ enum InstructionGate {
         case .gaze(let mode): .gazeReady(mode)
         case .tongue(let variant): .tongueReady(variant)
         case .antiSaccade(let mode): .antiSaccadeReady(mode)
+        case .ball(let variant): .ballReady(variant)
         case .breath(let mode): .breathReady(mode)
         }
     }

@@ -135,6 +135,9 @@ public struct SessionRecord: Codable, Sendable, Hashable, Identifiable {
     /// Anti-Sakkaden: mode, protocol, seed and cue log (planned vs. shown, late / interrupted flags), time frame, pauses,
     /// relaxation and the self-estimate. No eye metric. Optional (absent in older sessions).
     public var antiSaccades: AntiSaccadeRecord?
+    /// Neuro Ball Control: variant, protocol, time frame, pauses, phase changes, planned and fired hand cues with seed,
+    /// audio output and self-report. No catch count, catch rate or reaction time. Optional (absent in older sessions).
+    public var ballControl: BallControlRecord?
     /// Stroop module, variants Classic and Movement (drill id `neuro-stroop-clap`): variant, movement, configuration,
     /// seed, shown words with timing flags, pauses, relaxation and self-report. Stroop-Klatschen (Reaction) sessions keep
     /// using `stroopClap`. Optional (absent in older sessions).

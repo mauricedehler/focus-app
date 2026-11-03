@@ -91,6 +91,15 @@ func antiSaccade() -> [CGPath] {
             outline(CGPath(ellipseIn: CGRect(x: 18.2, y: 9.8, width: 4.4, height: 4.4), transform: nil))]
 }
 
+/// Neuro Ball Control: an open, slightly cupped hand, the ball above it and a dashed flight arc from the hand up to the
+/// ball (low, controlled throw).
+func ballControl() -> [CGPath] {
+    let hand = CGMutablePath(); hand.move(to: P(4.2, 15.4)); hand.addQuadCurve(to: P(19.8, 15.4), control: P(12, 22.6))
+    let arc = CGMutablePath(); arc.move(to: P(18.4, 12.6)); arc.addQuadCurve(to: P(15.4, 5.4), control: P(19.6, 7.2))
+    return [outline(hand), disc(P(11.4, 6.4), 2.8), outline(arc.copy(dashingWithPhase: 0, lengths: [1.6, 2.4])),
+            outline(line([P(12, 18.8), P(12, 21.2)]))]
+}
+
 func union(_ parts: [CGPath]) -> CGPath { parts.dropFirst().reduce(parts[0]) { $0.union($1, using: .winding) } }
 
 func svgPath(_ path: CGPath, scale s: CGFloat, dx: CGFloat, dy: CGFloat) -> String {
@@ -148,7 +157,7 @@ for (name, parts) in [("focus.saccades.jump", saccades()), ("focus.convergence.n
                       ("focus.peripheral.field", peripheral()), ("focus.stroop.conflict", stroop()),
                       ("focus.vor.movingtarget", vor()), ("focus.pursuit.eight", pursuit()),
                       ("focus.vor.stabilization", stabilization()), ("focus.tongue.circle", tongue()),
-                      ("focus.antisaccade.opposite", antiSaccade())] {
+                      ("focus.antisaccade.opposite", antiSaccade()), ("focus.ball.control", ballControl())] {
     try! template(name, parts).write(to: out.appendingPathComponent("\(name).svg"), atomically: true, encoding: .utf8)
     print("wrote", name)
 }

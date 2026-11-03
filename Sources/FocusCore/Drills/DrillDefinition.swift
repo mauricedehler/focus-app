@@ -37,6 +37,9 @@ public enum TaskParadigm: String, Codable, Sendable, CaseIterable {
     /// back (display: pseudo-random cue sequence on the session clock; real world: a partner moves a finger). Eye
     /// movements are not measured; no trial difficulty levels, no scoring.
     case antiSaccades
+    /// Visuomotor ball task: self-paced throwing and catching of a soft ball (real world only) in sections – right / left
+    /// hand, between the hands, one eye covered, one-leg stance – with confirmed setup changes. Nothing is measured.
+    case ballControl
     /// Guided breathing pattern along a modelled breath curve (breathwork); self-paced, breathing is not measured.
     /// No trials, no difficulty levels, no scoring.
     case pacedBreathing

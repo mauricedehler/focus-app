@@ -132,6 +132,11 @@ public struct RootView: View {
         case .antiSaccadeInstructions(let mode): AntiSaccadeInstructionsView(mode: mode)
         case .antiSaccadeReady(let mode): AntiSaccadeReadyView(mode: mode)
         case .antiSaccadeSession(let configuration): AntiSaccadeSessionView(configuration: configuration)
+        case .neuroDrill(NeuroBallControl.drillId): BallControlIntroductionView()
+        case .ballVariantSelection: BallControlVariantSelectionView()
+        case .ballInstructions(let variant): BallControlInstructionsView(variant: variant)
+        case .ballReady(let variant): BallControlReadyView(variant: variant)
+        case .ballSession(let configuration): BallControlSessionView(configuration: configuration)
         case .peripheralModeSelection: PeripheralModeSelectionView()
         case .convergenceInstructions: ConvergenceInstructionsView()
         case .convergenceReady: ConvergenceReadyView()
@@ -148,6 +153,7 @@ public struct RootView: View {
         case .neuroDrillHistory(GazeStabilization.drillId): GazeStabHistoryView()
         case .neuroDrillHistory(TongueCircles.drillId): TongueHistoryView()
         case .neuroDrillHistory(AntiSaccades.drillId): AntiSaccadeHistoryView()
+        case .neuroDrillHistory(NeuroBallControl.drillId): BallControlHistoryView()
         case .neuroDrillHistory(PreciseSaccades.drillId): PreciseSaccadesHistoryView()
         case .neuroDrillHistory(let id): UnavailableDrillView(drillId: id)
         case .saccadePreparation(let mode): SaccadeInstructionsView(mode: mode)
@@ -169,7 +175,8 @@ public struct RootView: View {
              .pursuitModeSelection, .pursuitInstructions, .pursuitReady, .pursuitSession,
              .gazeModeSelection, .gazeInstructions, .gazeReady, .gazeSession,
              .tongueVariantSelection, .tongueInstructions, .tongueReady, .tongueSession,
-             .antiSaccadeModeSelection, .antiSaccadeInstructions, .antiSaccadeReady, .antiSaccadeSession, .breathModeSelection,
+             .antiSaccadeModeSelection, .antiSaccadeInstructions, .antiSaccadeReady, .antiSaccadeSession,
+             .ballVariantSelection, .ballInstructions, .ballReady, .ballSession, .breathModeSelection,
              .breathInstructions, .breathReady, .breathSession, .boxModeSelection, .boxInstructions, .boxReady:
             Text("Nur auf iOS verfügbar.")
         #endif
@@ -204,7 +211,7 @@ struct UnavailableDrillView: View {
 /// Debug-only visual QC entry: `FOCUS_QC_TAB` (home/training/breathwork/progress/profile) and `FOCUS_QC_PATH` (comma-separated:
 /// drill:<id>, modes, steps:<display|real-world>, ready:<display|real-world>, history:<id>, smodes, ssteps:<mode>,
 /// sready:<mode>, sstart:<mode>, vmodes, vsteps:<mode>, vready:<mode>, imodes, isteps:<mode>,
-/// iready:<mode>, gmodes, gsteps:<mode>, gready:<mode>, gstart:<mode>[+guided], tmodes, tsteps:<variant>, tready:<variant>, tstart:<variant>[+tones], amodes, asteps:<mode>, aready:<mode>, astart:<mode>[+practice], bmodes, bsteps:<mode>, bready:<mode>, bstart:<quick-reset|daily-regulation>) open a screen directly, so
+/// iready:<mode>, gmodes, gsteps:<mode>, gready:<mode>, gstart:<mode>[+guided], tmodes, tsteps:<variant>, tready:<variant>, tstart:<variant>[+tones], amodes, asteps:<mode>, aready:<mode>, astart:<mode>[+practice], balls, bsteps2:<variant>, bready2:<variant>, bstart2:<variant>, bmodes, bsteps:<mode>, bready:<mode>, bstart:<quick-reset|daily-regulation>) open a screen directly, so
 /// screenshots are reproducible on every device size. Not part of release builds; no data is touched.
 enum QCLaunch {
     /// A Stroop Classic / Movement selection from the QC argument: "classic", "movement" or "movement:<movement>".
@@ -283,6 +290,10 @@ enum QCLaunch {
             case "gmodes": router.show(.gazeModeSelection)
             case "tmodes": router.show(.tongueVariantSelection)
             case "amodes": router.show(.antiSaccadeModeSelection)
+            case "balls": router.show(.ballVariantSelection)
+            case "bsteps2": router.show(.ballInstructions(BallControlVariant.offered.first { $0.rawValue == arg } ?? .ballControl))
+            case "bready2": router.show(.ballReady(BallControlVariant.offered.first { $0.rawValue == arg } ?? .ballControl))
+            case "bstart2": router.show(.ballSession(BallControlConfiguration(variant: BallControlVariant.offered.first { $0.rawValue == arg } ?? .ballControl)))
             case "asteps": router.show(.antiSaccadeInstructions(AntiSaccadeMode(rawValue: arg) ?? .display))
             case "aready": router.show(.antiSaccadeReady(AntiSaccadeMode(rawValue: arg) ?? .display))
             case "astart": router.show(.antiSaccadeSession(AntiSaccadeConfiguration(mode: AntiSaccadeMode(rawValue: arg.components(separatedBy: "+")[0]) ?? .display,
