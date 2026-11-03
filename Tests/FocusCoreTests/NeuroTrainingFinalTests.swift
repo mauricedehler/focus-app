@@ -43,16 +43,15 @@ import Testing
 
     @Test func onlyDeliveredImagesAreBundled() throws {
         let res = root.appendingPathComponent("Sources/FocusUI/Resources")
-        for name in ["ntr-header.jpg", "ntr-brain.png", "ntr-visual.jpg", "ntr-vestibular.jpg", "ntr-cognitive.jpg"] {
+        for name in ["ntr-header.jpg", "ntr-brain.png", "ntr-visual.jpg", "ntr-vestibular.jpg", "ntr-cognitive.jpg", "ntr-sensorimotor.png"] {
             #expect(FileManager.default.fileExists(atPath: res.appendingPathComponent(name).path), "\(name)")
         }
         // The brain is drawn as delivered: no blend mode or added glow.
         #expect(try !page.contains(".blendMode(") && page.contains("forResource: \"ntr-brain\", ofType: \"png\""))
-        // Area 04: a prepared slot for the final motif (open point) – no substitute image, no "Bild fehlt" text in any build.
+        // Area 04: the approved dot-wave motif, right-aligned in its column (the other cards keep the default 0); no text.
         let p = try page
-        #expect(p.contains("image: \"ntr-sensorimotor\"") && !p.contains("Bild fehlt"))
-        let resources = try FileManager.default.contentsOfDirectory(atPath: res.path)
-        #expect(resources.filter { $0.hasPrefix("ntr-sensorimotor") }.isEmpty || resources.contains { $0.hasPrefix("ntr-sensorimotor.") })
+        #expect(p.contains("image: \"ntr-sensorimotor\", artWidth: 200, focusY: 0.5,\n              focusX: 1)") && !p.contains("Bild fehlt"))
+        #expect(p.contains("var focusX: CGFloat = 0"))
     }
 
     @Test func accessibilityIsCovered() throws {

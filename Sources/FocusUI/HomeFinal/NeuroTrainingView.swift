@@ -33,15 +33,18 @@ struct NeuroTrainingAreaRow: Identifiable {
     let artWidth: CGFloat
     /// Vertical focus of the motif (0 top … 1 bottom).
     let focusY: CGFloat
+    /// Horizontal focus (0 = left-aligned as in 01–03 … 1 = right-aligned) when the motif is wider than the art column.
+    var focusX: CGFloat = 0
     var id: String { area.rawValue }
 
     static let all: [NeuroTrainingAreaRow] = [
         .init(area: .visual, number: "01", subtitle: "Blick, Fokus und visuelle Präzision", image: "ntr-visual", artWidth: 198, focusY: 0.46),
         .init(area: .vestibular, number: "02", subtitle: "Stabiler Blick bei Kopfbewegung", image: "ntr-vestibular", artWidth: 188, focusY: 0.52),
         .init(area: .cognitive, number: "03", subtitle: "Aufmerksamkeit und Reaktionsfähigkeit", image: "ntr-cognitive", artWidth: 168, focusY: 0.55),
-        // Slot for the final dot-wave motif (not delivered yet, open point since 03.11.2026): drop `ntr-sensorimotor.jpg`
-        // (or .png) into Resources and it appears; until then the art area stays empty glass – no substitute, no text.
-        .init(area: .sensorimotor, number: "04", subtitle: "Wahrnehmung und Bewegung", image: "ntr-sensorimotor", artWidth: 168, focusY: 0.5),
+        // Approved dot-wave motif (03.11.2026), original pixels: right-aligned so the golden crest sits in the visible
+        // column before the edge fade.
+        .init(area: .sensorimotor, number: "04", subtitle: "Wahrnehmung und Bewegung", image: "ntr-sensorimotor", artWidth: 200, focusY: 0.5,
+              focusX: 1),
     ]
 }
 
@@ -333,7 +336,7 @@ private struct NeuroAreaGlassCard: View {
                 let h = row.artWidth * image.size.height / max(image.size.width, 1)
                 Image(uiImage: image).resizable()
                     .frame(width: row.artWidth, height: h)
-                    .offset(y: g.size.height / 2 - h * row.focusY)
+                    .offset(x: -max(row.artWidth - g.size.width, 0) * row.focusX, y: g.size.height / 2 - h * row.focusY)
                     .frame(width: g.size.width, height: g.size.height, alignment: .topLeading)
                     .clipped()
                     // No hard image edge: the motif fades into the card towards the divider.
