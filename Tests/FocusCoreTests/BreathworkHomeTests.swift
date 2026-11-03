@@ -11,7 +11,7 @@ import Testing
 
     @Test func theTabShowsThePageAndKeepsTheExerciseList() throws {
         let rootView = try text("Sources/FocusUI/Navigation/RootView.swift")
-        #expect(rootView.contains("case .breathwork: BreathworkHomeView()") && rootView.contains("case .breathworkLibrary: BreathworkOverviewView()"))
+        #expect(rootView.contains("case .breathwork: BreathworkHomeView()") && rootView.contains("case .breathworkLibrary: BreathworkLibraryView()"))
         // Both exercises stay reachable with their introduction (the existing list) through "Alle anzeigen".
         #expect(try page.contains("router.show(.breathworkLibrary)") && page.contains("router.show(.history)"))
     }

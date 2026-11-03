@@ -42,7 +42,7 @@ struct BreathworkHomeView: View {
                     VStack(alignment: .leading, spacing: 0) {
                         header(width: width, height: headerHeight)
                         VStack(alignment: .leading, spacing: 0) {
-                            sectionTitle("Atem-Protokolle", link: "Alle anzeigen", hint: "Zeigt beide Atemübungen mit Einführung") {
+                            sectionTitle("Atem-Protokolle", link: "Alle anzeigen", hint: "Öffnet die Breathwork-Bibliothek mit allen Bereichen") {
                                 router.show(.breathworkLibrary)
                             }
                             VStack(spacing: Metrics.cardGap) {

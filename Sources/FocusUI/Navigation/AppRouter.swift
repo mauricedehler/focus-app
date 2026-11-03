@@ -100,6 +100,8 @@ public enum AppRoute: Hashable, Sendable {
     case routines
     /// Breathwork Premium: the list of both breathing exercises (with their introduction), from "Alle anzeigen".
     case breathworkLibrary
+    /// Breathwork Library: the exercise selection of one area (`BreathworkCategory` raw value).
+    case breathworkCategory(String)
     #if DEBUG && canImport(UIKit)
     /// Developer-only timing check. Not compiled into release builds.
     case timingDiagnostics

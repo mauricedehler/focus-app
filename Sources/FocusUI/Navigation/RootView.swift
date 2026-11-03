@@ -80,7 +80,8 @@ public struct RootView: View {
         case .trash: TrashView()
         case .neuroArea(let id): NeuroAreaView(areaId: id)
         case .routines: RoutinesView()
-        case .breathworkLibrary: BreathworkOverviewView()
+        case .breathworkLibrary: BreathworkLibraryView()
+        case .breathworkCategory(let id): BreathworkCategoryView(category: BreathworkCategory(rawValue: id) ?? .quickReset)
         // BREATH-002 Box Breathing (catalog entry → Breathwork tab).
         case .neuroDrill(BoxBreathing.drillId): BoxIntroductionView()
         case .neuroDrillHistory(BoxBreathing.drillId): BreathHistoryView(drillId: BoxBreathing.drillId)
@@ -174,7 +175,7 @@ public struct RootView: View {
         case .peripheralReady(.realWorld): PeripheralRealWorldPreparationView()
         case .peripheralSession(let configuration): PeripheralSessionView(configuration: configuration)
         #else
-        case .routines, .breathworkLibrary, .neuroArea, .neuroDrill, .neuroDrillHistory, .saccadeModeSelection, .saccadePreparation, .saccadeReady, .saccadeRemember, .saccadeSession, .convergenceSession,
+        case .routines, .breathworkLibrary, .breathworkCategory, .neuroArea, .neuroDrill, .neuroDrillHistory, .saccadeModeSelection, .saccadePreparation, .saccadeReady, .saccadeRemember, .saccadeSession, .convergenceSession,
              .peripheralPreparation, .peripheralSession, .convergenceInstructions, .convergenceReady, .peripheralModeSelection,
              .peripheralReady, .trash, .stroopModeSelection, .stroopInstructions, .stroopReady, .stroopSession,
              .stroopVariantSelection, .stroopMovementSelection, .stroopNamingInstructions, .stroopNamingReady, .stroopNamingSession,
@@ -322,6 +323,8 @@ enum QCLaunch {
             case "glass": router.show(.calmGlassPreview(arg))                            // Calm Glass: home | materials | parts
             case "science": router.show(.scienceLayerPreview(arg))                       // Science Layer prototype
             case "trash": router.show(.trash)
+            case "bwlib": router.show(.breathworkLibrary)                                 // Breathwork Library
+            case "bwcat": router.show(.breathworkCategory(arg))
             case "routines": router.show(.routines)                                      // FOCUS Routinen
             case "bmodes": router.show(.breathModeSelection)
             // BREATH-001 modes only: BREATH-002 has no screens before C1.
