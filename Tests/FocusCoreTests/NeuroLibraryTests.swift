@@ -79,7 +79,7 @@ import Testing
 
     @Test func theLibraryReplacesTheOldListAndOpensTheExistingFlows() throws {
         let root = try text("Sources/FocusUI/Navigation/RootView.swift")
-        #expect(root.contains("case .training: NeuroLibraryView()") && root.contains("case .neuroArea(let id): NeuroAreaView(areaId: id)"))
+        #expect(root.contains("case .training: NeuroTrainingView()") && root.contains("case .neuroArea(let id): NeuroAreaView(areaId: id)"))
         let lib = try text("Sources/FocusUI/NeuroLibrary/NeuroLibraryViews.swift")
         // Quick start: every library drill resolves through the existing InstructionGate (instructions or ready screen).
         let quick = lib.components(separatedBy: "enum NeuroQuickStart {")[1].components(separatedBy: "// MARK: - Library")[0]

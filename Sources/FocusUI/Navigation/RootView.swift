@@ -54,7 +54,7 @@ public struct RootView: View {
     private func root(_ tab: AppTab) -> some View {
         switch tab {
         case .home: HomeView()
-        case .training: NeuroLibraryView()
+        case .training: NeuroTrainingView()
         case .breathwork: BreathworkOverviewView()
         case .progress: ProgressOverviewView()
         case .profile: ProfileView()
