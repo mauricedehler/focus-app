@@ -56,7 +56,7 @@ import Testing
 
     @Test func accessibilityIsCovered() throws {
         let p = try page
-        #expect(p.contains(".accessibilityLabel(\"\\(row.number). \\(row.area.title): \\(row.subtitle)\")"))
+        #expect(p.contains(".accessibilityLabel(\"\\(row.number). \\(row.area.title): \\(row.subtitle), \\(countText)\")") && p.contains("count: row.area.drills(in: drills).count"))
         #expect(p.contains(".accessibilityHint(\"Öffnet den Bereich mit \\(row.area.drills(in: drills).count) Übungen\")"))
         #expect(p.contains(".accessibilityLabel(\"Weitertrainieren: \\(title), \\(detail)\")"))
         // Stacking at accessibility sizes, wrapping from XXL upward instead of truncating.

@@ -15,8 +15,8 @@ enum NeuroTrainingMetrics {
     static let margin: CGFloat = 19.5
     /// Page tone of the reference (#000E0B), darker than Home's petrol.
     static let page = Color(hex: 0x010F0D)
-    static let continueHeight: CGFloat = 64
-    static let areaHeight: CGFloat = 54
+    static let continueHeight: CGFloat = 72
+    static let areaHeight: CGFloat = 82
     static let areaGap: CGFloat = 6
     /// Image column of the cards (reference: 19 → 131 / 137 pt) and the divider position inside the card.
     static let continueArt: CGFloat = 112
@@ -99,7 +99,7 @@ struct NeuroTrainingView: View {
                         VStack(spacing: NeuroTrainingMetrics.areaGap) {
                             // As in the library before: an area without exercises is not listed.
                             ForEach(NeuroTrainingAreaRow.all.filter { !$0.area.drills(in: drills).isEmpty }) { row in
-                                Button { router.show(.neuroArea(row.area.rawValue)) } label: { NeuroAreaGlassCard(row: row) }
+                                Button { router.show(.neuroArea(row.area.rawValue)) } label: { NeuroAreaGlassCard(row: row, count: row.area.drills(in: drills).count) }
                                     .buttonStyle(PressableCardStyle())
                                     .accessibilityHint("Öffnet den Bereich mit \(row.area.drills(in: drills).count) Übungen")
                             }
@@ -201,7 +201,7 @@ private struct NeuroContinueCard: View {
         let stacked = dynamicTypeSize.isAccessibilitySize
         (stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(spacing: 0))) {
             NeuroBrainArt()
-            if !stacked { Rectangle().fill(Color.white.opacity(0.14)).frame(width: 0.6, height: 50).accessibilityHidden(true) }
+            if !stacked { Rectangle().fill(Color.white.opacity(0.14)).frame(width: 0.6, height: 56).accessibilityHidden(true) }
             // One line as in the reference; the longer first-use detail and large text sizes wrap, with a little air to
             // the card edges, instead of being cut off.
             let wraps = wrapsDetail || dynamicTypeSize > .xLarge
@@ -222,15 +222,15 @@ private struct NeuroContinueCard: View {
 
     private func texts(oneLine: Bool) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("NEURO TRAINING").ref(8.5, .semibold, .caption2, tracking: 2.2).foregroundStyle(Ref.text.opacity(0.9))
-            Text(title).ref(14.5, .semibold, .headline, tracking: -0.3).foregroundStyle(Ref.text)
+            Text("NEURO TRAINING").ref(9.5, .semibold, .caption2, tracking: 2.2).foregroundStyle(Ref.text.opacity(0.9))
+            Text(title).ref(16, .semibold, .headline, tracking: -0.3).foregroundStyle(Ref.text)
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 6) {
                 Image(systemName: "clock").font(.system(size: 12, weight: .light)).accessibilityHidden(true)
                 Text(detail).lineLimit(oneLine ? 1 : nil).minimumScaleFactor(oneLine ? 0.9 : 1)
                     .fixedSize(horizontal: false, vertical: !oneLine)
             }
-            .ref(11, .regular, .footnote).foregroundStyle(Ref.text.opacity(0.8))
+            .ref(12, .regular, .footnote).foregroundStyle(Ref.text.opacity(0.8))
         }
     }
 }
@@ -268,7 +268,7 @@ private struct NeuroBrainArt: View {
     /// Source: 1774 × 887 px, the brain itself spans x 404–1403, y 72–803 (999 px wide = 79 pt in the reference).
     static let pointsPerSourcePixel: CGFloat = 79 / 999
     static let size = CGSize(width: 1774 * pointsPerSourcePixel, height: 887 * pointsPerSourcePixel)
-    static let origin = CGPoint(x: 18 - 404 * pointsPerSourcePixel, y: 0)
+    static let origin = CGPoint(x: 18 - 404 * pointsPerSourcePixel, y: (NeuroTrainingMetrics.continueHeight - 64) / 2)
 
     var body: some View {
         Group {
@@ -289,6 +289,9 @@ private struct NeuroBrainArt: View {
 /// One training area: motif left (fading into the card), a fine divider, number, title, subtitle, chevron.
 private struct NeuroAreaGlassCard: View {
     let row: NeuroTrainingAreaRow
+    /// Number of exercises in the area – from the app's drill catalogue, never a fixed value.
+    let count: Int
+    private var countText: String { count == 1 ? "1 Übung" : "\(count) Übungen" }
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     @MainActor private static var cache: [String: UIImage] = [:]
@@ -305,15 +308,18 @@ private struct NeuroAreaGlassCard: View {
         HStack(spacing: 0) {
             if !stacked {
                 art.frame(width: NeuroTrainingMetrics.areaArt)
-                Rectangle().fill(Color.white.opacity(0.14)).frame(width: 0.6, height: 34).accessibilityHidden(true)
+                Rectangle().fill(Color.white.opacity(0.14)).frame(width: 0.6, height: 54).accessibilityHidden(true)
             }
             VStack(alignment: .leading, spacing: 1) {
-                Text(row.number).ref(9, .semibold, .caption1).foregroundStyle(Ref.text.opacity(0.9))
-                Text(row.area.title).ref(12.5, .semibold, .callout, tracking: -0.2).foregroundStyle(Ref.text)
+                Text(row.number).ref(10, .semibold, .caption1).foregroundStyle(Ref.text.opacity(0.9))
+                Text(row.area.title).ref(14.5, .semibold, .callout, tracking: -0.2).foregroundStyle(Ref.text)
+                    .lineLimit(dynamicTypeSize > .xLarge ? nil : 1).minimumScaleFactor(stacked ? 1 : 0.85)
                     .fixedSize(horizontal: false, vertical: true)
-                Text(row.subtitle).ref(10.5, .regular, .footnote).foregroundStyle(Ref.text.opacity(0.78))
-                    .lineLimit(dynamicTypeSize > .xLarge ? nil : 1).minimumScaleFactor(stacked ? 1 : 0.9)
+                Text(row.subtitle).ref(11.5, .regular, .footnote).foregroundStyle(Ref.text.opacity(0.78))
+                    .lineLimit(dynamicTypeSize > .xLarge ? nil : 1).minimumScaleFactor(stacked ? 1 : 0.8)
                     .fixedSize(horizontal: false, vertical: stacked)
+                Text(countText).ref(11, .medium, .footnote).foregroundStyle(Ref.mint)
+                    .padding(.top, 2)
             }
             .padding(.leading, stacked ? 16 : 16).padding(.vertical, stacked ? 12 : 5)
             Spacer(minLength: 8)
@@ -327,16 +333,19 @@ private struct NeuroAreaGlassCard: View {
         .liquidGlass(.panel, cornerRadius: 16)
         .overlay { NeuroWarmEdge(cornerRadius: 16) }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(row.number). \(row.area.title): \(row.subtitle)")
+        .accessibilityLabel("\(row.number). \(row.area.title): \(row.subtitle), \(countText)")
     }
 
     @ViewBuilder private var art: some View {
         GeometryReader { g in
             if let name = row.image, let image = Self.image(name) {
-                let h = row.artWidth * image.size.height / max(image.size.width, 1)
+                // At least the motif width, and always tall enough to fill the card (no empty band above or below).
+                let aspect = image.size.height / max(image.size.width, 1)
+                let w = max(row.artWidth, g.size.height / max(aspect, 0.01))
+                let h = w * aspect
                 Image(uiImage: image).resizable()
-                    .frame(width: row.artWidth, height: h)
-                    .offset(x: -max(row.artWidth - g.size.width, 0) * row.focusX, y: g.size.height / 2 - h * row.focusY)
+                    .frame(width: w, height: h)
+                    .offset(x: -max(w - g.size.width, 0) * row.focusX, y: g.size.height / 2 - h * row.focusY)
                     .frame(width: g.size.width, height: g.size.height, alignment: .topLeading)
                     .clipped()
                     // No hard image edge: the motif fades into the card towards the divider.
