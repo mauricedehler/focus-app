@@ -1,0 +1,367 @@
+#if canImport(UIKit)
+import SwiftUI
+import FocusCore
+
+/// FOCUS Breathwork Premium (design reference 03.11.2026): photographic header with the lungs and BREATHWORK, the
+/// "Atem-Protokolle" as wide photo cards and "Dein Verlauf" from the stored breathwork sessions.
+///
+/// Product data: the reference's four cards are the four real modes of the two implemented exercises – Quick Reset and
+/// Daily Regulation (BREATH-001 Physiologischer Seufzer), Classic Box and Custom Box (BREATH-002 Box Breathing). Every
+/// play button starts its mode through the existing flow (instructions on first use, otherwise the ready screen); no
+/// protocol, duration or effect is invented. The previous exercise list stays reachable through "Alle anzeigen".
+struct BreathworkHomeView: View {
+    @Environment(AppModel.self) private var model
+    @Environment(AppRouter.self) private var router
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @State private var now = Date()
+
+    enum Metrics {
+        static let margin: CGFloat = 19.5
+        /// Page tone: the header photo's own lower edge (#0A2F29), deepening into the app's green-black.
+        static let pageTop = Color(hex: 0x0A2F29)
+        static let pageBottom = Color(hex: 0x010C0B)
+        static let cardHeight: CGFloat = 76
+        static let cardGap: CGFloat = 10
+        static let cardRadius: CGFloat = 18
+        /// The header photo: 1290 × 1096 px; its gold line sits at 59 % of the height.
+        static let headerAspect: CGFloat = 1096 / 1290
+        static let headerContentStart: CGFloat = 0.66
+    }
+
+    @MainActor static let header: UIImage? = Bundle.module.path(forResource: "bwk-header", ofType: "jpg").flatMap { UIImage(contentsOfFile: $0) }
+
+    var body: some View {
+        GeometryReader { page in
+            let width = page.size.width
+            let headerHeight = width * Metrics.headerAspect
+            ZStack(alignment: .top) {
+                LinearGradient(stops: [.init(color: Metrics.pageTop, location: 0), .init(color: Metrics.pageTop, location: 0.36),
+                                       .init(color: Metrics.pageBottom, location: 0.85)], startPoint: .top, endPoint: .bottom)
+                    .ignoresSafeArea()
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        header(width: width, height: headerHeight)
+                        VStack(alignment: .leading, spacing: 0) {
+                            sectionTitle("Atem-Protokolle", link: "Alle anzeigen", hint: "Zeigt beide Atemübungen mit Einführung") {
+                                router.show(.breathworkLibrary)
+                            }
+                            VStack(spacing: Metrics.cardGap) {
+                                ForEach(BreathProtocolCard.all) { card in
+                                    Button { router.show(BreathworkStart.route(card.mode)) } label: { BreathProtocolCardView(card: card) }
+                                        .buttonStyle(PressableCardStyle())
+                                }
+                            }
+                            .padding(.top, 14)
+                            sectionTitle("Dein Verlauf", link: "Alle Sessions", hint: "Öffnet alle gespeicherten Sessions") {
+                                router.show(.history)
+                            }
+                            .padding(.top, 24)
+                            BreathHistoryCard(summary: historySummary).padding(.top, 14)
+                        }
+                        .padding(.horizontal, Metrics.margin)
+                        // The section starts just below the header's gold line (the photo's own composition).
+                        .padding(.top, -headerHeight * (1 - Metrics.headerContentStart))
+                        .padding(.bottom, 24)
+                    }
+                }
+                .scrollIndicators(.hidden)
+                .ignoresSafeArea(edges: .top)
+            }
+        }
+        .referenceTimeRefresh($now)
+        .preferredColorScheme(.dark)
+        .toolbar(.hidden, for: .navigationBar)
+    }
+
+    private var historySummary: BreathworkHistorySummary {
+        #if DEBUG
+        // QC only: `FOCUS_QC_BREATH_HISTORY=sample` shows the filled card with sample values (layout check); release
+        // builds always use the stored sessions.
+        if ProcessInfo.processInfo.environment["FOCUS_QC_BREATH_HISTORY"] == "sample" {
+            return BreathworkHistorySummary(completedSessions: 8, totalMinutes: 37, days: [180, 0, 300, 240, 0, 420, 360])
+        }
+        #endif
+        return BreathworkHistorySummary(sessions: model.sessions, now: now)
+    }
+
+    /// The approved header photo (lungs and BREATHWORK are part of it) at full width, fading into the page tone.
+    @ViewBuilder private func header(width: CGFloat, height: CGFloat) -> some View {
+        Group {
+            if let image = Self.header {
+                Image(uiImage: image).resizable().interpolation(.high).frame(width: width, height: height)
+                    .mask(LinearGradient(stops: [.init(color: .white, location: 0), .init(color: .white, location: 0.7),
+                                                 .init(color: .white.opacity(0.45), location: 0.86), .init(color: .clear, location: 1)],
+                                         startPoint: .top, endPoint: .bottom))
+            } else {
+                Color.clear.frame(width: width, height: height)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Breathwork")
+        .accessibilityAddTraits(.isHeader)
+    }
+
+    private func sectionTitle(_ title: String, link: String, hint: String, action: @escaping () -> Void) -> some View {
+        // At accessibility sizes the link sits below the title instead of squeezing it.
+        let stacked = dynamicTypeSize.isAccessibilitySize
+        return (stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(alignment: .firstTextBaseline))) {
+            Text(title).ref(20, .semibold, .title3, tracking: -0.3).foregroundStyle(Ref.text)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+            if !stacked { Spacer(minLength: 8) }
+            Button(action: action) {
+                HStack(spacing: 5) {
+                    Text(link).ref(14.5, .medium, .subheadline)
+                    Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold))
+                }
+                .foregroundStyle(Ref.mint)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(hint)
+        }
+    }
+}
+
+/// Start of a breathing mode – exactly the existing paths of the mode selections: BREATH-001 through the instruction
+/// gate, Classic Box with its instructions until they were completed once, Custom Box to its ready screen.
+@MainActor
+enum BreathworkStart {
+    static func route(_ mode: BreathMode) -> AppRoute {
+        switch mode {
+        case .quickReset, .dailyRegulation:
+            return InstructionGate.entryRoute(.breath(mode))
+        case .classicBox:
+            let c = BreathModeConfiguration.classicBox(.classic())
+            return BoxIntro.isCompleted(c) ? .boxReady(c) : .boxInstructions(c)
+        case .customBox:
+            return .boxReady(.customBox(.custom()))
+        }
+    }
+}
+
+/// One card of "Atem-Protokolle": a real mode, its real duration and exercise, and the approved photo motif.
+struct BreathProtocolCard: Identifiable {
+    let mode: BreathMode
+    let title: String
+    let detail: String
+    let image: String
+    /// Horizontal focus of the photo (0 left … 1 right) inside the card.
+    let focusX: CGFloat
+    var id: String { mode.rawValue }
+
+    static let all: [BreathProtocolCard] = [
+        .init(mode: .quickReset, title: BreathTexts.modeTitle(.quickReset), detail: "1–3 Zyklen · \(PhysiologicalSigh.name)",
+              image: "bwk-quick-reset", focusX: 0.5),
+        .init(mode: .dailyRegulation, title: BreathTexts.modeTitle(.dailyRegulation), detail: "5 Min · \(PhysiologicalSigh.name)",
+              image: "bwk-daily-regulation", focusX: 0.62),
+        .init(mode: .classicBox, title: BoxBreathingTexts.modeTitle(.classicBox), detail: "3 Min · \(BoxBreathing.name)",
+              image: "bwk-classic-box", focusX: 0.6),
+        .init(mode: .customBox, title: BoxBreathingTexts.modeTitle(.customBox), detail: "1–5 Min · \(BoxBreathing.name)",
+              image: "bwk-custom-box", focusX: 0.55),
+    ]
+}
+
+private struct BreathProtocolCardView: View {
+    let card: BreathProtocolCard
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    @MainActor private static var cache: [String: UIImage] = [:]
+    @MainActor private static func image(_ name: String) -> UIImage? {
+        if let hit = cache[name] { return hit }
+        let image = Bundle.module.path(forResource: name, ofType: "jpg").flatMap { UIImage(contentsOfFile: $0) }
+        cache[name] = image
+        return image
+    }
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: BreathworkHomeView.Metrics.cardRadius, style: .continuous)
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(card.title).ref(19, .semibold, .headline, tracking: -0.3).foregroundStyle(Ref.text)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(card.detail).ref(13, .regular, .subheadline).foregroundStyle(Ref.text.opacity(0.9))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            // A soft shadow under the type keeps it readable over the brighter photos (no glow, no box).
+            .shadow(color: .black.opacity(0.45), radius: 6, y: 1)
+            Spacer(minLength: 8)
+            playDisc
+        }
+        .padding(.leading, 18).padding(.trailing, 14).padding(.vertical, 14)
+        .frame(maxWidth: .infinity, minHeight: BreathworkHomeView.Metrics.cardHeight, alignment: .leading)
+        .background { photo }
+        .clipShape(shape)
+        // The photo is drawn larger than the card and only clipped visually; without this its invisible overhang would
+        // catch taps meant for "Alle anzeigen" or the neighbouring card.
+        .contentShape(shape)
+        // Subtle Liquid Glass contour: lighter along the top edge, fading towards the bottom.
+        .overlay(shape.strokeBorder(contrast == .increased
+                                    ? AnyShapeStyle(Color.white.opacity(0.4))
+                                    : AnyShapeStyle(LinearGradient(colors: [Color.white.opacity(0.3), Color.white.opacity(0.08)],
+                                                                   startPoint: .top, endPoint: .bottom)),
+                                    lineWidth: contrast == .increased ? 1 : 0.8))
+        .shadow(color: .black.opacity(0.35), radius: 10, y: 4)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(card.title), \(card.detail)")
+        .accessibilityHint("Startet die Übung – beim ersten Mal mit Anleitung")
+        .accessibilityAddTraits(.isButton)
+    }
+
+    /// The approved photo, with a dark gradient from the left for the text (denser with Reduce Transparency or Increase
+    /// Contrast); no added glow.
+    private var photo: some View {
+        GeometryReader { g in
+            ZStack(alignment: .leading) {
+                Color(hex: 0x0B1A17)
+                if let image = Self.image(card.image) {
+                    let scale = max(g.size.width / image.size.width, g.size.height / image.size.height)
+                    let w = image.size.width * scale, h = image.size.height * scale
+                    Image(uiImage: image).resizable().interpolation(.high)
+                        .frame(width: w, height: h)
+                        .offset(x: -(w - g.size.width) * card.focusX, y: -(h - g.size.height) / 2)
+                        .frame(width: g.size.width, height: g.size.height, alignment: .topLeading)
+                }
+                let strong = contrast == .increased || reduceTransparency
+                LinearGradient(stops: [.init(color: .black.opacity(strong ? 0.85 : 0.5), location: 0),
+                                       .init(color: .black.opacity(strong ? 0.6 : 0.16), location: 0.5),
+                                       .init(color: .black.opacity(strong ? 0.35 : 0), location: 0.85)],
+                               startPoint: .leading, endPoint: .trailing)
+            }
+            .clipped()
+        }
+        .accessibilityHidden(true)
+    }
+
+    /// The mint start disc of Home and Neuro Training (decorative – the whole card is the button).
+    private var playDisc: some View {
+        Image(systemName: "play.fill").font(.system(size: 13, weight: .bold)).foregroundStyle(Color(hex: 0x05261B))
+            .offset(x: 1.4)
+            .frame(width: 38, height: 38)
+            .background(Circle().fill(LinearGradient(colors: [Color(hex: 0x8CF0C4), Color(hex: 0x3FC48F)], startPoint: .top, endPoint: .bottom)))
+            .overlay(Circle().strokeBorder(Color.white.opacity(0.25), lineWidth: 0.5))
+            .shadow(color: Color(hex: 0x3FC48F).opacity(0.28), radius: 6)
+            .accessibilityHidden(true)
+    }
+}
+
+/// "Dein Verlauf" from the stored sessions: completed breathwork sessions, total breathing time (active time, pauses
+/// excluded – the existing activity rule), and the breathing time of the last 7 days as bars.
+struct BreathworkHistorySummary: Equatable {
+    let completedSessions: Int
+    let totalMinutes: Int
+    /// Active breathing time per day of the last 7 days (oldest first).
+    let days: [Double]
+    var isEmpty: Bool { completedSessions == 0 && totalMinutes == 0 }
+
+    init(completedSessions: Int, totalMinutes: Int, days: [Double]) {
+        self.completedSessions = completedSessions; self.totalMinutes = totalMinutes; self.days = days
+    }
+
+    init(sessions: [SessionRecord], now: Date) {
+        let breath = sessions.filter { BreathworkActivity.isBreathwork($0) && TrainingActivity.activeSeconds($0) > 0 }
+        let seconds = breath.reduce(0) { $0 + TrainingActivity.activeSeconds($1) }
+        self.init(completedSessions: breath.filter { $0.phase == .completed }.count,
+                  totalMinutes: Int((seconds / 60).rounded()),
+                  days: BreathworkActivity.buckets(sessions, range: .week, now: now).map(\.activeSeconds))
+    }
+}
+
+private struct BreathHistoryCard: View {
+    let summary: BreathworkHistorySummary
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        Group {
+            if summary.isEmpty {
+                // Premium empty state: a quiet breath mark beside calm type, vertically centred – compact enough to stay in
+                // view above the tab bar; no statistics until there are sessions. Stacks at accessibility sizes.
+                let stacked = dynamicTypeSize.isAccessibilitySize
+                (stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12)) : AnyLayout(HStackLayout(spacing: 16))) {
+                    Image(systemName: "wind").font(.system(size: 18, weight: .light)).foregroundStyle(Ref.mint)
+                        .frame(width: 46, height: 46)
+                        .liquidGlass(.control, in: Circle())
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Noch keine Atem-Sessions").ref(16, .semibold, .headline).foregroundStyle(Ref.text)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text("Nach deiner ersten Übung erscheinen hier deine Sessions und deine Atemzeit.")
+                            .ref(13, .regular, .subheadline).foregroundStyle(Ref.text.opacity(0.68))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    if !stacked { Spacer(minLength: 0) }
+                }
+                .frame(maxWidth: .infinity, minHeight: 84, alignment: .leading)
+                .padding(.horizontal, 18).padding(.vertical, 16)
+                .background(alignment: .topLeading) {
+                    // Gentle depth: a faint mint light behind the mark.
+                    EllipticalGradient(colors: [Ref.mint.opacity(0.1), .clear], center: UnitPoint(x: 0.12, y: 0.5),
+                                       startRadiusFraction: 0, endRadiusFraction: 0.45)
+                        .accessibilityHidden(true)
+                }
+                .accessibilityElement(children: .combine)
+            } else {
+                let layout = dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 14))
+                                                                 : AnyLayout(HStackLayout(spacing: 0))
+                layout {
+                    stat(value: "\(summary.completedSessions)", unit: nil, label: summary.completedSessions == 1 ? "Session" : "Sessions")
+                    divider
+                    stat(value: "\(summary.totalMinutes)", unit: "Min", label: "Gesamtzeit")
+                    divider
+                    BreathDayBars(days: summary.days).frame(maxWidth: .infinity).frame(height: 40)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("Atemzeit der letzten 7 Tage")
+                        .accessibilityValue(BreathDayBars.spoken(summary.days))
+                }
+                .padding(.vertical, 16).padding(.horizontal, 8)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .liquidGlass(.hero, cornerRadius: BreathworkHomeView.Metrics.cardRadius)
+    }
+
+    private var divider: some View {
+        Rectangle().fill(Color.white.opacity(0.14)).frame(width: 0.6, height: 44)
+            .opacity(dynamicTypeSize.isAccessibilitySize ? 0 : 1).accessibilityHidden(true)
+    }
+
+    private func stat(value: String, unit: String?, label: String) -> some View {
+        VStack(spacing: 2) {
+            HStack(alignment: .firstTextBaseline, spacing: 3) {
+                Text(value).ref(30, .semibold, .title1, tracking: -0.5)
+                if let unit { Text(unit).ref(16, .medium, .callout) }
+            }
+            .foregroundStyle(Ref.text)
+            Text(label).ref(13, .regular, .footnote).foregroundStyle(Ref.text.opacity(0.75))
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(value)\(unit == nil ? "" : " Minuten") \(label)")
+    }
+}
+
+/// Seven quiet mint bars: breathing time per day relative to the longest day; a day without breathing shows a short stub.
+private struct BreathDayBars: View {
+    let days: [Double]
+
+    static func spoken(_ days: [Double]) -> String {
+        let active = days.filter { $0 > 0 }.count
+        return active == 0 ? "keine Atemzeit" : (active == 1 ? "an 1 Tag geatmet" : "an \(active) Tagen geatmet")
+    }
+
+    var body: some View {
+        let top = max(days.max() ?? 0, 1)
+        HStack(alignment: .bottom, spacing: 6) {
+            ForEach(Array(days.enumerated()), id: \.offset) { _, value in
+                Capsule()
+                    .fill(LinearGradient(colors: [Color(hex: 0x8CF0C4), Color(hex: 0x2FA477)], startPoint: .top, endPoint: .bottom))
+                    .opacity(value > 0 ? 1 : 0.25)
+                    .frame(width: 7, height: value > 0 ? max(8, 40 * value / top) : 5)
+            }
+        }
+    }
+}
+#endif

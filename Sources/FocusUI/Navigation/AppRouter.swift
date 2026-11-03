@@ -98,6 +98,8 @@ public enum AppRoute: Hashable, Sendable {
     /// FOCUS Routinen (design approved 02.11.2026): the Routinen page from the routine card on Home – labelled sample
     /// data until the routine phase.
     case routines
+    /// Breathwork Premium: the list of both breathing exercises (with their introduction), from "Alle anzeigen".
+    case breathworkLibrary
     #if DEBUG && canImport(UIKit)
     /// Developer-only timing check. Not compiled into release builds.
     case timingDiagnostics

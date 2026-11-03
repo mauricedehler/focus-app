@@ -55,7 +55,7 @@ public struct RootView: View {
         switch tab {
         case .home: HomeView()
         case .training: NeuroTrainingView()
-        case .breathwork: BreathworkOverviewView()
+        case .breathwork: BreathworkHomeView()
         case .progress: ProgressOverviewView()
         case .profile: ProfileView()
         }
@@ -80,6 +80,7 @@ public struct RootView: View {
         case .trash: TrashView()
         case .neuroArea(let id): NeuroAreaView(areaId: id)
         case .routines: RoutinesView()
+        case .breathworkLibrary: BreathworkOverviewView()
         // BREATH-002 Box Breathing (catalog entry → Breathwork tab).
         case .neuroDrill(BoxBreathing.drillId): BoxIntroductionView()
         case .neuroDrillHistory(BoxBreathing.drillId): BreathHistoryView(drillId: BoxBreathing.drillId)
@@ -173,7 +174,7 @@ public struct RootView: View {
         case .peripheralReady(.realWorld): PeripheralRealWorldPreparationView()
         case .peripheralSession(let configuration): PeripheralSessionView(configuration: configuration)
         #else
-        case .routines, .neuroArea, .neuroDrill, .neuroDrillHistory, .saccadeModeSelection, .saccadePreparation, .saccadeReady, .saccadeRemember, .saccadeSession, .convergenceSession,
+        case .routines, .breathworkLibrary, .neuroArea, .neuroDrill, .neuroDrillHistory, .saccadeModeSelection, .saccadePreparation, .saccadeReady, .saccadeRemember, .saccadeSession, .convergenceSession,
              .peripheralPreparation, .peripheralSession, .convergenceInstructions, .convergenceReady, .peripheralModeSelection,
              .peripheralReady, .trash, .stroopModeSelection, .stroopInstructions, .stroopReady, .stroopSession,
              .stroopVariantSelection, .stroopMovementSelection, .stroopNamingInstructions, .stroopNamingReady, .stroopNamingSession,
