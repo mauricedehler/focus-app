@@ -107,6 +107,12 @@ public enum AppRoute: Hashable, Sendable {
     case breathworkLibrary
     /// Breathwork Library: the exercise selection of one area (`BreathworkCategory` raw value).
     case breathworkCategory(String)
+    /// BREATH-003 Breath & Focus / Interoceptive Focus (B3.3): mandatory instructions (repeatable), ready screen with the
+    /// duration choice, session. Introduction and history use `.neuroDrill` / `.neuroDrillHistory(InteroceptiveFocus.drillId)`.
+    /// Not linked from the Breathwork page yet (card and catalog: B3.4).
+    case breathFocusInstructions(BreathFocusConfiguration)
+    case breathFocusReady(BreathFocusConfiguration)
+    case breathFocusSession(BreathFocusConfiguration)
     #if DEBUG && canImport(UIKit)
     /// Developer-only timing check. Not compiled into release builds.
     case timingDiagnostics

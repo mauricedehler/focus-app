@@ -96,7 +96,7 @@ public enum TrainingActivity {
     public static func activeSeconds(_ s: SessionRecord) -> Double {
         let ms = s.preciseSaccades?.activeTrainingMs ?? s.convergence?.activeTrainingMs ?? s.nearFarFocus?.activeTrainingMs ?? s.peripheralAttention?.activeTrainingMs
             ?? s.stroopClap?.activeTrainingMs ?? s.vorCancellation?.activeTrainingMs
-            ?? s.smoothPursuit?.activeTrainingMs ?? s.gazeStabilization?.activeTrainingMs ?? s.tongueCircles?.activeTrainingMs ?? s.antiSaccades?.activeTrainingMs ?? s.ballControl?.activeTrainingMs ?? s.thumbPinkySwitch?.activeTrainingMs ?? s.stroopNaming?.activeTrainingMs ?? s.breathwork?.activeTrainingMs ?? 0
+            ?? s.smoothPursuit?.activeTrainingMs ?? s.gazeStabilization?.activeTrainingMs ?? s.tongueCircles?.activeTrainingMs ?? s.antiSaccades?.activeTrainingMs ?? s.ballControl?.activeTrainingMs ?? s.thumbPinkySwitch?.activeTrainingMs ?? s.stroopNaming?.activeTrainingMs ?? s.breathwork?.activeTrainingMs ?? s.breathFocus?.activeTrainingMs ?? 0
         return ms / 1000
     }
 

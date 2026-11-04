@@ -150,6 +150,9 @@ public struct SessionRecord: Codable, Sendable, Hashable, Identifiable {
     public var stroopNaming: StroopNamingRecord?
     /// BREATH-001 Physiologischer Seufzer: everything the session stores (optional; absent in older sessions).
     public var breathwork: BreathRecord?
+    /// BREATH-003 Breath & Focus (Interoceptive Focus): configuration, time frame, pauses, requested end signals and the
+    /// optional two-part reflection. No phases, no cycles, no focus value. Optional (absent in older sessions).
+    public var breathFocus: BreathFocusRecord?
 
     public init(
         id: UUID = UUID(), userId: UUID, kind: SessionKind, drill: DrillReference? = nil,

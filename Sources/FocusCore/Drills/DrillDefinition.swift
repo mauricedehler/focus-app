@@ -46,6 +46,10 @@ public enum TaskParadigm: String, Codable, Sendable, CaseIterable {
     /// Guided breathing pattern along a modelled breath curve (breathwork); self-paced, breathing is not measured.
     /// No trials, no difficulty levels, no scoring.
     case pacedBreathing
+    /// Breath-based attention practice (Breath & Focus, BREATH-003): the natural breath is an anchor for the attention –
+    /// it is never paced, held or counted. Time-based (preparation, training time, end); no phases, no cycles, no trials,
+    /// no difficulty levels, no scoring.
+    case breathFocusedAttention
 
     public var isTrialBased: Bool { self == .simpleReaction || self == .goNoGo }
 }

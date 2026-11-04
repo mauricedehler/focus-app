@@ -16,8 +16,18 @@ public enum BreathworkActivity {
     /// Activity category shown with breathwork sessions ("Alle Sessions", progress, home).
     public static let categoryName = "Breathwork"
 
+    /// Professional classification – independent of whether an exercise is already in the catalog (catalog = being
+    /// findable, not the training domain). A session is breathwork if it carries a breathwork record (`breathwork`,
+    /// `breathFocus`) or belongs to a breathwork drill, catalogued or not yet (Breath & Focus). So a missing catalog
+    /// entry can never turn a breathwork session into neuro training.
     public static func isBreathwork(_ s: SessionRecord) -> Bool {
-        s.drill.map { DrillCatalog.breathworkDrillIds.contains($0.drillId) } ?? false
+        if s.breathwork != nil || s.breathFocus != nil { return true }
+        return s.drill.map { domainDrillIds.contains($0.drillId) } ?? false
+    }
+
+    /// Every breathwork drill by domain: the catalogued ones and the Breath & Focus exercises.
+    public static var domainDrillIds: Set<String> {
+        DrillCatalog.breathworkDrillIds.union(BreathFocusFamily.exercises.map(\.drillId))
     }
 
     /// Breathwork volume in a range. Ended-early sessions count with the time and the full cycles actually done (the
@@ -65,7 +75,7 @@ public enum BreathworkActivity {
 
     /// Distribution row name: breathwork keeps its category in front, e.g. "Breathwork · Physiologischer Seufzer".
     public static func distributionName(_ drill: DrillDefinition) -> String {
-        DrillCatalog.breathworkDrillIds.contains(drill.id) ? "\(categoryName) · \(drill.name)" : drill.name
+        domainDrillIds.contains(drill.id) ? "\(categoryName) · \(drill.name)" : drill.name
     }
 
     /// Home "Zuletzt trainiert" second line, e.g. "Gestern · 5:08 min · Breathwork".

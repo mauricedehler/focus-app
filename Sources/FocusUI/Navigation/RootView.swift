@@ -94,6 +94,12 @@ public struct RootView: View {
         case .breathInstructions(let mode): BreathInstructionsView(mode: mode)
         case .breathReady(let mode): BreathReadyView(mode: mode)
         case .breathSession(let configuration): BreathSessionView(configuration: configuration)
+        // BREATH-003 Interoceptive Focus (B3.3; reached through QC paths only until the card and catalog entry in B3.4).
+        case .neuroDrill(InteroceptiveFocus.drillId): BreathFocusIntroductionView()
+        case .neuroDrillHistory(InteroceptiveFocus.drillId): BreathFocusHistoryView()
+        case .breathFocusInstructions(let configuration): BreathFocusInstructionsView(configuration: configuration)
+        case .breathFocusReady(let configuration): BreathFocusReadyView(configuration: configuration)
+        case .breathFocusSession(let configuration): BreathFocusSessionView(configuration: configuration)
         case .neuroDrill(Convergence.drillId): ConvergencePreparationView()
         case .neuroDrill(PeripheralAttention.drillId): PeripheralIntroductionView()
         case .neuroDrill(StroopClap.drillId): StroopIntroductionView()
@@ -190,7 +196,8 @@ public struct RootView: View {
              .antiSaccadeModeSelection, .antiSaccadeInstructions, .antiSaccadeReady, .antiSaccadeSession,
              .ballVariantSelection, .ballInstructions, .ballReady, .ballSession,
              .thumbPinkyLevelSelection, .thumbPinkyInstructions, .thumbPinkyReady, .thumbPinkySession, .breathModeSelection,
-             .breathInstructions, .breathReady, .breathSession, .boxModeSelection, .boxInstructions, .boxReady:
+             .breathInstructions, .breathReady, .breathSession, .boxModeSelection, .boxInstructions, .boxReady,
+             .breathFocusInstructions, .breathFocusReady, .breathFocusSession:
             Text("Nur auf iOS verfügbar.")
         #endif
         #if DEBUG && canImport(UIKit)
@@ -345,6 +352,11 @@ enum QCLaunch {
             case "xstart": router.show(.breathSession(boxConfiguration(arg)))
             case "bstart": router.show(.breathSession(BreathMode(rawValue: arg) == .dailyRegulation
                 ? .dailyRegulation(BreathDailyConfiguration()) : .quickReset(BreathQuickResetConfiguration())))
+            // BREATH-003 (B3.3): bfintro, bfsteps, bfready:<minutes>, bfocus:<minutes> (5 / 10 / 13 / 17 / 20).
+            case "bfintro": router.show(.neuroDrill(InteroceptiveFocus.drillId))
+            case "bfsteps": router.show(.breathFocusInstructions(.standard))
+            case "bfready": router.show(.breathFocusReady(BreathFocusConfiguration(durationMinutes: Int(arg) ?? 17) ?? .standard))
+            case "bfocus": router.show(.breathFocusSession(BreathFocusConfiguration(durationMinutes: Int(arg) ?? 17) ?? .standard))
             default: break
             }
         }
