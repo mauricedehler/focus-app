@@ -29,12 +29,22 @@ import Testing
         #expect(BreathworkCategory.modeTitle(.classicBox) == "Box Breathing – Classic" && BreathworkCategory.modeTitle(.customBox) == "Box Breathing – Custom")
     }
 
-    @Test func emptyAreasOfferNoStart() throws {
+    @Test func everyAreaOpensItsPageButEmptyAreasStartNothing() throws {
         let v = try view
-        // Only available areas are buttons; the others are a plain card with a non-interactive hourglass.
-        #expect(v.contains("if category.isAvailable {\n                                    Button { router.show(.breathworkCategory(category.rawValue)) }"))
-        #expect(v.contains("Image(systemName: \"hourglass\")") && v.contains("In Vorbereitung · noch keine Übung"))
-        #expect(v.contains(".accessibilityAddTraits(category.isAvailable ? .isButton : [])"))
+        // All four cards open their area page (04.11.2026) – the arrow never starts a session.
+        #expect(v.contains("ForEach(BreathworkCategory.allCases) { category in\n                                Button { router.show(.breathworkCategory(category.rawValue)) }"))
+        #expect(!v.contains("hourglass") && v.contains(".accessibilityAddTraits(.isButton)"))
+        // On an area without exercises the page shows its empty state only: no mode rows, no start, no history links.
+        #expect(v.contains("if let upcoming = category.upcoming {\n                                upcomingCard(upcoming)"))
+        #expect(BreathworkCategory.sleepRecovery.upcoming?.title == "Neue Inhalte in Vorbereitung"
+                && BreathworkCategory.performanceActivation.upcoming?.title == "Neue Inhalte in Vorbereitung")
+        #expect(BreathworkCategory.quickReset.upcoming == nil && BreathworkCategory.dailyRegulation.upcoming == nil)
+        #expect(BreathworkCategory.sleepRecovery.drillIds.isEmpty && BreathworkCategory.performanceActivation.drillIds.isEmpty)
+        // The empty state is read as one element, and no invented exercise, duration or effect appears.
+        #expect(v.contains(".accessibilityLabel(\"\\(upcoming.title). \\(upcoming.text)\")"))
+        for text in [BreathworkCategory.sleepRecovery.upcoming?.text ?? "", BreathworkCategory.performanceActivation.upcoming?.text ?? ""] {
+            #expect(!text.contains("Min") && !text.contains("verbessert") && !text.contains("steigert"))
+        }
     }
 
     @Test func startsIntroductionAndHistoryUseTheExistingScreens() throws {

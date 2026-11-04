@@ -24,14 +24,12 @@ struct BreathworkLibraryView: View {
                             Text("Alle Bereiche").ref(20, .semibold, .title3, tracking: -0.3).foregroundStyle(Ref.text)
                                 .accessibilityAddTraits(.isHeader)
                                 .padding(.bottom, 2)
+                            // Every area opens its page (04.11.2026); areas without exercises show their empty state there – the
+                            // arrow never starts a session.
                             ForEach(BreathworkCategory.allCases) { category in
-                                if category.isAvailable {
-                                    Button { router.show(.breathworkCategory(category.rawValue)) } label: { BreathCategoryCard(category: category) }
-                                        .buttonStyle(PressableCardStyle())
-                                        .accessibilityHint("Öffnet die Übungsauswahl")
-                                } else {
-                                    BreathCategoryCard(category: category)
-                                }
+                                Button { router.show(.breathworkCategory(category.rawValue)) } label: { BreathCategoryCard(category: category) }
+                                    .buttonStyle(PressableCardStyle())
+                                    .accessibilityHint(category.isAvailable ? "Öffnet die Übungsauswahl" : "Öffnet den Bereich – noch keine Übungen")
                             }
                         }
                         .padding(.horizontal, BreathworkHomeView.Metrics.margin)
@@ -180,148 +178,264 @@ private struct BreathCategoryCard: View {
         .accessibilityLabel(category.isAvailable
                             ? "\(category.number). \(category.title): \(category.goal), \(category.countText ?? "")"
                             : "\(category.number). \(category.title): \(category.goal). Noch keine Übung, in Vorbereitung")
-        .accessibilityAddTraits(category.isAvailable ? .isButton : [])
+        .accessibilityAddTraits(.isButton)
     }
 
-    @ViewBuilder private var trailing: some View {
-        if category.isAvailable {
-            Image(systemName: "chevron.right").font(.system(size: 14, weight: .semibold)).foregroundStyle(Ref.mint)
-                .frame(width: 38, height: 38)
-                .liquidGlass(.control, in: Circle())
-                .accessibilityHidden(true)
-        } else {
-            // Not a control: a dimmed outline with an hourglass – clearly different from the mint arrow.
-            Image(systemName: "hourglass").font(.system(size: 13, weight: .regular)).foregroundStyle(Ref.text.opacity(0.55))
-                .frame(width: 38, height: 38)
-                .overlay(Circle().strokeBorder(Color.white.opacity(0.22), style: StrokeStyle(lineWidth: 0.8, dash: [2.5, 2.5])))
-                .accessibilityHidden(true)
-        }
+    /// The mint arrow to the area page (the same on all four areas).
+    private var trailing: some View {
+        Image(systemName: "chevron.right").font(.system(size: 14, weight: .semibold)).foregroundStyle(Ref.mint)
+            .frame(width: 38, height: 38)
+            .liquidGlass(.control, in: Circle())
+            .accessibilityHidden(true)
     }
 }
 
 /// The exercise selection of an area: its photo with title and purpose, the startable modes (each through the existing
 /// flow: instructions on first use, otherwise READY), and per exercise its introduction and its history.
+/// Premium polish (04.11.2026): a calmer photo header, dark glass exercise cards with fine contours and a mint duration
+/// accent, and one "Über die Übungen" card in the same style.
 struct BreathworkCategoryView: View {
     let category: BreathworkCategory
     @Environment(AppRouter.self) private var router
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    enum Metrics {
+        /// Header height including the status bar, relative to the screen width (≈ 315 pt on a 402 pt iPhone).
+        static let heroAspect: CGFloat = 0.78
+        static let cardHeight: CGFloat = 84
+        static let cardGap: CGFloat = 12
+    }
 
     var body: some View {
-        ZStack(alignment: .top) {
-            BreathworkPageBackground()
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    hero
-                    VStack(alignment: .leading, spacing: 10) {
-                        sectionTitle("Übungen")
-                        ForEach(category.modes, id: \.self) { mode in
-                            Button { router.show(BreathworkStart.route(mode)) } label: { modeRow(mode) }
-                                .buttonStyle(PressableCardStyle())
+        GeometryReader { page in
+            ZStack(alignment: .top) {
+                BreathworkPageBackground()
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        hero(height: max(290, page.size.width * Metrics.heroAspect), top: page.safeAreaInsets.top)
+                        VStack(alignment: .leading, spacing: Metrics.cardGap) {
+                            sectionTitle("Übungen")
+                            if let upcoming = category.upcoming {
+                                upcomingCard(upcoming)                       // no exercise yet: no start, no history
+                            } else {
+                                ForEach(category.modes, id: \.self) { mode in
+                                    Button { router.show(BreathworkStart.route(mode)) } label: { modeRow(mode) }
+                                        .buttonStyle(PressableCardStyle())
+                                }
+                                sectionTitle("Über die Übungen").padding(.top, 20)
+                                aboutCard
+                            }
                         }
-                        sectionTitle("Über die Übungen").padding(.top, 18)
-                        ForEach(category.drillIds, id: \.self) { drillId in aboutRow(drillId) }
+                        .padding(.horizontal, BreathworkHomeView.Metrics.margin)
+                        .padding(.top, 22)
+                        .padding(.bottom, 36)
                     }
-                    .padding(.horizontal, BreathworkHomeView.Metrics.margin)
-                    .padding(.top, 18)
-                    .padding(.bottom, 32)
                 }
+                .scrollIndicators(.hidden)
+                .ignoresSafeArea(edges: .top)
             }
-            .scrollIndicators(.hidden)
-            .ignoresSafeArea(edges: .top)
         }
         .preferredColorScheme(.dark)
+        // The system back button floats over the photo; swipe back keeps working.
         .toolbarBackground(.hidden, for: .navigationBar)
         .navigationBarTitleDisplayMode(.inline)
     }
 
-    /// The area's photo across the top, fading into the page, with title and purpose on it.
-    private var hero: some View {
+    /// The area's photo across the top with a long, soft fade into the page tone; number, title and purpose sit on the
+    /// darkened lower part of the photo.
+    private func hero(height: CGFloat, top: CGFloat) -> some View {
         ZStack(alignment: .bottomLeading) {
-            BreathPhotoFill(art: .of(category))
-                .mask(LinearGradient(stops: [.init(color: .white, location: 0), .init(color: .white, location: 0.6),
-                                             .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
-            VStack(alignment: .leading, spacing: 4) {
-                Text(category.number).ref(12, .semibold, .caption1, tracking: 1).foregroundStyle(Ref.mint)
-                Text(category.title).ref(30, .semibold, .title1, tracking: -0.5).foregroundStyle(Ref.text)
+            // The photo keeps the sharpness of the approved headers (≈ 1.8 px per point): a flatter motif (the wide
+            // evening and activation strips) covers the upper part of the header and fades into the page.
+            GeometryReader { g in
+                BreathPhotoFill(art: heroArt)
+                    .frame(height: min(g.size.height, Self.photoHeight(category)))
+                    .mask(LinearGradient(stops: [.init(color: .white, location: 0), .init(color: .white, location: 0.55),
+                                                 .init(color: .white.opacity(0.5), location: 0.8), .init(color: .clear, location: 1)],
+                                         startPoint: .top, endPoint: .bottom))
+            }
+            // Quiet shade under the type – the same page tone, no added light.
+            LinearGradient(colors: [.clear, BreathworkHomeView.Metrics.pageTop.opacity(0.75)], startPoint: .center, endPoint: .bottom)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 10) {
+                    Text(category.number).ref(12, .semibold, .caption1, tracking: 2.5).foregroundStyle(Ref.mint)
+                    Capsule().fill(LinearGradient(colors: [Ref.mint.opacity(0.8), Ref.mint.opacity(0)], startPoint: .leading, endPoint: .trailing))
+                        .frame(width: 44, height: 1.5)
+                        .accessibilityHidden(true)
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Bereich \(category.number)")
+                Text(category.title).ref(32, .semibold, .title1, tracking: -0.6).foregroundStyle(Ref.text)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
-                Text(category.goal).ref(15, .regular, .subheadline).foregroundStyle(Ref.text.opacity(0.85))
+                Text(category.goal).ref(15.5, .regular, .subheadline).foregroundStyle(Ref.text.opacity(0.86))
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .shadow(color: .black.opacity(0.5), radius: 8, y: 1)
+            .shadow(color: .black.opacity(0.45), radius: 8, y: 1)
             .padding(.horizontal, BreathworkHomeView.Metrics.margin)
-            .padding(.bottom, 6)
+            .padding(.bottom, 4)
+            // Large text grows the header downwards – never up under the status bar and the back button.
+            .padding(.top, top + 64)
         }
-        .frame(maxWidth: .infinity, minHeight: 300, alignment: .bottomLeading)
+        .frame(maxWidth: .infinity, minHeight: height, alignment: .bottomLeading)
+    }
+
+    /// The area's motif framed for the taller header: the sunrise stays in view on Quick Reset (the library cards keep
+    /// their approved framing).
+    private var heroArt: BreathCategoryArt {
+        let art = BreathCategoryArt.of(category)
+        switch category {
+        case .quickReset: return BreathCategoryArt(image: art.image, focusX: 0.8, focusY: art.focusY)
+        case .sleepRecovery: return BreathCategoryArt(image: art.image, focusX: 0.663, focusY: art.focusY)       // the moon in view, clear of the status bar
+        case .performanceActivation: return BreathCategoryArt(image: art.image, focusX: 0.57, focusY: art.focusY) // the sun in the clouds
+        case .dailyRegulation: return art
+        }
+    }
+
+    /// Height of the photo in the header: the motif's pixel height at ≈ 1.8 px/pt (no visible upscaling).
+    @MainActor static func photoHeight(_ category: BreathworkCategory) -> CGFloat {
+        guard let image = BreathCategoryArt.load(BreathCategoryArt.of(category).image) else { return .infinity }
+        return image.size.height * image.scale / 1.8
+    }
+
+    /// The empty state of an area without exercises: the same glass, contour and depth as the exercise cards, a quiet
+    /// mint mark, calm type – read as one element by VoiceOver. Not a control: nothing starts here.
+    private func upcomingCard(_ upcoming: (title: String, text: String)) -> some View {
+        let shape = RoundedRectangle(cornerRadius: BreathworkHomeView.Metrics.cardRadius, style: .continuous)
+        let stacked = dynamicTypeSize.isAccessibilitySize
+        return (stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 14)) : AnyLayout(HStackLayout(alignment: .top, spacing: 16))) {
+            Image(systemName: category == .sleepRecovery ? "moon.stars" : "sunrise").font(.system(size: 17, weight: .light))
+                .foregroundStyle(Ref.mint)
+                .frame(width: 46, height: 46)
+                .liquidGlass(.control, in: Circle())
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 6) {
+                Text(upcoming.title).ref(17, .semibold, .headline, tracking: -0.2).foregroundStyle(Ref.text)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(upcoming.text).ref(14, .regular, .subheadline).foregroundStyle(Ref.text.opacity(0.72))
+                    .lineSpacing(2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if !stacked { Spacer(minLength: 0) }
+        }
+        .padding(.horizontal, 20).padding(.vertical, 22)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(alignment: .topLeading) {
+            // Gentle depth: a faint mint light behind the mark.
+            EllipticalGradient(colors: [Ref.mint.opacity(0.1), .clear], center: UnitPoint(x: 0.1, y: 0.3),
+                               startRadiusFraction: 0, endRadiusFraction: 0.5)
+                .accessibilityHidden(true)
+        }
+        .liquidGlass(.panel, cornerRadius: BreathworkHomeView.Metrics.cardRadius)
+        .overlay(shape.strokeBorder(contour, lineWidth: contrast == .increased ? 1 : 0.7))
+        .shadow(color: .black.opacity(0.28), radius: 12, y: 6)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(upcoming.title). \(upcoming.text)")
     }
 
     private func sectionTitle(_ text: String) -> some View {
-        Text(text).ref(18, .semibold, .headline, tracking: -0.2).foregroundStyle(Ref.text)
+        Text(text).ref(19, .semibold, .headline, tracking: -0.3).foregroundStyle(Ref.text)
             .accessibilityAddTraits(.isHeader)
+    }
+
+    /// Fine glass contour, lighter along the top edge (stronger with Increase Contrast).
+    private var contour: AnyShapeStyle {
+        contrast == .increased ? AnyShapeStyle(Color.white.opacity(0.4))
+            : AnyShapeStyle(LinearGradient(colors: [Color.white.opacity(0.22), Ref.mint.opacity(0.06)], startPoint: .top, endPoint: .bottom))
     }
 
     private func modeRow(_ mode: BreathMode) -> some View {
         let stacked = dynamicTypeSize.isAccessibilitySize
-        return (stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(spacing: 12))) {
-            VStack(alignment: .leading, spacing: 3) {
+        let shape = RoundedRectangle(cornerRadius: BreathworkHomeView.Metrics.cardRadius, style: .continuous)
+        return (stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12)) : AnyLayout(HStackLayout(spacing: 14))) {
+            VStack(alignment: .leading, spacing: 6) {
                 Text(BreathworkCategory.modeTitle(mode)).ref(17, .semibold, .headline, tracking: -0.2).foregroundStyle(Ref.text)
                     .fixedSize(horizontal: false, vertical: true)
-                Text(BreathworkCategory.durationText(mode)).ref(13, .regular, .subheadline).foregroundStyle(Ref.text.opacity(0.75))
+                HStack(spacing: 5) {
+                    Image(systemName: "clock").font(.system(size: 11, weight: .medium)).accessibilityHidden(true)
+                    Text(BreathworkCategory.durationText(mode)).ref(13, .medium, .subheadline)
+                }
+                .foregroundStyle(Ref.mint.opacity(0.9))
             }
             if !stacked { Spacer(minLength: 8) }
-            BreathPlayDisc()
+            BreathPlayDisc(diameter: 44)
         }
-        .padding(.horizontal, 18).padding(.vertical, 14)
-        .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
+        .padding(.leading, 20).padding(.trailing, 16).padding(.vertical, 16)
+        .frame(maxWidth: .infinity, minHeight: Metrics.cardHeight, alignment: .leading)
         .liquidGlass(.panel, cornerRadius: BreathworkHomeView.Metrics.cardRadius)
-        .contentShape(RoundedRectangle(cornerRadius: BreathworkHomeView.Metrics.cardRadius, style: .continuous))
+        .overlay(shape.strokeBorder(contour, lineWidth: contrast == .increased ? 1 : 0.7))
+        .shadow(color: .black.opacity(0.28), radius: 12, y: 6)
+        .contentShape(shape)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(BreathworkCategory.modeTitle(mode)), \(BreathworkCategory.durationText(mode))")
         .accessibilityHint("Startet die Übung – beim ersten Mal mit Anleitung")
         .accessibilityAddTraits(.isButton)
     }
 
-    /// Introduction (information, preparation, safety notes) and the history of one exercise – the existing screens.
+    /// One card for all exercises of the area: per exercise its name with "Einführung" (information, preparation, safety
+    /// notes) and "Verlauf" (saved sessions) – the existing screens.
+    private var aboutCard: some View {
+        let shape = RoundedRectangle(cornerRadius: BreathworkHomeView.Metrics.cardRadius, style: .continuous)
+        return VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(category.drillIds.enumerated()), id: \.element) { index, drillId in
+                if index > 0 {
+                    Rectangle().fill(Color.white.opacity(0.1)).frame(height: 0.6).padding(.vertical, 14).accessibilityHidden(true)
+                }
+                aboutRow(drillId)
+            }
+        }
+        .padding(.horizontal, 20).padding(.vertical, 18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .liquidGlass(.panel, cornerRadius: BreathworkHomeView.Metrics.cardRadius)
+        .overlay(shape.strokeBorder(contour, lineWidth: contrast == .increased ? 1 : 0.7))
+        .shadow(color: .black.opacity(0.28), radius: 12, y: 6)
+    }
+
     private func aboutRow(_ drillId: String) -> some View {
         let name = drillId == BoxBreathing.drillId ? BoxBreathing.name : PhysiologicalSigh.name
-        let stacked = dynamicTypeSize.isAccessibilitySize
+        let stacked = dynamicTypeSize > .xxLarge
         return VStack(alignment: .leading, spacing: 10) {
             Text(name).ref(16, .semibold, .headline).foregroundStyle(Ref.text)
-            (stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))) {
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+            (stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 10))) {
                 linkButton("Einführung", icon: "book", hint: "Öffnet die Einführung mit Sicherheitshinweisen") { router.show(.neuroDrill(drillId)) }
                 linkButton("Verlauf", icon: "clock.arrow.circlepath", hint: "Öffnet die gespeicherten Sessions dieser Übung") {
                     router.show(.neuroDrillHistory(drillId))
                 }
             }
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .liquidGlass(.panel, cornerRadius: BreathworkHomeView.Metrics.cardRadius)
     }
 
+    /// A quiet mint outline button (at least 44 pt tall).
     private func linkButton(_ title: String, icon: String, hint: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            HStack(spacing: 6) {
-                Image(systemName: icon).font(.system(size: 13, weight: .regular))
+            HStack(spacing: 7) {
+                Image(systemName: icon).font(.system(size: 13, weight: .regular)).accessibilityHidden(true)
                 Text(title).ref(14, .medium, .subheadline)
             }
             .foregroundStyle(Ref.mint)
-            .padding(.horizontal, 14)
+            .padding(.horizontal, 16)
             .frame(minHeight: 44)
-            .liquidGlass(.control, in: Capsule())
+            .background(Capsule().fill(Ref.mint.opacity(0.07)))
+            .overlay(Capsule().strokeBorder(Ref.mint.opacity(contrast == .increased ? 0.7 : 0.35), lineWidth: 0.8))
             .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableCardStyle())
         .accessibilityHint(hint)
     }
 }
 
 /// The mint start disc of Breathwork (decorative inside a card that is itself the button).
 struct BreathPlayDisc: View {
+    var diameter: CGFloat = 38
+
     var body: some View {
-        Image(systemName: "play.fill").font(.system(size: 13, weight: .bold)).foregroundStyle(Color(hex: 0x05261B))
-            .offset(x: 1.4)
-            .frame(width: 38, height: 38)
+        Image(systemName: "play.fill").font(.system(size: diameter * 0.34, weight: .bold)).foregroundStyle(Color(hex: 0x05261B))
+            .offset(x: diameter * 0.037)
+            .frame(width: diameter, height: diameter)
             .background(Circle().fill(LinearGradient(colors: [Color(hex: 0x8CF0C4), Color(hex: 0x3FC48F)], startPoint: .top, endPoint: .bottom)))
             .overlay(Circle().strokeBorder(Color.white.opacity(0.25), lineWidth: 0.5))
             .shadow(color: Color(hex: 0x3FC48F).opacity(0.28), radius: 6)

@@ -53,6 +53,20 @@ public enum BreathworkCategory: String, CaseIterable, Sendable, Identifiable {
 
     public var isAvailable: Bool { !modes.isEmpty }
 
+    /// The empty state of an area without exercises yet (approved wording, 04.11.2026) – nil for areas with exercises.
+    /// Announces planned content only: no exercise, duration or effect.
+    public var upcoming: (title: String, text: String)? {
+        switch self {
+        case .quickReset, .dailyRegulation: nil
+        case .sleepRecovery:
+            ("Neue Inhalte in Vorbereitung",
+             "Hier entstehen zukünftig Atemübungen und gegebenenfalls Meditationen für deine Abendroutine und Schlafvorbereitung.")
+        case .performanceActivation:
+            ("Neue Inhalte in Vorbereitung",
+             "Hier entstehen zukünftig Atemtechniken zur bewussten Aktivierung und Vorbereitung auf anspruchsvolle Aufgaben.")
+        }
+    }
+
     /// The breathing exercises (drills) behind the area's modes, without duplicates, in display order.
     public var drillIds: [String] {
         var seen = Set<String>()
