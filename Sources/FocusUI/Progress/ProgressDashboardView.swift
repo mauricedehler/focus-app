@@ -83,7 +83,7 @@ struct ProgressOverviewView: View {
         .navigationDestination(isPresented: $showDetails) { ProgressPeriodDetailView().steadySideways() }
         .navigationDestination(isPresented: $showFocusDetails) { ProgressFocusDetailView(focus: focus, conditions: conditions, earlierTest: earlierTest).steadySideways() }
         .sheet(isPresented: $showGoalEditor) { WeeklyGoalEditor(storedGoal: $storedGoal) }
-        .sheet(isPresented: $showChartInfo) { ProgressChartInfo(metric: chartMetric, kind: kind) }
+        .sheet(isPresented: $showChartInfo) { ProgressChartInfo(metric: $chartMetric, kind: kind) }
     }
 
     private func focusOverview(_ sessions: [SessionRecord]) -> FocusOverview {
@@ -753,7 +753,7 @@ private struct WeeklyGoalEditor: View {
 // MARK: - Chart explanation
 
 private struct ProgressChartInfo: View {
-    let metric: ProgressChartMetric
+    @Binding var metric: ProgressChartMetric
     let kind: ProgressWindowKind
     @Environment(\.dismiss) private var dismiss
 
@@ -763,7 +763,11 @@ private struct ProgressChartInfo: View {
                 VStack(alignment: .leading, spacing: 14) {
                     paragraph("Messgröße", metric == .sessions
                               ? "Abgeschlossene Trainingssessions (Neuro-Training und Breathwork). Assessments und Primer zählen nicht als Training."
-                              : "Aktive Trainingsminuten von Neuro-Training und Breathwork – Pausen nicht mitgerechnet. Auch vorzeitig beendete Sessions zählen mit der tatsächlich trainierten Zeit.")
+                              : "Aktive Trainingsminuten von Neuro-Training und Breathwork – die Zeit, in der die Übung tatsächlich lief. Vorbereitung, Anleitung und Pausen zählen nicht mit.")
+                    if metric == .minutes {
+                        paragraph("Warum Minuten und Sessions abweichen können", "Vorzeitig beendete Sessions zählen bei den Minuten mit ihrer tatsächlich trainierten Zeit, bei den Sessions aber nicht – dort zählen nur abgeschlossene. Kurze Übungen bringen viele Sessions, aber wenige Minuten. Übungen, die die App nicht mehr anbietet, und Aufmerksamkeitstests zählen bei beidem nicht.")
+                        paragraph("Rundung", "Die Gesamtzeit wird auf ganze Minuten gerundet; jeder Balken zeigt die Minuten seines Tages, seiner Woche oder seines Monats.")
+                    }
                     paragraph("Zeitachse", ProgressFormat.axisExplanation(kind))
                     paragraph("Darstellung", "Jeder Balken zeigt den tatsächlichen Wert seines Zeitabschnitts. Es wird nichts geglättet, geschätzt oder hochgerechnet; ein leerer Abschnitt bedeutet: keine Aktivität.")
                     paragraph("Was das Diagramm nicht zeigt", "Trainingsaktivität ist keine Leistungsmessung. Ob sich deine Aufmerksamkeit verändert, zeigen nur vergleichbare Tests – und auch dann nur mit Vorsicht.")

@@ -276,6 +276,8 @@ import Testing
         #expect(ui.contains("return ProgressAnalytics.focus(sessions + model.retiredSessions)"))
         #expect(ui.contains("ProgressAnalytics.activity(sessions, window: window)") && ui.contains("sessions: sessions, now: now)"))
         #expect(!ui.contains("activity(sessions + model.retiredSessions") && !ui.contains("weeklyGoal(target: WeeklySessionGoal.target(from: storedGoal), sessions: sessions + "))
+        // The chart info explains the minutes (active time only; why minutes and sessions can differ).
+        #expect(ui.contains("Warum Minuten und Sessions abweichen können") && ui.contains("Vorbereitung, Anleitung und Pausen zählen nicht mit."))
         // They are labelled as coming from the earlier test.
         #expect(ui.contains("Aus einem früheren Test der App"))
     }
