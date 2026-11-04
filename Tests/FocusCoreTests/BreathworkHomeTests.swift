@@ -19,12 +19,17 @@ import Testing
     @Test func theFourCardsAreTheFourRealModes() throws {
         let p = try page
         #expect(BreathMode.allCases.count == 4)
-        for mode in ["quickReset", "dailyRegulation", "classicBox", "customBox"] { #expect(p.contains(".init(mode: .\(mode),"), "\(mode)") }
+        // Two startable modes; Box Breathing is offered in the library's Daily Regulation (04.11.2026).
+        for mode in ["quickReset", "dailyRegulation"] { #expect(p.contains(".init(mode: .\(mode),"), "\(mode)") }
+        #expect(!p.contains(".init(mode: .classicBox,") && !p.contains(".init(mode: .customBox,"))
         // Titles from the existing texts, durations as on the existing exercise cards – no invented protocols or effects.
         #expect(BreathTexts.modeTitle(.quickReset) == "Quick Reset" && BreathTexts.modeTitle(.dailyRegulation) == "Daily Regulation")
         #expect(BreathTexts.cardMeta == "1–3 Zyklen oder 5 Min" && BoxBreathingTexts.cardMeta == "Classic 3 Min · Custom 1–5 Min")
-        #expect(p.contains("\"1–3 Zyklen · \\(PhysiologicalSigh.name)\"") && p.contains("\"5 Min · \\(PhysiologicalSigh.name)\"")
-                && p.contains("\"3 Min · \\(BoxBreathing.name)\"") && p.contains("\"1–5 Min · \\(BoxBreathing.name)\""))
+        #expect(p.contains("\"1–3 Zyklen · \\(PhysiologicalSigh.name)\"") && p.contains("\"5 Min · \\(PhysiologicalSigh.name)\""))
+        // Sleep & Recovery and Performance & Activation: previews without a start, no invented exercise or duration.
+        #expect(p.contains(".init(mode: nil, title: BreathworkCategory.sleepRecovery.title, detail: \"In Vorbereitung\"")
+                && p.contains(".init(mode: nil, title: BreathworkCategory.performanceActivation.title, detail: \"In Vorbereitung\""))
+        #expect(p.contains(".accessibilityAddTraits(card.mode == nil ? [] : .isButton)") && p.contains("if let mode = card.mode {"))
         for invented in ["Focus Protocol", "Sleep Protocol", "Performance Protocol", "Sofortige Regulation", "Tiefe Entspannung",
                          "Konzentration & Klarheit", "Aktivierung & Energie", "Dein Atem-Cockpit"] {
             #expect(!p.contains(invented), "\(invented)")
@@ -36,7 +41,7 @@ import Testing
         #expect(p.contains("return InstructionGate.entryRoute(.breath(mode))"))
         #expect(p.contains("return BoxIntro.isCompleted(c) ? .boxReady(c) : .boxInstructions(c)"))
         #expect(p.contains("return .boxReady(.customBox(.custom()))"))
-        #expect(p.contains("router.show(BreathworkStart.route(card.mode))"))
+        #expect(p.contains("router.show(BreathworkStart.route(mode))"))
         // The card's tap area is its visible shape – the oversized photo must not cover "Alle anzeigen" (found in the
         // simulator: a tap on the link opened Quick Reset).
         #expect(p.contains(".clipShape(shape)\n        // The photo is drawn larger") && p.contains(".contentShape(shape)"))
@@ -55,7 +60,7 @@ import Testing
 
     @Test func theApprovedImagesAreBundled() throws {
         let res = root.appendingPathComponent("Sources/FocusUI/Resources")
-        for name in ["bwk-header", "bwk-quick-reset", "bwk-daily-regulation", "bwk-classic-box", "bwk-custom-box"] {
+        for name in ["bwk-header", "bwk-quick-reset", "bwk-daily-regulation", "bwk-sleep-recovery", "bwk-performance-activation"] {
             #expect(FileManager.default.fileExists(atPath: res.appendingPathComponent("\(name).jpg").path), "\(name)")
         }
     }

@@ -47,8 +47,12 @@ struct BreathworkHomeView: View {
                             }
                             VStack(spacing: Metrics.cardGap) {
                                 ForEach(BreathProtocolCard.all) { card in
-                                    Button { router.show(BreathworkStart.route(card.mode)) } label: { BreathProtocolCardView(card: card) }
-                                        .buttonStyle(PressableCardStyle())
+                                    if let mode = card.mode {
+                                        Button { router.show(BreathworkStart.route(mode)) } label: { BreathProtocolCardView(card: card) }
+                                            .buttonStyle(PressableCardStyle())
+                                    } else {
+                                        BreathProtocolCardView(card: card)            // preview: no start
+                                    }
                                 }
                             }
                             .padding(.top, 14)
@@ -143,23 +147,25 @@ enum BreathworkStart {
 
 /// One card of "Atem-Protokolle": a real mode, its real duration and exercise, and the approved photo motif.
 struct BreathProtocolCard: Identifiable {
-    let mode: BreathMode
+    /// The started mode; nil for an area without an implemented protocol (a non-interactive preview, 04.11.2026).
+    let mode: BreathMode?
     let title: String
     let detail: String
     let image: String
     /// Horizontal focus of the photo (0 left … 1 right) inside the card.
     let focusX: CGFloat
-    var id: String { mode.rawValue }
+    var id: String { mode?.rawValue ?? image }
 
     static let all: [BreathProtocolCard] = [
         .init(mode: .quickReset, title: BreathTexts.modeTitle(.quickReset), detail: "1–3 Zyklen · \(PhysiologicalSigh.name)",
               image: "bwk-quick-reset", focusX: 0.5),
         .init(mode: .dailyRegulation, title: BreathTexts.modeTitle(.dailyRegulation), detail: "5 Min · \(PhysiologicalSigh.name)",
               image: "bwk-daily-regulation", focusX: 0.62),
-        .init(mode: .classicBox, title: BoxBreathingTexts.modeTitle(.classicBox), detail: "3 Min · \(BoxBreathing.name)",
-              image: "bwk-classic-box", focusX: 0.6),
-        .init(mode: .customBox, title: BoxBreathingTexts.modeTitle(.customBox), detail: "1–5 Min · \(BoxBreathing.name)",
-              image: "bwk-custom-box", focusX: 0.55),
+        // Previews of the library's areas without a protocol yet (Box Breathing stays in Daily Regulation): no start,
+        // no invented exercise or duration. The moon of the evening motif stays in view.
+        .init(mode: nil, title: BreathworkCategory.sleepRecovery.title, detail: "In Vorbereitung", image: "bwk-sleep-recovery", focusX: 0.5),
+        .init(mode: nil, title: BreathworkCategory.performanceActivation.title, detail: "In Vorbereitung",
+              image: "bwk-performance-activation", focusX: 0.38),
     ]
 }
 
@@ -189,7 +195,7 @@ private struct BreathProtocolCardView: View {
             // A soft shadow under the type keeps it readable over the brighter photos (no glow, no box).
             .shadow(color: .black.opacity(0.45), radius: 6, y: 1)
             Spacer(minLength: 8)
-            playDisc
+            if card.mode == nil { previewMark } else { playDisc }
         }
         .padding(.leading, 18).padding(.trailing, 14).padding(.vertical, 14)
         .frame(maxWidth: .infinity, minHeight: BreathworkHomeView.Metrics.cardHeight, alignment: .leading)
@@ -206,9 +212,9 @@ private struct BreathProtocolCardView: View {
                                     lineWidth: contrast == .increased ? 1 : 0.8))
         .shadow(color: .black.opacity(0.35), radius: 10, y: 4)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(card.title), \(card.detail)")
-        .accessibilityHint("Startet die Übung – beim ersten Mal mit Anleitung")
-        .accessibilityAddTraits(.isButton)
+        .accessibilityLabel(card.mode == nil ? "\(card.title), in Vorbereitung, noch keine Übung" : "\(card.title), \(card.detail)")
+        .accessibilityHint(card.mode == nil ? "" : "Startet die Übung – beim ersten Mal mit Anleitung")
+        .accessibilityAddTraits(card.mode == nil ? [] : .isButton)
     }
 
     /// The approved photo, with a dark gradient from the left for the text (denser with Reduce Transparency or Increase
@@ -237,6 +243,14 @@ private struct BreathProtocolCardView: View {
     }
 
     /// The mint start disc of Home and Neuro Training (decorative – the whole card is the button).
+    /// Not a control: the library's dimmed hourglass in a dashed outline – clearly different from the mint start.
+    private var previewMark: some View {
+        Image(systemName: "hourglass").font(.system(size: 13, weight: .regular)).foregroundStyle(Ref.text.opacity(0.6))
+            .frame(width: 38, height: 38)
+            .overlay(Circle().strokeBorder(Color.white.opacity(0.25), style: StrokeStyle(lineWidth: 0.8, dash: [2.5, 2.5])))
+            .accessibilityHidden(true)
+    }
+
     private var playDisc: some View {
         Image(systemName: "play.fill").font(.system(size: 13, weight: .bold)).foregroundStyle(Color(hex: 0x05261B))
             .offset(x: 1.4)
