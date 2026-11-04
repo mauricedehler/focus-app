@@ -176,7 +176,7 @@ import Testing
     // Package D: three separate Progress areas, no invented values; results as cards/chips with unchanged answers.
     @Test func progressSeparatesTheThreeAreasWithoutInventedValues() throws {
         let tabs = try text("Sources/FocusUI/Screens/TabScreens.swift")
-        let progress = tabs.components(separatedBy: "struct ProgressOverviewView")[1].components(separatedBy: "struct ProgressSectionHeader")[0]
+        let progress = tabs.components(separatedBy: "struct ProgressPeriodDetailView")[1].components(separatedBy: "struct ProgressSectionHeader")[0]
         let order = ["\"Trainingsaktivität\", role: .training", "\"Assessment-Ergebnisse\", role: .measurement",
                      "\"Kognitive Entwicklung\", role: .cognitiveModel"]   // D-009: rows of one card, order unchanged
         let pos = order.map { progress.range(of: $0)?.lowerBound }

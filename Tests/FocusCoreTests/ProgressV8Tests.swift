@@ -13,7 +13,7 @@ import Testing
     private var progress: String {
         get throws {
             try text("Sources/FocusUI/Screens/TabScreens.swift")
-                .components(separatedBy: "struct ProgressOverviewView")[1].components(separatedBy: "struct PendingAreaRow")[0]
+                .components(separatedBy: "struct ProgressPeriodDetailView")[1].components(separatedBy: "struct PendingAreaRow")[0]
         }
     }
 

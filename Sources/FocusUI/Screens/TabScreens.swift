@@ -6,7 +6,9 @@ import FocusCore
 /// periods and the same aggregation as Home (`PeriodActivity`; this week equals the Home card) – with stepping back to
 /// earlier periods (never before the first stored activity, never into the future). Real training volume only: no
 /// score, streak or goal. What is not measured yet stays one honest card.
-struct ProgressOverviewView: View {
+/// Calendar periods (week · month · year) with paging back to earlier periods and the breakdown by exercise – since
+/// 04.11.2026 the detail page "Verlauf & Übungen" of the Progress dashboard (`ProgressOverviewView`).
+struct ProgressPeriodDetailView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var kind: CalendarPeriod.Kind = .week
@@ -26,7 +28,7 @@ struct ProgressOverviewView: View {
         let activity = model.periodActivity(period, now: now)
         ScrollView {
             VStack(alignment: .leading, spacing: FocusSpacing.m) {
-                ScreenHeader(title: "Fortschritt")
+                ScreenHeader(title: "Verlauf & Übungen")
                 kindSelector
                 navigation(period)
                 // 1 – Training activity (Sage Green): real active time only.
