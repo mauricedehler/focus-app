@@ -262,8 +262,22 @@ import Testing
         #expect(ui.contains("\"Veränderung seit dem ersten Test: \"") && ui.contains("Beschreibend, keine Bewertung"))
         // Pages behind the dashboard don't move sideways; the dashboard scrolls vertically only.
         #expect(ui.contains("ProgressInsightView(focus: focus).steadySideways()") && ui.contains("ProgressPeriodDetailView().steadySideways()")
-                && ui.contains("ProgressFocusDetailView(focus: focus, conditions: conditions).steadySideways()") && ui.contains("ScrollView(.vertical)"))
+                && ui.contains("ProgressFocusDetailView(focus: focus, conditions: conditions, earlierTest: earlierTest).steadySideways()") && ui.contains("ScrollView(.vertical)"))
         for verdict in ["verbessert", "Verbesserung", "verschlechtert", "besser geworden"] { #expect(!ui.contains("\"\(verdict)"), "\(verdict)") }
+    }
+
+    @Test func earlierTestsOfRetiredDrillsAreShownButNeverCountedAsTraining() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let ui = try String(contentsOf: root.appendingPathComponent("Sources/FocusUI/Progress/ProgressDashboardView.swift"), encoding: .utf8)
+        let model = try String(contentsOf: root.appendingPathComponent("Sources/FocusUI/AppModel.swift"), encoding: .utf8)
+        // The model keeps the retired sessions apart from the visible ones.
+        #expect(model.contains("retiredSessions = result.sessions.filter { !visibleIds.contains($0.id) }"))
+        // Only the attention-test card reads them; activity and goal use the visible sessions only.
+        #expect(ui.contains("return ProgressAnalytics.focus(sessions + model.retiredSessions)"))
+        #expect(ui.contains("ProgressAnalytics.activity(sessions, window: window)") && ui.contains("sessions: sessions, now: now)"))
+        #expect(!ui.contains("activity(sessions + model.retiredSessions") && !ui.contains("weeklyGoal(target: WeeklySessionGoal.target(from: storedGoal), sessions: sessions + "))
+        // They are labelled as coming from the earlier test.
+        #expect(ui.contains("Aus einem früheren Test der App"))
     }
 
     // MARK: Subjective state

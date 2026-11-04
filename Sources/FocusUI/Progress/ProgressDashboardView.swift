@@ -32,6 +32,7 @@ struct ProgressOverviewView: View {
         let goal = ProgressAnalytics.weeklyGoal(target: WeeklySessionGoal.target(from: storedGoal), sessions: sessions, now: now)
         let focus = focusOverview(sessions)
         let conditions = focusConditions(sessions, focus)
+        let earlierTest = ProgressFormat.isEarlierTest(focus, retired: model.retiredSessions)
         ZStack {
             ProgressBackdrop()
             // Vertical only: no horizontal bounce of the page.
@@ -43,7 +44,8 @@ struct ProgressOverviewView: View {
                     ProgressActivityTiles(activity: activity, comparison: comparison, windowTitle: kind.title)
                     ProgressGoalCard(goal: goal, edit: { showGoalEditor = true })
                     ProgressChartCard(activity: activity, metric: $chartMetric, info: { showChartInfo = true })
-                    ProgressMeasureCards(focus: focus, conditions: conditions, stress: ProgressAnalytics.perceivedStress(sessions)) {
+                    ProgressMeasureCards(focus: focus, conditions: conditions, earlierTest: earlierTest,
+                                         stress: ProgressAnalytics.perceivedStress(sessions)) {
                         showFocusDetails = true
                     }
                     ProgressLinkCard(symbol: "flask", title: "Wissenschaftlicher Einblick",
@@ -54,6 +56,9 @@ struct ProgressOverviewView: View {
                                      text: "Frühere Wochen, Monate und Jahre – aufgeschlüsselt nach Übungen.") { showDetails = true }
                 }
                 .padding(.horizontal, 18)
+                // The content is exactly as wide as the screen: every line wraps, nothing can push the scroll area wider
+                // (with Display Zoom a single long line made the whole page slide sideways).
+                .containerRelativeFrame(.horizontal)
                 .padding(.top, 12)
                 .padding(.bottom, 28)
             }
@@ -76,7 +81,7 @@ struct ProgressOverviewView: View {
         // and the back button remain).
         .navigationDestination(isPresented: $showInsight) { ProgressInsightView(focus: focus).steadySideways() }
         .navigationDestination(isPresented: $showDetails) { ProgressPeriodDetailView().steadySideways() }
-        .navigationDestination(isPresented: $showFocusDetails) { ProgressFocusDetailView(focus: focus, conditions: conditions).steadySideways() }
+        .navigationDestination(isPresented: $showFocusDetails) { ProgressFocusDetailView(focus: focus, conditions: conditions, earlierTest: earlierTest).steadySideways() }
         .sheet(isPresented: $showGoalEditor) { WeeklyGoalEditor(storedGoal: $storedGoal) }
         .sheet(isPresented: $showChartInfo) { ProgressChartInfo(metric: chartMetric, kind: kind) }
     }
@@ -87,14 +92,16 @@ struct ProgressOverviewView: View {
         // values (screenshots). Release builds always use the stored tests.
         if let sample = ProgressQCSample.focus(ProcessInfo.processInfo.environment["FOCUS_QC_FOCUSCARD"], now: now) { return sample }
         #endif
-        return ProgressAnalytics.focus(sessions)
+        // Attention tests of retired drills count here (stored measurements are never shown as missing); they never
+        // count as training activity.
+        return ProgressAnalytics.focus(sessions + model.retiredSessions)
     }
 
     private func focusConditions(_ sessions: [SessionRecord], _ focus: FocusOverview) -> FocusTestConditions? {
         #if DEBUG
         if let name = ProcessInfo.processInfo.environment["FOCUS_QC_FOCUSCARD"] { return ProgressQCSample.conditions(name) }
         #endif
-        return ProgressAnalytics.focusConditions(sessions, overview: focus)
+        return ProgressAnalytics.focusConditions(sessions + model.retiredSessions, overview: focus)
     }
 
     private var header: some View {
@@ -311,11 +318,15 @@ private struct ProgressActivityTiles: View {
             if let comparison {
                 Text(ProgressFormat.activityChange(comparison, windowTitle: windowTitle))
                     .ref(13, .regular, .footnote).foregroundStyle(Ref.text.opacity(0.75))
+                    .lineLimit(nil)
                     .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
             if activity.assessments + activity.primers > 0 {
                 Text(ProgressFormat.extras(activity)).ref(13, .regular, .footnote).foregroundStyle(Ref.text.opacity(0.6))
+                    .lineLimit(nil)
                     .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
     }
@@ -549,6 +560,8 @@ private struct ProgressChartCard: View {
 private struct ProgressMeasureCards: View {
     let focus: FocusOverview
     let conditions: FocusTestConditions?
+    /// The compared tests come from the earlier attention test of the app (no longer offered).
+    let earlierTest: Bool
     let stress: SubjectiveStateSummary
     let showDetails: () -> Void
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -568,7 +581,8 @@ private struct ProgressMeasureCards: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text("Fokus").ref(16, .semibold, .headline).foregroundStyle(Ref.text).accessibilityAddTraits(.isHeader)
                     if focus.storedTests > 0 {
-                        Text(ProgressFormat.focusCaption(focus)).ref(12, .regular, .caption1).foregroundStyle(Ref.text.opacity(0.65))
+                        Text(ProgressFormat.focusCaption(focus, earlierTest: earlierTest)).ref(12, .regular, .caption1).foregroundStyle(Ref.text.opacity(0.65))
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
             }
@@ -904,8 +918,17 @@ enum ProgressFormat {
             + (s.difference.map { " · Veränderung seit dem ersten Test: " + difference($0, s.measure.unit) } ?? "")
     }
 
-    static func focusCaption(_ f: FocusOverview) -> String {
-        switch f.comparableTests {
+    /// True when every compared test is a stored session of a retired drill (the earlier attention test of the app).
+    static func isEarlierTest(_ f: FocusOverview, retired: [SessionRecord]) -> Bool {
+        let ids = Set(f.series.flatMap { $0.points.map(\.sessionId) })
+        return !ids.isEmpty && ids.isSubset(of: Set(retired.map(\.id)))
+    }
+
+    static func focusCaption(_ f: FocusOverview, earlierTest: Bool = false) -> String {
+        if earlierTest {
+            return f.comparableTests == 1 ? "Aus einem früheren Test der App · 1 Test" : "Aus einem früheren Test der App · \(f.comparableTests) vergleichbare Tests"
+        }
+        return switch f.comparableTests {
         case 0: f.storedTests == 1 ? "Aufmerksamkeitstest · 1 Test gespeichert" : "Aufmerksamkeitstest · \(f.storedTests) Tests gespeichert"
         case 1: "Aufmerksamkeitstest · 1 Test (Ausgangswert)"
         default: "Aufmerksamkeitstest · \(f.comparableTests) vergleichbare Tests"
@@ -949,6 +972,7 @@ enum ProgressFormat {
 struct ProgressFocusDetailView: View {
     let focus: FocusOverview
     let conditions: FocusTestConditions?
+    var earlierTest = false
 
     var body: some View {
         ZStack {
@@ -956,6 +980,12 @@ struct ProgressFocusDetailView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     Text("Messung & Grenzen").ref(28, .bold, .title1, tracking: -0.4).foregroundStyle(Ref.text).accessibilityAddTraits(.isHeader)
+                    if earlierTest {
+                        card("Herkunft der Tests") {
+                            Text("Diese Messungen stammen aus einem früheren Aufmerksamkeitstest der App, der derzeit nicht angeboten wird. Sie bleiben gespeichert und werden hier unverändert gezeigt; neue Tests kommen erst mit einem neuen Aufmerksamkeitstest hinzu.")
+                                .ref(14, .regular, .subheadline).foregroundStyle(Ref.text.opacity(0.8)).fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
                     card("Messwerte") {
                         ForEach(focus.series) { s in
                             VStack(alignment: .leading, spacing: 3) {

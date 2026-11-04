@@ -10,6 +10,9 @@ public final class AppModel {
     public private(set) var sessions: [SessionRecord] = [] {
         didSet { weekActivityCache = nil; periodActivityCache = [:]; firstActivityCache = nil }   // new or changed sessions recompute
     }
+    /// Stored sessions of retired drills (hidden everywhere else, kept on disk). Read only by the Progress tab's attention-test
+    /// card, so earlier measurements are never shown as missing (04.11.2026). Never counted as training activity.
+    public private(set) var retiredSessions: [SessionRecord] = []
     public private(set) var unreadableFiles: [URL] = []
     public private(set) var loadError: String?
     public private(set) var userId: UUID?
@@ -92,6 +95,8 @@ public final class AppModel {
             let result = try repository.allSessions()
             // Only sessions of active drills are shown; retired sessions stay on disk untouched.
             sessions = SessionVisibility.visible(result.sessions, activeDrills: drillRegistry).reversed() // newest first
+            let visibleIds = Set(sessions.map(\.id))
+            retiredSessions = result.sessions.filter { !visibleIds.contains($0.id) }
             unreadableFiles = result.unreadable
             loadError = nil
             if !didCheckRecovery {
