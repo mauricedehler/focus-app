@@ -6,7 +6,7 @@ import FocusCore
 /// after a protocol change) or straight to the ready screen (instructions completed before). Local UI preference only.
 enum InstructionGate {
     enum Flow: Hashable {
-        case saccades(SaccadeMode), convergence, peripheral(PeripheralMode), stroop(StroopMode), vor(VORMode), pursuit(PursuitMode)
+        case saccades(SaccadeMode), convergence, nearFar, peripheral(PeripheralMode), stroop(StroopMode), vor(VORMode), pursuit(PursuitVariant)
         case gaze(GazeStabMode)
         case tongue(TongueVariant)
         case antiSaccade(AntiSaccadeMode)
@@ -45,11 +45,12 @@ enum InstructionGate {
         switch flow {
         case .saccades(let mode): SaccadeInstructions.steps(for: mode)
         case .convergence: ConvergenceIntro.steps
+        case .nearFar: NearFarIntro.steps
         case .peripheral(let mode): PeripheralIntro.steps[mode] ?? []
         case .stroop(let mode): StroopIntro.steps[mode] ?? []
         case .stroopNaming(let selection): StroopNamingIntro.steps(selection)
         case .vor(let mode): VORIntro.steps[mode] ?? []
-        case .pursuit(let mode): PursuitIntro.steps[mode] ?? []
+        case .pursuit(let variant): PursuitIntro.steps(variant)
         case .gaze(let mode): GazeStabIntro.steps[mode] ?? []
         case .tongue(let variant): TongueIntro.steps(variant)
         case .antiSaccade(let mode): AntiSaccadeIntro.steps[mode] ?? []
@@ -67,6 +68,9 @@ enum InstructionGate {
             return InstructionProtocol(drillId: PreciseSaccades.drillId, mode: mode.rawValue, drillVersion: PreciseSaccades.version, texts: texts)
         case .convergence:
             return InstructionProtocol(drillId: Convergence.drillId, mode: "single", drillVersion: Convergence.version, texts: texts)
+        case .nearFar:
+            return InstructionProtocol(drillId: Convergence.drillId, mode: ConvergenceVariant.nearFar.rawValue, drillVersion: Convergence.version,
+                                       texts: texts)
         case .peripheral(let mode):
             return InstructionProtocol(drillId: PeripheralAttention.drillId, mode: mode.rawValue, drillVersion: PeripheralAttention.version,
                                        texts: texts)
@@ -78,8 +82,9 @@ enum InstructionGate {
         case .vor(let mode):
             return InstructionProtocol(drillId: VORCancellation.drillId, mode: mode.rawValue, drillVersion: VORCancellation.version,
                                        texts: texts)
-        case .pursuit(let mode):
-            return InstructionProtocol(drillId: SmoothPursuit.drillId, mode: mode.rawValue, drillVersion: SmoothPursuit.version,
+        case .pursuit(let variant):
+            // The original modes keep their keys ("display" / "real-world").
+            return InstructionProtocol(drillId: SmoothPursuit.drillId, mode: variant.modeKey, drillVersion: SmoothPursuit.version,
                                        texts: texts)
         case .gaze(let mode):
             return InstructionProtocol(drillId: GazeStabilization.drillId, mode: mode.rawValue, drillVersion: GazeStabilization.version,
@@ -106,11 +111,12 @@ enum InstructionGate {
         switch flow {
         case .saccades(let mode): .saccadePreparation(mode)
         case .convergence: .convergenceInstructions
+        case .nearFar: .nearFarInstructions
         case .peripheral(let mode): .peripheralPreparation(mode)
         case .stroop(let mode): .stroopInstructions(mode)
         case .stroopNaming(let selection): .stroopNamingInstructions(selection)
         case .vor(let mode): .vorInstructions(mode)
-        case .pursuit(let mode): .pursuitInstructions(mode)
+        case .pursuit(let variant): .pursuitInstructions(variant)
         case .gaze(let mode): .gazeInstructions(mode)
         case .tongue(let variant): .tongueInstructions(variant)
         case .antiSaccade(let mode): .antiSaccadeInstructions(mode)
@@ -124,11 +130,12 @@ enum InstructionGate {
         switch flow {
         case .saccades(let mode): .saccadeReady(mode)
         case .convergence: .convergenceReady
+        case .nearFar: .nearFarReady
         case .peripheral(let mode): .peripheralReady(mode)
         case .stroop(let mode): .stroopReady(mode)
         case .stroopNaming(let selection): .stroopNamingReady(selection)
         case .vor(let mode): .vorReady(mode)
-        case .pursuit(let mode): .pursuitReady(mode)
+        case .pursuit(let variant): .pursuitReady(variant)
         case .gaze(let mode): .gazeReady(mode)
         case .tongue(let variant): .tongueReady(variant)
         case .antiSaccade(let mode): .antiSaccadeReady(mode)

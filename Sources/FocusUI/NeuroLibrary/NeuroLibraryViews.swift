@@ -77,7 +77,7 @@ enum NeuroQuickStart {
                 return InstructionGate.entryRoute(.saccades(m), sessions: sessions)
             }
         case Convergence.drillId:
-            return InstructionGate.entryRoute(.convergence)
+            return InstructionGate.entryRoute(session.nearFarFocus != nil ? .nearFar : .convergence)
         case PeripheralAttention.drillId:
             if let m = session.peripheralAttention?.modeId { return InstructionGate.entryRoute(.peripheral(m)) }
         case StroopClap.drillId:
@@ -88,7 +88,7 @@ enum NeuroQuickStart {
         case VORCancellation.drillId:
             if let m = session.vorCancellation?.modeId { return InstructionGate.entryRoute(.vor(m)) }
         case SmoothPursuit.drillId:
-            if let m = session.smoothPursuit?.modeId { return InstructionGate.entryRoute(.pursuit(m)) }
+            if let v = session.smoothPursuit?.configuration.variant { return InstructionGate.entryRoute(.pursuit(v)) }
         case GazeStabilization.drillId:
             if let m = session.gazeStabilization?.modeId { return InstructionGate.entryRoute(.gaze(m)) }
         case TongueCircles.drillId:

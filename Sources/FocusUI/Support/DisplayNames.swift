@@ -130,11 +130,11 @@ extension DrillDefinition {
     var modeCount: Int? {
         switch id {
         case PreciseSaccades.drillId: SaccadeMode.allCases.count
-        case Convergence.drillId: ConvergenceMode.allCases.count
+        case Convergence.drillId: ConvergenceVariant.allCases.count
         case PeripheralAttention.drillId: PeripheralMode.allCases.count
         case StroopClap.drillId: StroopMode.allCases.count
         case VORCancellation.drillId: VORMode.allCases.count
-        case SmoothPursuit.drillId: PursuitMode.allCases.count
+        case SmoothPursuit.drillId: PursuitVariant.allCases.count
         case GazeStabilization.drillId: GazeStabMode.allCases.count
         case TongueCircles.drillId: TongueVariant.allCases.count
         case AntiSaccades.drillId: AntiSaccadeMode.allCases.count

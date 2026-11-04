@@ -55,11 +55,11 @@ public enum TrainingExperience {
     public static func modeKey(of session: SessionRecord) -> String? {
         switch session.drill?.drillId {
         case PreciseSaccades.drillId: session.preciseSaccades?.modeId.rawValue
-        case Convergence.drillId: session.convergence.map { _ in "single" }
+        case Convergence.drillId: session.nearFarFocus != nil ? ConvergenceVariant.nearFar.rawValue : session.convergence.map { _ in "single" }
         case PeripheralAttention.drillId: session.peripheralAttention?.modeId.rawValue
         case StroopClap.drillId: session.stroopClap?.modeId.rawValue ?? session.stroopNaming?.variant.rawValue
         case VORCancellation.drillId: session.vorCancellation?.modeId.rawValue
-        case SmoothPursuit.drillId: session.smoothPursuit?.modeId.rawValue
+        case SmoothPursuit.drillId: session.smoothPursuit?.configuration.variant.modeKey
         case GazeStabilization.drillId: session.gazeStabilization?.modeId.rawValue
         case TongueCircles.drillId: session.tongueCircles?.variant.rawValue
         case AntiSaccades.drillId: session.antiSaccades?.modeId.rawValue

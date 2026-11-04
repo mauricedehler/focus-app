@@ -236,7 +236,7 @@ import Testing
     @Test func feedbackIsOptionalAndUnansweredStaysNil() throws {
         #expect(PursuitTexts.trackingQuestion == "Wie gut konntest du dem Ziel folgen?")
         #expect(PursuitTexts.strainQuestion == "Wie anstrengend war die Übung für deine Augen?")
-        #expect(PursuitTexts.complaintsQuestion == "Sind Beschwerden aufgetreten?")
+        #expect(PursuitTexts.complaintsQuestion == "Hast du Beschwerden bemerkt?")
         #expect(PursuitComplaint.allCases.map(PursuitTexts.name) == ["Augenmüdigkeit", "Unscharfes Sehen", "Kopfschmerzen", "Schwindel", "Andere Beschwerden"])
         let partial = PursuitFeedback(tracking: .good, eyeStrain: nil, complaints: [], complaintsAnswered: false, recordedAt: Fixtures.t0)
         let back = try FocusJSON.decoder().decode(PursuitFeedback.self, from: FocusJSON.encoder().encode(partial))

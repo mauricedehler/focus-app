@@ -153,6 +153,7 @@ final class PursuitSessionController {
         session?.smoothPursuit?.pauses.append(ConvergencePause(reason: reason, atActiveMs: engine.timeline.activeMs(atMs: now),
                                                                startedAtSessionMs: now, durationMs: nil))
         try? session?.lifecycle.interrupt(at: .now, sessionTimeMs: now, reason: reason)
+        storeActiveTime(engine.trainingActiveMs(atMs: now))             // exact time trained up to the pause
         syncDisplay()
         persist()
         stage = .paused(reason)
@@ -246,6 +247,21 @@ final class PursuitSessionController {
         }
         targetView?.render(trainingMs: f.trainingMs, progress: progress(f.trainingMs), visible: true)
         if f.remainingSeconds != remainingSeconds { remainingSeconds = f.remainingSeconds }
+        if let checkpointMs = engine.checkpoint(atMs: targetMs) { saveCheckpoint(checkpointMs) }
+    }
+
+    /// Recovery checkpoint (every full 5 s of active time): a process end keeps the time trained up to it; the session
+    /// is then ended as not completed by the existing recovery. Same file, same id – no second session.
+    private func saveCheckpoint(_ trainingMs: Double) {
+        storeActiveTime(trainingMs)
+        syncDisplay()
+        persist()
+    }
+
+    /// Active time in the record only grows (a checkpoint never undercuts the exact value saved at a pause).
+    private func storeActiveTime(_ ms: Double) {
+        guard let stored = session?.smoothPursuit?.activeTrainingMs else { return }
+        session?.smoothPursuit?.activeTrainingMs = max(stored, ms)
     }
 
     private func progress(_ trainingMs: Double) -> Double { trainingMs / engine.trainingDurationMs }
@@ -291,7 +307,8 @@ final class PursuitSessionController {
     private func syncDisplay() {
         guard let d = configuration.display else { return }
         session?.smoothPursuit?.display?.presentedTrainingMs = presentedTrainingMs
-        session?.smoothPursuit?.display?.presentedCycles = PursuitCycles.completed(presentedTrainingMs, cycleMs: d.cycleMs)
+        session?.smoothPursuit?.display?.presentedCycles = targetView?.trajectory?.completedCycles(atTrainingMs: presentedTrainingMs)
+            ?? PursuitCycles.completed(presentedTrainingMs, cycleMs: d.cycleMs)
         session?.smoothPursuit?.display?.rendering = frames.stats(preferredFramesPerSecond: d.preferredFramesPerSecond)
     }
 

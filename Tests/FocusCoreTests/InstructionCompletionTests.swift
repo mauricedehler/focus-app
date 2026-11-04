@@ -43,7 +43,9 @@ import Testing
         #expect(c.contains("Button(\"Überspringen\") { (onSkip ?? onFinish)() }"))
         #expect(c.contains("index == steps.count - 1 ? onFinish() : go(index + 1)"))     // completion only on the last step
         // All three entries go through the gate; the store is UserDefaults only, never part of a session.
-        #expect(try text("Sources/FocusUI/Convergence/ConvergenceViews.swift").contains("router.show(InstructionGate.entryRoute(.convergence))"))
+        // Neurodrill 02 opens its variant choice first; both variants then enter through the gate.
+        #expect(try text("Sources/FocusUI/Convergence/ConvergenceViews.swift").contains("router.show(.convergenceVariantSelection)"))
+        #expect(try text("Sources/FocusUI/NearFar/NearFarViews.swift").contains("router.show(InstructionGate.entryRoute(v == .nearFar ? .nearFar : .convergence))"))
         #expect(try text("Sources/FocusUI/Peripheral/PeripheralViews.swift").contains("router.show(InstructionGate.entryRoute(flow))"))
         // Präzise Sakkaden (adaptive entry, Step E3): the same gate, with the sessions for the stage.
         #expect(try text("Sources/FocusUI/Neuro/PreciseSaccadesViews.swift").contains("router.show(InstructionGate.entryRoute(flow, sessions: model.sessions))"))

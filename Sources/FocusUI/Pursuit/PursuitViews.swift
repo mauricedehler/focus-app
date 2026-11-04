@@ -16,6 +16,11 @@ struct PursuitSessionView: View {
     let configuration: PursuitModeConfiguration
 
     private var requiresLandscape: Bool { configuration.display?.orientation == .landscape }
+    /// Real-World Pursuit follows a thumb or an object; stored original sessions (no target) followed the own thumb.
+    private var realWorldInstruction: String {
+        if case .realWorld(let r) = configuration, r.target != nil { return "Folge dem Daumen oder Gegenstand mit den Augen." }
+        return "Folge deinem Daumen mit den Augen."
+    }
 
     var body: some View {
         GeometryReader { geometry in
@@ -97,7 +102,8 @@ struct PursuitSessionView: View {
                 displayControls(c)
             } else {
                 CountdownTrainingLayout(
-                    title: SmoothPursuit.name, instruction: "Folge deinem Daumen mit den Augen.",
+                    title: SmoothPursuit.name,
+                    instruction: realWorldInstruction,
                     timerText: timerText(c), isPreparation: c.countdown != nil,
                     progress: c.countdown == nil ? 1 - Double(c.remainingSeconds ?? 40) / (configuration.trainingDurationMs / 1000) : nil,
                     showsControls: !c.isPaused, onClose: { c.pause() }, onPause: { c.pause() })
@@ -188,7 +194,7 @@ struct PursuitCompletionView: View {
             VStack(alignment: .leading, spacing: FocusSpacing.screen) {
                 ResultHeader(arrival: true, activeSeconds: TrainingActivity.activeSeconds(session), completed: session.phase == .completed,
                              title: session.phase == .completed ? "Training abgeschlossen" : "Training beendet",
-                             subtitle: record.map { PursuitHistory.title($0.modeId) } ?? SmoothPursuit.name)
+                             subtitle: record.map { PursuitHistory.title(variant: $0.configuration.variant) } ?? SmoothPursuit.name)
                     .padding(.top, FocusSpacing.s)
                 FactsCard(facts: ArrivalFacts.trimmed(facts(record), completed: session.phase == .completed))
                 Text(record?.modeId == .display ? PursuitTexts.displayNoMeasurement : PursuitTexts.realWorldNoMeasurement)
@@ -244,9 +250,11 @@ struct PursuitCompletionView: View {
     }
 
     private func facts(_ r: PursuitRecord?) -> [(String, String)] {
-        var f = [("Trainingsmodus", r?.modeId.displayName ?? "–"),
+        var f = [("Variante", r.map { PursuitTexts.variantName($0.configuration.variant) } ?? "–"),
                  ("Aktive Trainingszeit", "\(Int(((r?.activeTrainingMs ?? 0) / 1000).rounded())) Sekunden")]
-        if let d = r?.display { f.append(("Dargestellte Bahn", "\(d.presentedCycles) von \(d.plannedCycles) liegenden Achten")) }
+        if let d = r?.display, let v = r?.configuration.variant {
+            f.append(("Dargestellte Bahn", "\(d.presentedCycles) von \(d.plannedCycles) " + PursuitTexts.cycleUnit(v, plural: true)))
+        }
         else { f.append(("Ausführung", "Selbstgesteuert, ohne Ton")) }
         return f
     }
@@ -260,9 +268,9 @@ struct PursuitHistoryView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: FocusSpacing.l) {
-                ForEach(PursuitMode.allCases, id: \.self) { mode in
-                    let entries = PursuitHistory.entries(model.sessions, mode: mode)
-                    SessionTimeline(title: PursuitHistory.title(mode), items: entries.map { e in
+                ForEach(PursuitVariant.allCases, id: \.self) { variant in
+                    let entries = PursuitHistory.entries(model.sessions, variant: variant)
+                    SessionTimeline(title: PursuitHistory.title(variant: variant), items: entries.map { e in
                         TimelineItem(id: e.id, date: e.date, title: PursuitHistory.summary(e), detail: nil, completed: e.completed,
                                      note: PursuitHistory.differsFromLatest(e, in: entries)
                                         ? "Andere Konfiguration – nicht direkt vergleichbar"
@@ -270,7 +278,7 @@ struct PursuitHistoryView: View {
                                      flagged: e.feedback?.reportedComplaints == true)
                     })
                 }
-                Text("Display- und Realitätsmodus werden getrennt geführt und nicht miteinander verglichen.")
+                Text(PursuitTexts.variantOverviewNote)
                     .focusFont(.statLabel).foregroundStyle(FocusColor.textMuted).fixedSize(horizontal: false, vertical: true)
             }
             .padding(.horizontal, FocusSpacing.screen)

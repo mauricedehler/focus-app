@@ -36,6 +36,12 @@ enum NeuroVisual: String, CaseIterable {
     case vor, vorThumb
     /// Unendlicher Daumen-Kreis: the lying figure eight with the moving dot (display); the thumb drawing it (real world).
     case infinity, infinityThumb
+    /// Smooth Pursuit 2.0: the oval of Variable Speed Tracking (closer dashes where the target is slow), the smooth
+    /// Lissajous 2:3 path of Directional Tracking, and Real-World Pursuit – a thumb on a gentle open arc (no fixed figure).
+    case pursuitOval, pursuitDirectional, pursuitRealWorld
+    /// Near-Far Focus: side view of an eye, a pen at about arm's length (near) and a distant object (far), the two gaze
+    /// lines (solid to the active target, dashed to the other).
+    case nearFar
     /// Blickstabilisation (VOR × 1): top view of the head turning left / right while the target stays still – the phone
     /// on a stand (display) or the still thumb (real world); side view of the head nodding with the target ahead.
     case gazeStab, gazeStabThumb, gazeStabNod
@@ -303,6 +309,10 @@ struct NeuroLineArtCanvas: View {
             case .vor: drawVOR(pen, thumb: false)
             case .vorThumb: drawVOR(pen, thumb: true)
             case .infinity: drawInfinity(pen, thumb: false)
+            case .pursuitOval: drawPursuitPath(pen, directional: false)
+            case .pursuitDirectional: drawPursuitPath(pen, directional: true)
+            case .pursuitRealWorld: drawPursuitRealWorld(pen)
+            case .nearFar: drawNearFar(pen)
             case .infinityThumb: drawInfinity(pen, thumb: true)
             case .gazeStab: drawGazeStab(pen, thumb: false)
             case .gazeStabThumb: drawGazeStab(pen, thumb: true)
@@ -1153,6 +1163,91 @@ struct NeuroLineArtCanvas: View {
             pen.glow(at: dot, radius: 16)
             pen.dot(dot, r: 5)
         }
+    }
+
+    // MARK: Smooth Pursuit 2.0 – oval with variable speed, smooth directional path, real-world arc
+
+    private func drawPursuitPath(_ pen: Pen, directional: Bool) {
+        let c = CGPoint(x: 140, y: 70), a = 104.0, b = 46.0
+        func point(_ ph: Double) -> CGPoint {
+            directional ? CGPoint(x: c.x + a * sin(2 * ph), y: c.y + b * sin(3 * ph + PursuitPath.directionalPhaseOffset))
+                        : CGPoint(x: c.x + a * sin(ph), y: c.y - b * cos(ph))
+        }
+        pen.stroke(Path { p in
+            for k in 0...240 {
+                let pt = point(Double(k) / 240 * 2 * .pi)
+                if k == 0 { p.move(to: pt) } else { p.addLine(to: pt) }
+            }
+        }, opacity: 0.18)
+        if directional {
+            pen.stroke(Path { p in
+                for k in 0...240 {
+                    let pt = point(Double(k) / 240 * 2 * .pi)
+                    if k == 0 { p.move(to: pt) } else { p.addLine(to: pt) }
+                }
+            }, opacity: 0.35, dash: [2, 4])
+        } else {
+            // Speed marks: dots spaced by the target's progress per time step – close where it is slow, wide where fast.
+            let m = PursuitPath.speedModulationDepth
+            var ph = 0.0
+            for k in 0..<44 {
+                pen.dot(point(ph), r: 1.4)
+                ph += 2 * .pi / 44 * (1 + m * sin(2 * .pi * Double(k) / 44))
+                if ph > 2 * .pi { break }
+            }
+        }
+        for ph in directional ? [0.35, 2.4] : [0.8, 3.9] {
+            let p0 = point(ph), p1 = point(ph + 0.06)
+            let ang = atan2(p1.y - p0.y, p1.x - p0.x)
+            for s in [-1.0, 1.0] { pen.line(p1, CGPoint(x: p1.x - 7 * cos(ang + s * 0.5), y: p1.y - 7 * sin(ang + s * 0.5)), opacity: 0.6) }
+        }
+        let dot = point(directional ? 1.0 : 1.3)
+        pen.glow(at: dot, radius: 16)
+        pen.dot(dot, r: 5)
+    }
+
+    private func drawPursuitRealWorld(_ pen: Pen) {
+        let arc = Path { p in p.move(to: CGPoint(x: 44, y: 92)); p.addCurve(to: CGPoint(x: 236, y: 60), control1: CGPoint(x: 100, y: 20),
+                                                                         control2: CGPoint(x: 170, y: 120)) }
+        pen.stroke(arc, opacity: 0.35, dash: [2, 4])
+        let dot = CGPoint(x: 140, y: 72)
+        pen.stroke(Path(roundedRect: CGRect(x: dot.x - 7, y: dot.y - 12, width: 14, height: 30), cornerRadius: 7))
+        pen.stroke(Path(roundedRect: CGRect(x: dot.x - 4.5, y: dot.y - 9, width: 9, height: 8), cornerRadius: 3), opacity: 0.7)
+        pen.glow(at: CGPoint(x: dot.x, y: dot.y - 5), radius: 12)
+        for (x, y, s) in [(222.0, 58.0, 1.0), (58.0, 86.0, -1.0)] {
+            pen.line(CGPoint(x: x, y: y), CGPoint(x: x - s * 7, y: y - 4), opacity: 0.6)
+            pen.line(CGPoint(x: x, y: y), CGPoint(x: x - s * 5, y: y + 6), opacity: 0.6)
+        }
+    }
+
+    // MARK: Near-Far Focus – eye, near pen, far object
+
+    private func drawNearFar(_ pen: Pen) {
+        let eye = CGPoint(x: 34, y: 74)
+        pen.stroke(Path { p in
+            p.move(to: CGPoint(x: eye.x - 10, y: eye.y)); p.addQuadCurve(to: CGPoint(x: eye.x + 12, y: eye.y), control: CGPoint(x: eye.x + 1, y: eye.y - 12))
+            p.addQuadCurve(to: CGPoint(x: eye.x - 10, y: eye.y), control: CGPoint(x: eye.x + 1, y: eye.y + 12))
+        })
+        pen.dot(CGPoint(x: eye.x + 4, y: eye.y), r: 3)
+        // Near: a pen held upright at about arm's length.
+        let near = CGPoint(x: 104, y: 74)
+        pen.stroke(Path(roundedRect: CGRect(x: near.x - 3.5, y: near.y - 26, width: 7, height: 52), cornerRadius: 3.5))
+        pen.glow(at: CGPoint(x: near.x, y: near.y - 8), radius: 10)
+        pen.dot(CGPoint(x: near.x, y: near.y - 8), r: 2.2)
+        pen.text("NAH", at: CGPoint(x: near.x, y: 118), size: 9, color: pen.tint)
+        // Far: a distant object (window frame / picture).
+        let far = CGPoint(x: 236, y: 70)
+        pen.stroke(Path(roundedRect: CGRect(x: far.x - 16, y: far.y - 22, width: 32, height: 40), cornerRadius: 3), opacity: 0.8)
+        pen.line(CGPoint(x: far.x - 16, y: far.y - 2), CGPoint(x: far.x + 16, y: far.y - 2), opacity: 0.4)
+        pen.dot(CGPoint(x: far.x, y: far.y - 12), r: 2.2)
+        pen.text("FERN", at: CGPoint(x: far.x, y: 118), size: 9, color: pen.tint)
+        pen.line(CGPoint(x: eye.x + 12, y: eye.y - 2), CGPoint(x: near.x - 4, y: near.y - 8), opacity: 0.75)
+        pen.line(CGPoint(x: eye.x + 12, y: eye.y + 1), CGPoint(x: far.x - 17, y: far.y - 12), opacity: 0.35, dash: [2, 4])
+        // Switch arrows between near and far.
+        pen.line(CGPoint(x: 150, y: 104), CGPoint(x: 196, y: 104), opacity: 0.5)
+        pen.line(CGPoint(x: 196, y: 104), CGPoint(x: 191, y: 101), opacity: 0.5)
+        pen.line(CGPoint(x: 150, y: 110), CGPoint(x: 196, y: 110), opacity: 0.5)
+        pen.line(CGPoint(x: 150, y: 110), CGPoint(x: 155, y: 113), opacity: 0.5)
     }
 
     // MARK: Physiologischer Seufzer – modelled breath curve (static; the animation is part of the session)

@@ -115,9 +115,8 @@ public struct RootView: View {
         case .vorSession(let configuration): VORSessionView(configuration: configuration)
         case .neuroDrill(SmoothPursuit.drillId): PursuitIntroductionView()
         case .pursuitModeSelection: PursuitModeSelectionView()
-        case .pursuitInstructions(let mode): PursuitInstructionsView(mode: mode)
-        case .pursuitReady(.display): PursuitDisplayReadyView()
-        case .pursuitReady(.realWorld): PursuitRealWorldReadyView()
+        case .pursuitInstructions(let variant): PursuitInstructionsView(variant: variant)
+        case .pursuitReady(let variant): PursuitReadyView(variant: variant)
         case .pursuitSession(let configuration): PursuitSessionView(configuration: configuration)
         case .neuroDrill(GazeStabilization.drillId): GazeStabIntroductionView()
         case .gazeModeSelection: GazeStabModeSelectionView()
@@ -147,6 +146,10 @@ public struct RootView: View {
         case .peripheralModeSelection: PeripheralModeSelectionView()
         case .convergenceInstructions: ConvergenceInstructionsView()
         case .convergenceReady: ConvergenceReadyView()
+        case .convergenceVariantSelection: ConvergenceVariantSelectionView()
+        case .nearFarInstructions: NearFarInstructionsView()
+        case .nearFarReady: NearFarReadyView()
+        case .nearFarSession(let configuration): NearFarSessionView(configuration: configuration)
         // Neuro Library 2.0, Step D: premium detail page (drills with an ExerciseProfile).
         case .neuroDrill(PreciseSaccades.drillId): ExerciseDetailView(profile: .saccades)
         // V7.5: an unknown drill id never opens another drill – a calm notice with the normal back navigation instead.
@@ -176,7 +179,8 @@ public struct RootView: View {
         case .peripheralSession(let configuration): PeripheralSessionView(configuration: configuration)
         #else
         case .routines, .breathworkLibrary, .breathworkCategory, .neuroArea, .neuroDrill, .neuroDrillHistory, .saccadeModeSelection, .saccadePreparation, .saccadeReady, .saccadeRemember, .saccadeSession, .convergenceSession,
-             .peripheralPreparation, .peripheralSession, .convergenceInstructions, .convergenceReady, .peripheralModeSelection,
+             .peripheralPreparation, .peripheralSession, .convergenceInstructions, .convergenceReady,
+             .convergenceVariantSelection, .nearFarInstructions, .nearFarReady, .nearFarSession, .peripheralModeSelection,
              .peripheralReady, .trash, .stroopModeSelection, .stroopInstructions, .stroopReady, .stroopSession,
              .stroopVariantSelection, .stroopMovementSelection, .stroopNamingInstructions, .stroopNamingReady, .stroopNamingSession,
              .vorModeSelection, .vorInstructions, .vorReady, .vorSession,
@@ -276,6 +280,10 @@ enum QCLaunch {
             case "remember": router.show(.saccadeRemember(mode))                          // Neuro Library 2.0 E4
             case "csteps": router.show(.convergenceInstructions)
             case "cready": router.show(.convergenceReady)
+            case "cvariants": router.show(.convergenceVariantSelection)
+            case "nfsteps": router.show(.nearFarInstructions)
+            case "nfready": router.show(.nearFarReady)
+            case "nfstart": router.show(.nearFarSession(NearFarConfiguration()))
             case "cstart": router.show(.convergenceSession(ConvergenceConfiguration()))   // QC only: result screen without taps
             case "pmodes": router.show(.peripheralModeSelection)
             case "psteps": router.show(.peripheralPreparation(PeripheralMode(rawValue: arg) ?? .display))
@@ -294,8 +302,8 @@ enum QCLaunch {
             case "vsteps": router.show(.vorInstructions(VORMode(rawValue: arg) ?? .display))
             case "vready": router.show(.vorReady(VORMode(rawValue: arg) ?? .display))
             case "imodes": router.show(.pursuitModeSelection)
-            case "isteps": router.show(.pursuitInstructions(PursuitMode(rawValue: arg) ?? .display))
-            case "iready": router.show(.pursuitReady(PursuitMode(rawValue: arg) ?? .display))
+            case "isteps": router.show(.pursuitInstructions(PursuitVariant.of(modeKey: arg) ?? PursuitVariant(rawValue: arg) ?? .infinity))
+            case "iready": router.show(.pursuitReady(PursuitVariant.of(modeKey: arg) ?? PursuitVariant(rawValue: arg) ?? .infinity))
             case "gmodes": router.show(.gazeModeSelection)
             case "tmodes": router.show(.tongueVariantSelection)
             case "amodes": router.show(.antiSaccadeModeSelection)

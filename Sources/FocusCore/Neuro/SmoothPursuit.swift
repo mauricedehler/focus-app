@@ -6,6 +6,13 @@ import Foundation
 // - Real-world mode: the user draws a slow lying eight in the air with the own thumb and follows it with the eyes; the app
 //   only provides the time frame (silent – no audio guide asset exists yet).
 //
+// Smooth Pursuit 2.0 (`PursuitVariant`): four variants under the same drill id – 01 Infinity Tracking (the original
+// display eight, unchanged), 02 Variable Speed Tracking (45 s, oval, speed changes gradually between slow and moderate),
+// 03 Directional Tracking (45 s, a smooth Lissajous path with gentle direction changes – no jumps between target
+// positions, so it stays a pursuit task) and 04 Real-World Pursuit (60 s, a slowly moved thumb or object, self-paced; the
+// successor of the original real-world mode under the same mode id). Every target position is still computed from the
+// active training time only.
+//
 // Scientific limit: eye movements are not measured – no pursuit gain, no catch-up saccades, no measure of sustained
 // attention, no brain-area activation, no DMN reduction, no effect on digital eye strain, no medical efficacy.
 
@@ -91,6 +98,8 @@ public struct PursuitDisplayConfiguration: Codable, Sendable, Hashable {
     public var targetColorHex: String
     public var coreColorHex: String
     public var geometry: PursuitGeometry
+    /// Path of the target. nil = the original lying eight (stored configurations of the original mode have no key).
+    public var path: PursuitPath?
     /// Requested display-link rate (the real rate depends on the device and is observed, not guaranteed).
     public var preferredFramesPerSecond: Int
     public var orientation: SaccadeOrientation
@@ -98,7 +107,7 @@ public struct PursuitDisplayConfiguration: Codable, Sendable, Hashable {
     public init(trainingDurationSeconds: Double = 40, preparationSeconds: Int = 3, relaxationSeconds: Int = 10,
                 cycleSeconds: Double = 40.0 / 6.0, targetDiameterPoints: Double = 24, coreDiameterPoints: Double = 4,
                 targetColorHex: String = "#77DD77", coreColorHex: String = "#0B1A0E", geometry: PursuitGeometry = .init(),
-                preferredFramesPerSecond: Int = 120, orientation: SaccadeOrientation = .landscape) {
+                preferredFramesPerSecond: Int = 120, orientation: SaccadeOrientation = .landscape, path: PursuitPath? = nil) {
         self.trainingDurationSeconds = trainingDurationSeconds
         self.preparationSeconds = preparationSeconds
         self.relaxationSeconds = relaxationSeconds
@@ -110,8 +119,10 @@ public struct PursuitDisplayConfiguration: Codable, Sendable, Hashable {
         self.geometry = geometry
         self.preferredFramesPerSecond = preferredFramesPerSecond
         self.orientation = orientation
+        self.path = path
     }
 
+    public var pathKind: PursuitPath { path ?? .infinity }
     public var cycleMs: Double { cycleSeconds * 1000 }
     public var plannedCycles: Int { PursuitCycles.completed(trainingDurationSeconds * 1000, cycleMs: cycleMs) }
 }
@@ -129,13 +140,74 @@ public struct PursuitRealWorldConfiguration: Codable, Sendable, Hashable {
     public var preparationSeconds: Int
     public var relaxationSeconds: Int
     public var audio: PursuitAudio
+    /// What the eyes follow. nil = the original protocol (own thumb drawing a lying eight, 40 s).
+    public var target: PursuitRealWorldTarget?
 
     public init(trainingDurationSeconds: Double = 40, preparationSeconds: Int = 3, relaxationSeconds: Int = 10,
-                audio: PursuitAudio = .silent) {
+                audio: PursuitAudio = .silent, target: PursuitRealWorldTarget? = nil) {
         self.trainingDurationSeconds = trainingDurationSeconds
         self.preparationSeconds = preparationSeconds
         self.relaxationSeconds = relaxationSeconds
         self.audio = audio
+        self.target = target
+    }
+}
+
+public enum PursuitRealWorldTarget: String, Codable, Sendable, CaseIterable {
+    /// Real-World Pursuit: a slowly moved thumb or object, any smooth path, self-paced.
+    case thumbOrObject = "thumb-or-object"
+}
+
+// MARK: Variants (Smooth Pursuit 2.0)
+
+/// Path of the display target. All paths are smooth and computed from the active training time.
+public enum PursuitPath: String, Codable, Sendable, CaseIterable {
+    /// Lying eight (Lissajous 1:2), constant phase speed – the original.
+    case infinity
+    /// Oval; the phase speed changes gradually (sine) between slow and moderate – no jump in speed.
+    case variableSpeedOval = "variable-speed-oval"
+    /// Lissajous 2:3 (x = sin 2φ, y = sin 3φ): continuous closed path with gentle direction changes – no jump in position,
+    /// no standstill, no cusp.
+    case smoothDirectional = "smooth-directional"
+
+    /// Variable speed: relative speed 1 ± depth (0.5 … 1.5 of the mean speed), one full speed wave per period.
+    public static let speedModulationDepth = 0.5
+    public static let speedModulationPeriodSeconds = 15.0
+    /// Directional: phase offset of the vertical component. 0 keeps the speed above zero everywhere (≈ 0.4 × mean) and
+    /// starts in the centre; π/4 or 3π/4 would make both velocity components vanish together – a cusp where the target
+    /// stops and reverses by 180°.
+    public static let directionalPhaseOffset = 0.0
+}
+
+/// The four variants of the module (training overview). Infinity Tracking and Real-World Pursuit keep the mode ids of
+/// the original modes ("display" / "real-world"), so their instructions, history and adaptive keys continue.
+public enum PursuitVariant: String, Codable, Sendable, CaseIterable {
+    case infinity
+    case variableSpeed = "variable-speed"
+    case directional
+    case realWorld = "real-world"
+
+    public var number: Int { (Self.allCases.firstIndex(of: self) ?? 0) + 1 }
+    public var mode: PursuitMode { self == .realWorld ? .realWorld : .display }
+
+    /// Key of the instructions and the adaptive navigation (the two original modes keep theirs).
+    public var modeKey: String {
+        switch self {
+        case .infinity: PursuitMode.display.rawValue
+        case .realWorld: PursuitMode.realWorld.rawValue
+        case .variableSpeed, .directional: rawValue
+        }
+    }
+
+    public static func of(modeKey key: String) -> PursuitVariant? { allCases.first { $0.modeKey == key } }
+
+    public var configuration: PursuitModeConfiguration {
+        switch self {
+        case .infinity: .display(PursuitDisplayConfiguration())
+        case .variableSpeed: .display(PursuitDisplayConfiguration(trainingDurationSeconds: 45, cycleSeconds: 7.5, path: .variableSpeedOval))
+        case .directional: .display(PursuitDisplayConfiguration(trainingDurationSeconds: 45, cycleSeconds: 15, path: .smoothDirectional))
+        case .realWorld: .realWorld(PursuitRealWorldConfiguration(trainingDurationSeconds: 60, target: .thumbOrObject))
+        }
     }
 }
 
@@ -175,6 +247,20 @@ public enum PursuitModeConfiguration: Codable, Sendable, Hashable {
         if case .display(let c) = self { return c }
         return nil
     }
+
+    /// Variant of a (stored) configuration: the original display eight → Infinity Tracking, every real-world
+    /// configuration → Real-World Pursuit (also the original 40 s thumb eight).
+    public var variant: PursuitVariant {
+        switch self {
+        case .realWorld: .realWorld
+        case .display(let c):
+            switch c.pathKind {
+            case .infinity: .infinity
+            case .variableSpeedOval: .variableSpeed
+            case .smoothDirectional: .directional
+            }
+        }
+    }
 }
 
 // MARK: Trajectory
@@ -189,6 +275,8 @@ public struct PursuitTrajectory: Sendable, Hashable {
     public let amplitudeX: Double
     public let amplitudeY: Double
     public let cycleMs: Double
+    public let path: PursuitPath
+    public let trainingDurationMs: Double
 
     /// nil if the rect cannot hold the target at all.
     public init?(width: Double, height: Double, configuration c: PursuitDisplayConfiguration) {
@@ -203,18 +291,39 @@ public struct PursuitTrajectory: Sendable, Hashable {
         amplitudeX = min(width * c.geometry.amplitudeXFraction, c.geometry.maxAmplitudeXPoints, maxX)
         amplitudeY = min(height * c.geometry.amplitudeYFraction, c.geometry.maxAmplitudeYPoints, maxY)
         cycleMs = c.cycleMs
+        path = c.pathKind
+        trainingDurationMs = c.trainingDurationSeconds * 1000
+    }
+
+    /// Phase (radians) at active training time `t` (ms). Constant speed 2π·t/T for the eight and the directional path;
+    /// the variable-speed oval integrates the speed 2π/T·(1 + m·sin(2π·t/P)):
+    /// phase = 2π·t/T + m·P/T·(1 − cos(2π·t/P)) – continuous with a continuous speed (no jump).
+    public func phase(atTrainingMs t: Double) -> Double {
+        let time = t.isFinite ? max(0, t) : 0
+        let base = 2 * Double.pi * time / cycleMs
+        guard path == .variableSpeedOval else { return base }
+        let m = PursuitPath.speedModulationDepth, p = PursuitPath.speedModulationPeriodSeconds * 1000
+        return base + m * p / cycleMs * (1 - cos(2 * Double.pi * time / p))
     }
 
     /// Position (points, origin top left) at active training time `t` (ms):
-    /// phase = 2π·t/T, x = A·sin(phase), y = B·sin(2·phase). t = 0, T/2, T … → centre.
+    /// eight: x = A·sin(φ), y = B·sin(2φ) (t = 0, T/2, T … → centre) · oval: x = A·sin(φ), y = −B·cos(φ) (starts at the top)
+    /// · directional: x = A·sin(2φ), y = B·sin(3φ) (starts in the centre).
     public func position(atTrainingMs t: Double) -> (x: Double, y: Double) {
-        let time = t.isFinite ? max(0, t) : 0
-        let phase = 2 * Double.pi * time / cycleMs
-        return (centerX + amplitudeX * sin(phase), centerY + amplitudeY * sin(2 * phase))
+        let phase = phase(atTrainingMs: t)
+        switch path {
+        case .infinity: return (centerX + amplitudeX * sin(phase), centerY + amplitudeY * sin(2 * phase))
+        case .variableSpeedOval: return (centerX + amplitudeX * sin(phase), centerY - amplitudeY * cos(phase))
+        case .smoothDirectional:
+            return (centerX + amplitudeX * sin(2 * phase), centerY + amplitudeY * sin(3 * phase + PursuitPath.directionalPhaseOffset))
+        }
     }
 
-    /// Completed full eights (both loops) after `t` ms.
-    public func completedCycles(atTrainingMs t: Double) -> Int { PursuitCycles.completed(t, cycleMs: cycleMs) }
+    /// Completed full cycles of the path after `t` ms (from the phase, so also exact for the variable speed).
+    public func completedCycles(atTrainingMs t: Double) -> Int {
+        guard path == .variableSpeedOval else { return PursuitCycles.completed(t, cycleMs: cycleMs) }
+        return Int((phase(atTrainingMs: t) / (2 * Double.pi) + 1e-9).rounded(.down))
+    }
 }
 
 // MARK: Session timing engine
@@ -250,6 +359,10 @@ public struct PursuitSessionEngine: Sendable {
     public private(set) var trainingStarted = false
     public private(set) var lastCountdown: Int?
     public private(set) var audioCues: [PursuitAudioCue] = []
+    /// Active training time of the last checkpoint (see `checkpoint(atMs:)`).
+    public private(set) var lastCheckpointMs = 0.0
+    /// Autosave interval of the running training (active time). A process end loses at most this much.
+    public static let checkpointIntervalMs = 5_000.0
 
     public init(configuration: PursuitModeConfiguration) {
         preparationMs = configuration.preparationMs
@@ -291,6 +404,19 @@ public struct PursuitSessionEngine: Sendable {
             }
         }
         return events
+    }
+
+    /// Active training time to autosave now, or nil. Due once per full `checkpointIntervalMs` of running training, rounded
+    /// down to that full step – never more than was actually trained, never during preparation, a pause or after the end
+    /// (the end is saved by itself). One write per step, not per frame.
+    public mutating func checkpoint(atMs ms: Double) -> Double? {
+        guard trainingStarted, !isFinished, !isAborted, !timeline.isPaused else { return nil }
+        let t = trainingActiveMs(atMs: ms)
+        guard t < trainingDurationMs else { return nil }
+        let step = (t / Self.checkpointIntervalMs + 1e-9).rounded(.down) * Self.checkpointIntervalMs
+        guard step > lastCheckpointMs else { return nil }
+        lastCheckpointMs = step
+        return step
     }
 
     public func frame(atMs ms: Double) -> PursuitFrame {
@@ -475,6 +601,7 @@ public enum PursuitHistory {
         public let id: UUID
         public let date: Date
         public let mode: PursuitMode
+        public let variant: PursuitVariant
         public let activeSeconds: Double
         public let completed: Bool
         public let presentedCycles: Int?
@@ -485,11 +612,26 @@ public enum PursuitHistory {
     public static func entries(_ sessions: [SessionRecord], mode: PursuitMode) -> [Entry] {
         sessions.compactMap { s -> Entry? in
             guard s.drill?.drillId == SmoothPursuit.drillId, let r = s.smoothPursuit, r.modeId == mode else { return nil }
-            return Entry(id: s.id, date: s.createdAt, mode: r.modeId, activeSeconds: r.activeTrainingMs / 1000,
+            return Entry(id: s.id, date: s.createdAt, mode: r.modeId, variant: r.configuration.variant, activeSeconds: r.activeTrainingMs / 1000,
                          completed: s.phase == .completed, presentedCycles: r.display?.presentedCycles,
                          comparabilityKey: r.comparabilityKey, feedback: r.feedback)
         }
         .sorted { $0.date > $1.date }
+    }
+
+    /// Sessions of one variant (stored sessions of the original modes belong to Infinity Tracking / Real-World Pursuit).
+    public static func entries(_ sessions: [SessionRecord], variant: PursuitVariant) -> [Entry] {
+        sessions.compactMap { s -> Entry? in
+            guard s.drill?.drillId == SmoothPursuit.drillId, let r = s.smoothPursuit, r.configuration.variant == variant else { return nil }
+            return Entry(id: s.id, date: s.createdAt, mode: r.modeId, variant: r.configuration.variant, activeSeconds: r.activeTrainingMs / 1000,
+                         completed: s.phase == .completed, presentedCycles: r.display?.presentedCycles,
+                         comparabilityKey: r.comparabilityKey, feedback: r.feedback)
+        }
+        .sorted { $0.date > $1.date }
+    }
+
+    public static func title(variant: PursuitVariant) -> String {
+        String(format: "%02d ", variant.number) + PursuitTexts.variantName(variant)
     }
 
     public static func title(_ mode: PursuitMode) -> String {
@@ -500,7 +642,12 @@ public enum PursuitHistory {
     public static func summary(_ e: Entry) -> String {
         let duration = "\(Int(e.activeSeconds.rounded())) Sekunden"
         if e.mode == .display, let n = e.presentedCycles {
-            return "\(duration) · \(n) \(n == 1 ? "vollständige Acht" : "vollständige Achten") dargestellt"
+            let unit: (String, String) = switch e.variant {
+            case .variableSpeed: ("vollständige Runde", "vollständige Runden")
+            case .directional: ("vollständiger Bahndurchlauf", "vollständige Bahndurchläufe")
+            case .infinity, .realWorld: ("vollständige Acht", "vollständige Achten")
+            }
+            return "\(duration) · \(n) \(n == 1 ? unit.0 : unit.1) dargestellt"
         }
         return duration + " · Selbstgesteuert"
     }
@@ -568,7 +715,7 @@ public enum PursuitTexts {
     /// Feedback (spec).
     public static let trackingQuestion = "Wie gut konntest du dem Ziel folgen?"
     public static let strainQuestion = "Wie anstrengend war die Übung für deine Augen?"
-    public static let complaintsQuestion = "Sind Beschwerden aufgetreten?"
+    public static let complaintsQuestion = "Hast du Beschwerden bemerkt?"
     public static let noComplaints = "Keine"
 
     /// Seconds for display, German decimal comma, at most one decimal: 8 → "8", 6.667 → "6,7".

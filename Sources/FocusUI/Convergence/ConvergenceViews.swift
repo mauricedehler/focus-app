@@ -37,7 +37,7 @@ struct ConvergencePreparationView: View {
             tiles: ConvergenceIntro.tiles,
             description: ConvergenceInstructions.subtitle,
             note: ConvergenceInstructions.noMeasurement,
-            onPrepare: { router.show(InstructionGate.entryRoute(.convergence)) },
+            onPrepare: { router.show(.convergenceVariantSelection) },
             onHistory: { router.show(.neuroDrillHistory(Convergence.drillId)) }, drillId: Convergence.drillId)
     }
 }
@@ -230,12 +230,21 @@ struct ConvergenceHistoryView: View {
 
     var body: some View {
         ScrollView {
-            SessionTimeline(title: Convergence.name, items: ConvergenceHistory.entries(model.sessions).map { e in
-                TimelineItem(id: e.id, date: e.date, title: ConvergenceHistory.summary(activeSeconds: e.activeSeconds), detail: nil,
-                             completed: e.completed,
-                             note: e.feedback?.fixation.map { "Fixation laut Selbstauskunft: \($0.displayName)" },
-                             flagged: e.feedback?.reportedSymptoms == true)
-            })
+            VStack(alignment: .leading, spacing: FocusSpacing.l) {
+                SessionTimeline(title: "01 " + Convergence.name, items: ConvergenceHistory.entries(model.sessions).map { e in
+                    TimelineItem(id: e.id, date: e.date, title: ConvergenceHistory.summary(activeSeconds: e.activeSeconds), detail: nil,
+                                 completed: e.completed,
+                                 note: e.feedback?.fixation.map { "Fixation laut Selbstauskunft: \($0.displayName)" },
+                                 flagged: e.feedback?.reportedSymptoms == true)
+                })
+                SessionTimeline(title: "02 " + NearFarTexts.name, items: NearFarHistory.entries(model.sessions).map { e in
+                    TimelineItem(id: e.id, date: e.date, title: NearFarHistory.summary(e), detail: nil, completed: e.completed,
+                                 note: e.feedback?.comfort.map { "Wechsel laut Selbstauskunft: \(NearFarTexts.name($0))" },
+                                 flagged: e.feedback?.reportedSymptoms == true)
+                })
+                Text(NearFarTexts.overviewNote)
+                    .focusFont(.statLabel).foregroundStyle(FocusColor.textMuted).fixedSize(horizontal: false, vertical: true)
+            }
             .padding(.horizontal, FocusSpacing.screen)
             .padding(.vertical, FocusSpacing.m)
         }

@@ -120,6 +120,23 @@ struct NeuroSessionDetail {
             safetyText = "Mach eine Pause und steigere das Training nicht. Bei anhaltenden oder ausgeprägten Beschwerden lass sie bitte medizinisch abklären."
             noMeasurement = SaccadeTexts.noMeasurement
             usesDisplay = r.modeId == .display
+        } else if let r = s.nearFarFocus {
+            drillName = "\(Convergence.name) – \(NearFarTexts.name)"
+            mode = "Realitätsmodus"
+            training = [("Variante", "\(NearFarTexts.name) · \(NearFarTexts.subtitle)"), ("Status", status),
+                        ("Aktive Trainingszeit", SessionDetailText.seconds(r.activeTrainingMs)),
+                        ("Geplante Dauer", SessionDetailText.seconds(r.plannedDurationSeconds * 1000)),
+                        ("Abgeschlossene Zyklen", "\(r.completedCycles) von \(r.configuration.cycles)"),
+                        ("Pausen", Self.pauses(r.pauses.count))]
+            task = nil
+            selfReport = r.feedback.map { f in
+                [("Wechsel zwischen Nah und Fern", f.comfort.map(NearFarTexts.name) ?? "Nicht beantwortet"),
+                 ("Beschwerden", Self.symptoms(f.symptomsAnswered, f.symptoms.map(\.displayName)))]
+            }
+            reportedSymptoms = r.feedback?.reportedSymptoms ?? false
+            safetyText = NearFarTexts.complaintNotice
+            noMeasurement = NearFarTexts.noMeasurement
+            usesDisplay = false
         } else if let r = s.convergence {
             drillName = Convergence.name
             mode = "Realitätsmodus"
@@ -242,15 +259,15 @@ struct NeuroSessionDetail {
             noMeasurement = r.modeId == .display ? VORTexts.motionOnly : VORTexts.realWorldNoMeasurement
             usesDisplay = r.modeId == .display
         } else if let r = s.smoothPursuit {
-            drillName = PursuitHistory.title(r.modeId)
-            mode = r.modeId.displayName
+            drillName = PursuitHistory.title(variant: r.configuration.variant)
+            mode = PursuitTexts.variantName(r.configuration.variant)
             training = [("Trainingsmodus", mode), ("Status", status),
                         ("Aktive Trainingszeit", SessionDetailText.seconds(r.activeTrainingMs)),
                         ("Geplante Dauer", SessionDetailText.seconds(r.plannedDurationSeconds * 1000)),
                         ("Pausen", Self.pauses(r.pauses.count))]
                 + Self.relaxation(r.relaxation)
             if let d = r.display {
-                var t = [("Dargestellte Bahn", "\(d.presentedCycles) von \(d.plannedCycles) liegenden Achten"),
+                var t = [("Dargestellte Bahn", "\(d.presentedCycles) von \(d.plannedCycles) " + PursuitTexts.cycleUnit(r.configuration.variant, plural: true)),
                          ("Zyklusdauer", "\(PursuitTexts.seconds(d.cycleMs / 1000)) Sekunden")]
                 if let rate = d.rendering?.observedRateHz {
                     t.append(("Beobachtete Bildrate", "\(Int(rate.rounded())) Hz"))

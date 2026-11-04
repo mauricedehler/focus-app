@@ -116,6 +116,9 @@ public struct SessionRecord: Codable, Sendable, Hashable, Identifiable {
     public var preciseSaccades: PreciseSaccadesRecord?
     /// Konvergenz & Divergenz: configuration, time frame, pauses, relaxation and self-report. Optional.
     public var convergence: ConvergenceRecord?
+    /// Konvergenz & Divergenz, variant Near-Far Focus: protocol, time frame, pauses, phases, tones and self-report. No
+    /// accommodation, vergence or visual acuity value. Optional (absent in older sessions).
+    public var nearFarFocus: NearFarRecord?
     /// Peripheres Sehen & Peripheres Tippen: mode, time frame, display targets and touches, relaxation, self-report. Optional.
     public var peripheralAttention: PeripheralAttentionRecord?
     /// Stroop-Klatschen: mode, configuration, seed and sequence, trials (display) or paced presentations (real world),

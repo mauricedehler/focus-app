@@ -28,6 +28,11 @@ public enum AppRoute: Hashable, Sendable {
     /// Konvergenz & Divergenz: instructions (UNDERSTAND) and ready screen.
     case convergenceInstructions
     case convergenceReady
+    /// Neurodrill 02 variants: overview (after DISCOVER), Near-Far Focus instructions, ready screen and session.
+    case convergenceVariantSelection
+    case nearFarInstructions
+    case nearFarReady
+    case nearFarSession(NearFarConfiguration)
     /// Peripheres Sehen & Peripheres Tippen: preparation of one mode, then the training.
     /// Peripheres Sehen & Tippen: mode selection (after the introduction), instructions of a mode, ready screen.
     case peripheralModeSelection
@@ -54,8 +59,8 @@ public enum AppRoute: Hashable, Sendable {
     case vorSession(VORModeConfiguration)
     /// Unendlicher Daumen-Kreis: mode selection, instructions of a mode, ready screen, then the session.
     case pursuitModeSelection
-    case pursuitInstructions(PursuitMode)
-    case pursuitReady(PursuitMode)
+    case pursuitInstructions(PursuitVariant)
+    case pursuitReady(PursuitVariant)
     case pursuitSession(PursuitModeConfiguration)
     /// Blickstabilisation (VOR × 1): mode selection, instructions of a mode, ready screen (audio choice), then the session.
     case gazeModeSelection
