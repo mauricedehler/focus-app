@@ -260,6 +260,9 @@ import Testing
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let ui = try String(contentsOf: root.appendingPathComponent("Sources/FocusUI/Progress/ProgressDashboardView.swift"), encoding: .utf8)
         #expect(ui.contains("\"Veränderung seit dem ersten Test: \"") && ui.contains("Beschreibend, keine Bewertung"))
+        // Pages behind the dashboard don't move sideways; the dashboard scrolls vertically only.
+        #expect(ui.contains("ProgressInsightView(focus: focus).steadySideways()") && ui.contains("ProgressPeriodDetailView().steadySideways()")
+                && ui.contains("ProgressFocusDetailView(focus: focus, conditions: conditions).steadySideways()") && ui.contains("ScrollView(.vertical)"))
         for verdict in ["verbessert", "Verbesserung", "verschlechtert", "besser geworden"] { #expect(!ui.contains("\"\(verdict)"), "\(verdict)") }
     }
 

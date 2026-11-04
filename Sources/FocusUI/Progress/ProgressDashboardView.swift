@@ -34,7 +34,8 @@ struct ProgressOverviewView: View {
         let conditions = focusConditions(sessions, focus)
         ZStack {
             ProgressBackdrop()
-            ScrollView {
+            // Vertical only: no horizontal bounce of the page.
+            ScrollView(.vertical) {
                 VStack(alignment: .leading, spacing: 16) {
                     header
                     ProgressWindowPicker(kind: $kind) { offset = 0 }
@@ -57,6 +58,7 @@ struct ProgressOverviewView: View {
                 .padding(.bottom, 28)
             }
             .scrollIndicators(.hidden)
+            .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
         }
         .referenceTimeRefresh($now)
         .preferredColorScheme(.dark)
@@ -70,9 +72,11 @@ struct ProgressOverviewView: View {
             }
         }
         #endif
-        .navigationDestination(isPresented: $showInsight) { ProgressInsightView(focus: focus) }
-        .navigationDestination(isPresented: $showDetails) { ProgressPeriodDetailView() }
-        .navigationDestination(isPresented: $showFocusDetails) { ProgressFocusDetailView(focus: focus, conditions: conditions) }
+        // The pages behind the dashboard stay steady sideways (no drag-back from anywhere on the content; the edge swipe
+        // and the back button remain).
+        .navigationDestination(isPresented: $showInsight) { ProgressInsightView(focus: focus).steadySideways() }
+        .navigationDestination(isPresented: $showDetails) { ProgressPeriodDetailView().steadySideways() }
+        .navigationDestination(isPresented: $showFocusDetails) { ProgressFocusDetailView(focus: focus, conditions: conditions).steadySideways() }
         .sheet(isPresented: $showGoalEditor) { WeeklyGoalEditor(storedGoal: $storedGoal) }
         .sheet(isPresented: $showChartInfo) { ProgressChartInfo(metric: chartMetric, kind: kind) }
     }
