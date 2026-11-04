@@ -237,9 +237,10 @@ struct BreathworkCategoryView: View {
             }
         }
         .preferredColorScheme(.dark)
-        // The system back button floats over the photo; swipe back keeps working.
+        // The system back button floats over the photo; back by edge swipe or button. The page itself stays steady sideways.
         .toolbarBackground(.hidden, for: .navigationBar)
         .navigationBarTitleDisplayMode(.inline)
+        .steadySideways()
     }
 
     /// The area's photo across the top with a long, soft fade into the page tone; number, title and purpose sit on the

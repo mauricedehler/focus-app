@@ -26,6 +26,9 @@ struct BreathworkHomeView: View {
         /// The header photo: 1290 × 1096 px; its gold line sits at 59 % of the height.
         static let headerAspect: CGFloat = 1096 / 1290
         static let headerContentStart: CGFloat = 0.66
+        /// The whole page sits a little lower (04.11.2026): the photo starts this far down; above it, behind the status bar,
+        /// a soft blurred continuation of the same photo – no edge, no upscaling of the photo itself.
+        static let headerDrop: CGFloat = 24
     }
 
     @MainActor static let header: UIImage? = Bundle.module.path(forResource: "bwk-header", ofType: "jpg").flatMap { UIImage(contentsOfFile: $0) }
@@ -46,13 +49,10 @@ struct BreathworkHomeView: View {
                                 router.show(.breathworkLibrary)
                             }
                             VStack(spacing: Metrics.cardGap) {
+                                // Each card opens its area – the folder with its exercises (04.11.2026), never a session directly.
                                 ForEach(BreathProtocolCard.all) { card in
-                                    if let mode = card.mode {
-                                        Button { router.show(BreathworkStart.route(mode)) } label: { BreathProtocolCardView(card: card) }
-                                            .buttonStyle(PressableCardStyle())
-                                    } else {
-                                        BreathProtocolCardView(card: card)            // preview: no start
-                                    }
+                                    Button { router.show(.breathworkCategory(card.category.rawValue)) } label: { BreathProtocolCardView(card: card) }
+                                        .buttonStyle(PressableCardStyle())
                                 }
                             }
                             .padding(.top, 14)
@@ -90,14 +90,25 @@ struct BreathworkHomeView: View {
 
     /// The approved header photo (lungs and BREATHWORK are part of it) at full width, fading into the page tone.
     @ViewBuilder private func header(width: CGFloat, height: CGFloat) -> some View {
+        let drop = Metrics.headerDrop
         Group {
             if let image = Self.header {
-                Image(uiImage: image).resizable().interpolation(.high).frame(width: width, height: height)
-                    .mask(LinearGradient(stops: [.init(color: .white, location: 0), .init(color: .white, location: 0.7),
-                                                 .init(color: .white.opacity(0.45), location: 0.86), .init(color: .clear, location: 1)],
-                                         startPoint: .top, endPoint: .bottom))
+                ZStack(alignment: .top) {
+                    // Behind the status bar: the photo's own top, blurred – it continues the sky and trees softly upwards.
+                    Image(uiImage: image).resizable().interpolation(.high).frame(width: width, height: height)
+                        .blur(radius: 18, opaque: true)
+                        .frame(width: width, height: drop + 40, alignment: .top)
+                        .clipped()
+                    Image(uiImage: image).resizable().interpolation(.high).frame(width: width, height: height)
+                        .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .white, location: 32 / height),
+                                                     .init(color: .white, location: 0.7), .init(color: .white.opacity(0.45), location: 0.86),
+                                                     .init(color: .clear, location: 1)],
+                                             startPoint: .top, endPoint: .bottom))
+                        .padding(.top, drop)
+                }
+                .frame(width: width, height: height + drop, alignment: .top)
             } else {
-                Color.clear.frame(width: width, height: height)
+                Color.clear.frame(width: width, height: height + drop)
             }
         }
         .accessibilityElement(children: .ignore)
@@ -147,25 +158,21 @@ enum BreathworkStart {
 
 /// One card of "Atem-Protokolle": a real mode, its real duration and exercise, and the approved photo motif.
 struct BreathProtocolCard: Identifiable {
-    /// The started mode; nil for an area without an implemented protocol (a non-interactive preview, 04.11.2026).
-    let mode: BreathMode?
-    let title: String
-    let detail: String
+    /// The area this card opens (`BreathworkCategory`); its exercises are chosen on the area page.
+    let category: BreathworkCategory
     let image: String
     /// Horizontal focus of the photo (0 left … 1 right) inside the card.
     let focusX: CGFloat
-    var id: String { mode?.rawValue ?? image }
+    var id: String { category.rawValue }
+    var title: String { category.title }
+    /// The real number of exercises in the area, or "In Vorbereitung" while there is none.
+    var detail: String { category.countText ?? "In Vorbereitung" }
 
     static let all: [BreathProtocolCard] = [
-        .init(mode: .quickReset, title: BreathTexts.modeTitle(.quickReset), detail: "1–3 Zyklen · \(PhysiologicalSigh.name)",
-              image: "bwk-quick-reset", focusX: 0.5),
-        .init(mode: .dailyRegulation, title: BreathTexts.modeTitle(.dailyRegulation), detail: "5 Min · \(PhysiologicalSigh.name)",
-              image: "bwk-daily-regulation", focusX: 0.62),
-        // Previews of the library's areas without a protocol yet (Box Breathing stays in Daily Regulation): no start,
-        // no invented exercise or duration. The moon of the evening motif stays in view.
-        .init(mode: nil, title: BreathworkCategory.sleepRecovery.title, detail: "In Vorbereitung", image: "bwk-sleep-recovery", focusX: 0.5),
-        .init(mode: nil, title: BreathworkCategory.performanceActivation.title, detail: "In Vorbereitung",
-              image: "bwk-performance-activation", focusX: 0.38),
+        .init(category: .quickReset, image: "bwk-quick-reset", focusX: 0.5),
+        .init(category: .dailyRegulation, image: "bwk-daily-regulation", focusX: 0.62),
+        .init(category: .sleepRecovery, image: "bwk-sleep-recovery", focusX: 0.5),     // the moon stays in view
+        .init(category: .performanceActivation, image: "bwk-performance-activation", focusX: 0.38),
     ]
 }
 
@@ -195,7 +202,7 @@ private struct BreathProtocolCardView: View {
             // A soft shadow under the type keeps it readable over the brighter photos (no glow, no box).
             .shadow(color: .black.opacity(0.45), radius: 6, y: 1)
             Spacer(minLength: 8)
-            if card.mode == nil { previewMark } else { playDisc }
+            openDisc
         }
         .padding(.leading, 18).padding(.trailing, 14).padding(.vertical, 14)
         .frame(maxWidth: .infinity, minHeight: BreathworkHomeView.Metrics.cardHeight, alignment: .leading)
@@ -212,9 +219,9 @@ private struct BreathProtocolCardView: View {
                                     lineWidth: contrast == .increased ? 1 : 0.8))
         .shadow(color: .black.opacity(0.35), radius: 10, y: 4)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(card.mode == nil ? "\(card.title), in Vorbereitung, noch keine Übung" : "\(card.title), \(card.detail)")
-        .accessibilityHint(card.mode == nil ? "" : "Startet die Übung – beim ersten Mal mit Anleitung")
-        .accessibilityAddTraits(card.mode == nil ? [] : .isButton)
+        .accessibilityLabel(card.category.isAvailable ? "\(card.title), \(card.detail)" : "\(card.title), in Vorbereitung, noch keine Übung")
+        .accessibilityHint("Öffnet den Bereich mit seinen Übungen")
+        .accessibilityAddTraits(.isButton)
     }
 
     /// The approved photo, with a dark gradient from the left for the text (denser with Reduce Transparency or Increase
@@ -242,18 +249,11 @@ private struct BreathProtocolCardView: View {
         .accessibilityHidden(true)
     }
 
-    /// The mint start disc of Home and Neuro Training (decorative – the whole card is the button).
-    /// Not a control: the library's dimmed hourglass in a dashed outline – clearly different from the mint start.
-    private var previewMark: some View {
-        Image(systemName: "hourglass").font(.system(size: 13, weight: .regular)).foregroundStyle(Ref.text.opacity(0.6))
-            .frame(width: 38, height: 38)
-            .overlay(Circle().strokeBorder(Color.white.opacity(0.25), style: StrokeStyle(lineWidth: 0.8, dash: [2.5, 2.5])))
-            .accessibilityHidden(true)
-    }
-
-    private var playDisc: some View {
-        Image(systemName: "play.fill").font(.system(size: 13, weight: .bold)).foregroundStyle(Color(hex: 0x05261B))
-            .offset(x: 1.4)
+    /// The mint disc of Home and Neuro Training with an arrow – the card opens a folder, it does not start a session
+    /// (decorative: the whole card is the button).
+    private var openDisc: some View {
+        Image(systemName: "chevron.right").font(.system(size: 14, weight: .bold)).foregroundStyle(Color(hex: 0x05261B))
+            .offset(x: 1)
             .frame(width: 38, height: 38)
             .background(Circle().fill(LinearGradient(colors: [Color(hex: 0x8CF0C4), Color(hex: 0x3FC48F)], startPoint: .top, endPoint: .bottom)))
             .overlay(Circle().strokeBorder(Color.white.opacity(0.25), lineWidth: 0.5))

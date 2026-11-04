@@ -16,35 +16,43 @@ import Testing
         #expect(try page.contains("router.show(.breathworkLibrary)") && page.contains("router.show(.history)"))
     }
 
-    @Test func theFourCardsAreTheFourRealModes() throws {
+    @Test func theFourCardsAreTheFourAreas() throws {
         let p = try page
-        #expect(BreathMode.allCases.count == 4)
-        // Two startable modes; Box Breathing is offered in the library's Daily Regulation (04.11.2026).
-        for mode in ["quickReset", "dailyRegulation"] { #expect(p.contains(".init(mode: .\(mode),"), "\(mode)") }
-        #expect(!p.contains(".init(mode: .classicBox,") && !p.contains(".init(mode: .customBox,"))
-        // Titles from the existing texts, durations as on the existing exercise cards – no invented protocols or effects.
-        #expect(BreathTexts.modeTitle(.quickReset) == "Quick Reset" && BreathTexts.modeTitle(.dailyRegulation) == "Daily Regulation")
-        #expect(BreathTexts.cardMeta == "1–3 Zyklen oder 5 Min" && BoxBreathingTexts.cardMeta == "Classic 3 Min · Custom 1–5 Min")
-        #expect(p.contains("\"1–3 Zyklen · \\(PhysiologicalSigh.name)\"") && p.contains("\"5 Min · \\(PhysiologicalSigh.name)\""))
-        // Sleep & Recovery and Performance & Activation: previews without a start, no invented exercise or duration.
-        #expect(p.contains(".init(mode: nil, title: BreathworkCategory.sleepRecovery.title, detail: \"In Vorbereitung\"")
-                && p.contains(".init(mode: nil, title: BreathworkCategory.performanceActivation.title, detail: \"In Vorbereitung\""))
-        #expect(p.contains(".accessibilityAddTraits(card.mode == nil ? [] : .isButton)") && p.contains("if let mode = card.mode {"))
+        // The cards are the library's four areas in order; each opens its area page (the folder with its exercises,
+        // 04.11.2026) – never a session directly, also while an area holds only one exercise.
+        for area in ["quickReset", "dailyRegulation", "sleepRecovery", "performanceActivation"] {
+            #expect(p.contains(".init(category: .\(area),"), "\(area)")
+        }
+        #expect(p.contains("Button { router.show(.breathworkCategory(card.category.rawValue)) }"))
+        #expect(!p.contains("router.show(BreathworkStart.route(") && p.contains(".accessibilityAddTraits(.isButton)"))
+        // Real counts only: "1 Übung" / "3 Übungen", "In Vorbereitung" while an area is empty.
+        #expect(p.contains("var detail: String { category.countText ?? \"In Vorbereitung\" }"))
         for invented in ["Focus Protocol", "Sleep Protocol", "Performance Protocol", "Sofortige Regulation", "Tiefe Entspannung",
                          "Konzentration & Klarheit", "Aktivierung & Energie", "Dein Atem-Cockpit"] {
             #expect(!p.contains(invented), "\(invented)")
         }
     }
 
-    @Test func everyCardStartsThroughTheExistingModeFlow() throws {
+    @Test func modesStartThroughTheExistingFlowOnTheAreaPage() throws {
         let p = try page
+        // The start paths of the modes (used by the area pages) are unchanged.
         #expect(p.contains("return InstructionGate.entryRoute(.breath(mode))"))
         #expect(p.contains("return BoxIntro.isCompleted(c) ? .boxReady(c) : .boxInstructions(c)"))
         #expect(p.contains("return .boxReady(.customBox(.custom()))"))
-        #expect(p.contains("router.show(BreathworkStart.route(mode))"))
+        #expect(try text("Sources/FocusUI/Breathwork/BreathworkLibraryView.swift").contains("router.show(BreathworkStart.route(mode))"))
         // The card's tap area is its visible shape – the oversized photo must not cover "Alle anzeigen" (found in the
         // simulator: a tap on the link opened Quick Reset).
         #expect(p.contains(".clipShape(shape)\n        // The photo is drawn larger") && p.contains(".contentShape(shape)"))
+    }
+
+    @Test func thePageSitsLowerAndAreaPagesStaySteady() throws {
+        let p = try page
+        #expect(p.contains("static let headerDrop: CGFloat = 24") && p.contains(".blur(radius: 18, opaque: true)"))
+        // Area pages: no sideways drag of the whole page (iOS 26 content pop off), edge swipe and back button stay.
+        let lib = try text("Sources/FocusUI/Breathwork/BreathworkLibraryView.swift")
+        let lock = try text("Sources/FocusUI/Support/ContentPopGestureLock.swift")
+        #expect(lib.contains(".steadySideways()") && lock.contains("interactiveContentPopGestureRecognizer?.isEnabled = enabled")
+                && lock.contains("override func viewWillDisappear(_ animated: Bool) { super.viewWillDisappear(animated); setContentPop(enabled: true) }"))
     }
 
     @Test func historyUsesStoredSessionsOnly() throws {
