@@ -23,6 +23,12 @@ public struct RootView: View {
                 QCLaunch.apply(to: router)
                 #endif
             }
+            #if DEBUG && canImport(UIKit)
+            // Glass material study only (`FOCUS_QC_MATERIAL`, GlassMaterialPreview.swift); the regular app is unchanged.
+            .fullScreenCover(isPresented: .constant(GlassMaterialPreview.requested != nil)) {
+                if let screen = GlassMaterialPreview.requested { GlassMaterialPreview(screen: screen) }
+            }
+            #endif
     }
 
     #if canImport(UIKit)

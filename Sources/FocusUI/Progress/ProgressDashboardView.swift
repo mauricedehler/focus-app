@@ -33,37 +33,48 @@ struct ProgressOverviewView: View {
         let focus = focusOverview(sessions)
         let conditions = focusConditions(sessions, focus)
         let earlierTest = ProgressFormat.isEarlierTest(focus, retired: model.retiredSessions)
-        ZStack {
-            ProgressBackdrop()
-            // Vertical only: no horizontal bounce of the page.
-            ScrollView(.vertical) {
-                VStack(alignment: .leading, spacing: 16) {
-                    header
-                    ProgressWindowPicker(kind: $kind) { offset = 0 }
-                    windowNavigation(window)
-                    ProgressActivityTiles(activity: activity, comparison: comparison, windowTitle: kind.title)
-                    ProgressGoalCard(goal: goal, edit: { showGoalEditor = true })
-                    ProgressChartCard(activity: activity, metric: $chartMetric, info: { showChartInfo = true })
-                    ProgressMeasureCards(focus: focus, conditions: conditions, earlierTest: earlierTest,
-                                         stress: ProgressAnalytics.perceivedStress(sessions)) {
-                        showFocusDetails = true
+        return GeometryReader { page in
+            // The cards' glass (05.11.2026): the Home card glass over this page's own beach, prepared once at full screen size
+            // with Variante D+ (see ProgressBackdrop.glassGrading) and placed at the measured screen top.
+            let screen = CGSize(width: page.size.width, height: page.size.height + page.safeAreaInsets.top + page.safeAreaInsets.bottom)
+            let glass = LiquidGlassBackdrop.rendered("progress\(ProgressBackdrop.qcKey)", size: screen, base: ProgressBackdrop.page,
+                                                      grading: ProgressBackdrop.qcGrading ?? ProgressBackdrop.glassGrading,
+                                                      blurPoints: ProgressBackdrop.qcBlur ?? ProgressBackdrop.glassBlurPoints) { ProgressBackdrop() }
+            ZStack {
+                ProgressBackdrop()
+                // Vertical only: no horizontal bounce of the page.
+                ScrollView(.vertical) {
+                    VStack(alignment: .leading, spacing: 16) {
+                        header
+                        ProgressWindowPicker(kind: $kind) { offset = 0 }
+                        windowNavigation(window)
+                        ProgressActivityTiles(activity: activity, comparison: comparison, windowTitle: kind.title)
+                        ProgressGoalCard(goal: goal, edit: { showGoalEditor = true })
+                        ProgressChartCard(activity: activity, metric: $chartMetric, info: { showChartInfo = true })
+                        ProgressMeasureCards(focus: focus, conditions: conditions, earlierTest: earlierTest,
+                                             stress: ProgressAnalytics.perceivedStress(sessions)) {
+                            showFocusDetails = true
+                        }
+                        ProgressLinkCard(symbol: "flask", title: "Wissenschaftlicher Einblick",
+                                         text: "Erfahre, wie deine Trainingsaktivität und deine Aufmerksamkeitstests ausgewertet werden.") {
+                            showInsight = true
+                        }
+                        ProgressLinkCard(symbol: "calendar", title: "Verlauf & Übungen",
+                                         text: "Frühere Wochen, Monate und Jahre – aufgeschlüsselt nach Übungen.") { showDetails = true }
                     }
-                    ProgressLinkCard(symbol: "flask", title: "Wissenschaftlicher Einblick",
-                                     text: "Erfahre, wie deine Trainingsaktivität und deine Aufmerksamkeitstests ausgewertet werden.") {
-                        showInsight = true
-                    }
-                    ProgressLinkCard(symbol: "calendar", title: "Verlauf & Übungen",
-                                     text: "Frühere Wochen, Monate und Jahre – aufgeschlüsselt nach Übungen.") { showDetails = true }
+                    .padding(.horizontal, 18)
+                    // The content is exactly as wide as the screen: every line wraps, nothing can push the scroll area wider
+                    // (with Display Zoom a single long line made the whole page slide sideways).
+                    .containerRelativeFrame(.horizontal)
+                    .padding(.top, 12 - Self.qcShift)
+                    .padding(.bottom, 28)
                 }
-                .padding(.horizontal, 18)
-                // The content is exactly as wide as the screen: every line wraps, nothing can push the scroll area wider
-                // (with Display Zoom a single long line made the whole page slide sideways).
-                .containerRelativeFrame(.horizontal)
-                .padding(.top, 12)
-                .padding(.bottom, 28)
+                .scrollIndicators(.hidden)
+                .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
             }
-            .scrollIndicators(.hidden)
-            .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+            .coordinateSpace(name: LiquidGlassBackdrop.coordinateSpace)
+            .environment(\.liquidGlassBackdrop, glass?.placed(at: CGPoint(x: -page.frame(in: .global).minX, y: -page.frame(in: .global).minY)))
+            .environment(\.liquidGlassPageWidth, page.size.width)
         }
         .referenceTimeRefresh($now)
         .preferredColorScheme(.dark)
@@ -84,6 +95,16 @@ struct ProgressOverviewView: View {
         .navigationDestination(isPresented: $showFocusDetails) { ProgressFocusDetailView(focus: focus, conditions: conditions, earlierTest: earlierTest).steadySideways() }
         .sheet(isPresented: $showGoalEditor) { WeeklyGoalEditor(storedGoal: $storedGoal) }
         .sheet(isPresented: $showChartInfo) { ProgressChartInfo(metric: $chartMetric, kind: kind) }
+    }
+
+    /// QC only (`FOCUS_QC_PROGRESS_SHIFT=<pt>`): the content moved up like a scroll, for the contrast check over the
+    /// sunset. Release builds: 0.
+    private static var qcShift: CGFloat {
+        #if DEBUG
+        return ProcessInfo.processInfo.environment["FOCUS_QC_PROGRESS_SHIFT"].flatMap(Double.init).map { CGFloat($0) } ?? 0
+        #else
+        return 0
+        #endif
     }
 
     private func focusOverview(_ sessions: [SessionRecord]) -> FocusOverview {
@@ -162,6 +183,33 @@ private struct ProgressBackdrop: View {
     @MainActor static let photo: UIImage? = Bundle.module.path(forResource: "progress-beach", ofType: "jpg").flatMap { UIImage(contentsOfFile: $0) }
     static let page = Color(hex: 0x061113)
     static let lift: CGFloat = 0.08
+    /// Variante D+ (05.11.2026, approved): the glass copy of the beach is blurred 45 pt and its sky – where the sun lies –
+    /// darkened (0.9 at the top, fading out at 60 % of the height), so every card text keeps WCAG AA over the sunset at any
+    /// scroll position while the landscape stays visible through the Home card glass. Only the glass copy; the page itself
+    /// is unchanged.
+    static let glassGrading = LiquidGlassBackdrop.Grading(skyShade: 0.9, skyEnd: 0.6, textShade: 0, saturation: 1, fadeStrength: 0)
+    static let glassBlurPoints = 45.0
+
+    /// QC only (`FOCUS_QC_PROGRESS_GLASS=sky:end:blur`): other values for the contrast comparison. Release builds: none.
+    static var qcKey: String {
+        #if DEBUG
+        return ProcessInfo.processInfo.environment["FOCUS_QC_PROGRESS_GLASS"].map { "-\($0)" } ?? ""
+        #else
+        return ""
+        #endif
+    }
+    private static var qcValues: [Double]? {
+        #if DEBUG
+        let v = ProcessInfo.processInfo.environment["FOCUS_QC_PROGRESS_GLASS"]?.split(separator: ":").compactMap { Double($0) }
+        return v?.count == 3 ? v : nil
+        #else
+        return nil
+        #endif
+    }
+    static var qcGrading: LiquidGlassBackdrop.Grading? {
+        qcValues.map { LiquidGlassBackdrop.Grading(skyShade: $0[0], skyEnd: $0[1], textShade: 0, saturation: 1, fadeStrength: 0) }
+    }
+    static var qcBlur: Double? { qcValues?[2] }
 
     var body: some View {
         GeometryReader { g in
@@ -315,18 +363,27 @@ private struct ProgressActivityTiles: View {
                 tile("lungs", "Breathwork", activity.breathworkSessions)
                 tile("square.stack.3d.up", "Gesamt", activity.trainingSessions)
             }
-            if let comparison {
-                Text(ProgressFormat.activityChange(comparison, windowTitle: windowTitle))
-                    .ref(13, .regular, .footnote).foregroundStyle(Ref.text.opacity(0.75))
-                    .lineLimit(nil)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            if activity.assessments + activity.primers > 0 {
-                Text(ProgressFormat.extras(activity)).ref(13, .regular, .footnote).foregroundStyle(Ref.text.opacity(0.6))
-                    .lineLimit(nil)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+            let extras = activity.assessments + activity.primers > 0
+            if comparison != nil || extras {
+                // Readable over the sunset at any scroll position (05.11.2026): directly on the beach these lines fell below
+                // WCAG AA, so they sit on the same card glass as the tiles – local, the photo and the page unchanged.
+                VStack(alignment: .leading, spacing: 4) {
+                    if let comparison {
+                        Text(ProgressFormat.activityChange(comparison, windowTitle: windowTitle))
+                            .ref(13, .regular, .footnote).foregroundStyle(Ref.text.opacity(0.75))
+                            .lineLimit(nil)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    if extras {
+                        Text(ProgressFormat.extras(activity)).ref(13, .regular, .footnote).foregroundStyle(Ref.text.opacity(0.68))
+                            .lineLimit(nil)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+                .padding(.horizontal, 12).padding(.vertical, 9)
+                .liquidGlass(.tile, cornerRadius: 16)
             }
         }
     }
@@ -346,7 +403,7 @@ private struct ProgressActivityTiles: View {
         }
         .padding(.horizontal, 12).padding(.vertical, 14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .progressGlass(radius: 20)
+        .liquidGlass(.tile, cornerRadius: 20)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(title): \(count) abgeschlossene \(count == 1 ? "Session" : "Sessions")")
     }
@@ -386,7 +443,7 @@ private struct ProgressGoalCard: View {
         }
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .progressGlass()
+        .liquidGlass(.tile, cornerRadius: 24)
     }
 
     @ViewBuilder private var ring: some View {
@@ -496,7 +553,7 @@ private struct ProgressChartCard: View {
                     .ref(34, .semibold, .largeTitle, tracking: -0.8).foregroundStyle(Ref.text)
                 Text(metric == .sessions ? (activity.trainingSessions == 1 ? "Session" : "Sessions") : "Min")
                     .ref(15, .regular, .callout).foregroundStyle(Ref.text.opacity(0.75))
-                Text("im Zeitraum").ref(13, .regular, .footnote).foregroundStyle(Ref.text.opacity(0.55))
+                Text("im Zeitraum").ref(13, .regular, .footnote).foregroundStyle(Ref.text.opacity(0.68))
             }
             .accessibilityElement(children: .combine)
             Picker("Messgröße", selection: $metric) {
@@ -521,7 +578,7 @@ private struct ProgressChartCard: View {
                                 Text("\(Int(v))")
                             }
                         }
-                        .foregroundStyle(Ref.text.opacity(0.6))
+                        .foregroundStyle(Ref.text.opacity(0.68))
                     }
                 }
                 .chartXAxis {
@@ -534,7 +591,7 @@ private struct ProgressChartCard: View {
                 }
                 .chartYScale(domain: 0...(ProgressFormat.yTicks(buckets.map(value).max() ?? 0).last ?? 1))
                 .chartYAxisLabel(position: .leading, alignment: .top) {
-                    Text(metric == .sessions ? "Sessions" : "Minuten").font(.system(size: 10, weight: .medium)).foregroundStyle(Ref.text.opacity(0.55))
+                    Text(metric == .sessions ? "Sessions" : "Minuten").font(.system(size: 10, weight: .medium)).foregroundStyle(Ref.text.opacity(0.68))
                 }
                 .chartPlotStyle { plot in
                     plot.overlay(alignment: .bottom) { Rectangle().fill(Color.white.opacity(0.25)).frame(height: 0.7) }   // baseline
@@ -551,7 +608,7 @@ private struct ProgressChartCard: View {
             }
         }
         .padding(20)
-        .progressGlass()
+        .liquidGlass(.tile, cornerRadius: 24)
     }
 }
 
@@ -599,7 +656,7 @@ private struct ProgressMeasureCards: View {
             case .baselineOnly, .comparable:
                 ForEach(focus.series) { s in seriesRow(s) }
                 // Compact: one honest line; everything else on the detail page.
-                Text(ProgressFormat.focusShortNote(focus, conditions)).ref(12, .regular, .caption1).foregroundStyle(Ref.text.opacity(0.62))
+                Text(ProgressFormat.focusShortNote(focus, conditions)).ref(12, .regular, .caption1).foregroundStyle(Ref.text.opacity(0.68))
                     .fixedSize(horizontal: false, vertical: true)
                 Button(action: showDetails) {
                     HStack(spacing: 6) {
@@ -615,7 +672,7 @@ private struct ProgressMeasureCards: View {
         }
         .padding(18)
         .frame(maxWidth: .infinity, alignment: .topLeading)
-        .progressGlass()
+        .liquidGlass(.tile, cornerRadius: 24)
     }
 
     private func seriesRow(_ s: FocusMeasureSeries) -> some View {
@@ -628,7 +685,7 @@ private struct ProgressMeasureCards: View {
             }
             if let d = s.difference {
                 Text("Veränderung seit dem ersten Test: " + ProgressFormat.difference(d, s.measure.unit)).ref(11.5, .regular, .caption2)
-                    .foregroundStyle(Ref.text.opacity(0.62))
+                    .foregroundStyle(Ref.text.opacity(0.68))
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -658,7 +715,7 @@ private struct ProgressMeasureCards: View {
         }
         .padding(18)
         .frame(maxWidth: .infinity, alignment: .topLeading)
-        .progressGlass()
+        .liquidGlass(.tile, cornerRadius: 24)
     }
 }
 
@@ -703,7 +760,7 @@ private struct ProgressLinkCard: View {
             }
             .padding(18)
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-            .progressGlass()
+            .liquidGlass(.tile, cornerRadius: 24)
             .contentShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
         }
         .buttonStyle(PressableCardStyle())

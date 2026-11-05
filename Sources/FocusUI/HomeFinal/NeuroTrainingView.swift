@@ -72,19 +72,18 @@ struct NeuroTrainingView: View {
         let last = NeuroLibraryActivity.lastCompleted(drillIds: Set(drills.map(\.id)), sessions: model.sessions)
         return GeometryReader { page in
             let width = page.size.width
-            let backdrop = Self.backdrop
+            let photo = Self.backdrop?.sharp
+            let statusTop = page.safeAreaInsets.top
+            // The glass of the cards shows this same background, drawn once at full screen size (05.11.2026: before, it
+            // showed the unfaded photograph about 30 pt lower than the page).
+            let screen = CGSize(width: width, height: page.size.height + statusTop + page.safeAreaInsets.bottom)
+            let glass = LiquidGlassBackdrop.rendered("neuro-\(Int(statusTop))", size: screen, base: NeuroTrainingMetrics.page) {
+                NeuroPageBackground(photo: photo, width: width, statusTop: statusTop)
+            }
             ZStack(alignment: .top) {
-                NeuroTrainingMetrics.page.ignoresSafeArea()
-                if let backdrop {
-                    let h = backdrop.imageSize(for: width).height
-                    Image(uiImage: backdrop.sharp).resizable().frame(width: width, height: h)
-                        // Shifted down by the device's taller status bar; the lower third fades into the page.
-                        .offset(y: max(page.safeAreaInsets.top - 30, 0))
-                        .mask(LinearGradient(stops: [.init(color: .white, location: 0), .init(color: .white, location: 0.62),
-                                                     .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
-                        .ignoresSafeArea(edges: .top)
-                        .accessibilityHidden(true)
-                }
+                NeuroPageBackground(photo: photo, width: width, statusTop: statusTop)
+                    .ignoresSafeArea()
+                    .accessibilityHidden(true)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
                         header(drillCount: drills.count)
@@ -115,7 +114,8 @@ struct NeuroTrainingView: View {
                 .ignoresSafeArea(edges: .top)
             }
             .coordinateSpace(name: LiquidGlassBackdrop.coordinateSpace)
-            .environment(\.liquidGlassBackdrop, backdrop)
+            // The page's origin is the safe area; the rendered background starts at the screen top above it.
+            .environment(\.liquidGlassBackdrop, glass?.placed(at: CGPoint(x: -page.frame(in: .global).minX, y: -page.frame(in: .global).minY)))
             .environment(\.liquidGlassPageWidth, width)
         }
         .overlay {
@@ -237,6 +237,27 @@ private struct NeuroContinueCard: View {
 
 /// The reference's restrained warm light on the top edge of each card (right of centre): a soft glow under the rim and a
 /// brighter stretch of the rim itself. Decorative; off with Increase Contrast and Reduce Transparency.
+/// The page background: the page tone and the header photograph, shifted down by the device's taller status bar, its lower
+/// third fading into the page. Drawn behind the page and – identically – once for the glass of the cards.
+private struct NeuroPageBackground: View {
+    let photo: UIImage?
+    let width: CGFloat
+    let statusTop: CGFloat
+
+    var body: some View {
+        ZStack(alignment: .top) {
+            NeuroTrainingMetrics.page
+            if let photo {
+                Image(uiImage: photo).resizable().frame(width: width, height: photo.size.height / max(photo.size.width, 1) * width)
+                    .offset(y: max(statusTop - 30, 0))
+                    .mask(LinearGradient(stops: [.init(color: .white, location: 0), .init(color: .white, location: 0.62),
+                                                 .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    }
+}
+
 private struct NeuroWarmEdge: View {
     let cornerRadius: CGFloat
     @Environment(\.colorSchemeContrast) private var contrast
@@ -330,8 +351,9 @@ private struct NeuroAreaGlassCard: View {
         .frame(maxWidth: .infinity, minHeight: NeuroTrainingMetrics.areaHeight, alignment: .leading)
         .background(alignment: .leading) { if stacked { art.opacity(0.35) } }
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .liquidGlass(.panel, cornerRadius: 16)
-        .overlay { NeuroWarmEdge(cornerRadius: 16) }
+        // The glass of the Home area cards (05.11.2026): same material, a faint mint from the lower edge; no green panel
+        // tint and no warm edge any more.
+        .liquidGlass(.tile, cornerRadius: 16, accent: Ref.mint)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(row.number). \(row.area.title): \(row.subtitle), \(countText)")
     }

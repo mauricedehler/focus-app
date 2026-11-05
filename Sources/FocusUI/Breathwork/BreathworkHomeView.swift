@@ -37,6 +37,10 @@ struct BreathworkHomeView: View {
         GeometryReader { page in
             let width = page.size.width
             let headerHeight = width * Metrics.headerAspect
+            // The glass of "Dein Verlauf" shows the page's fixed gradient behind it (the header photo scrolls with the
+            // content and never lies behind the card).
+            let screen = CGSize(width: width, height: page.size.height + page.safeAreaInsets.top + page.safeAreaInsets.bottom)
+            let glass = LiquidGlassBackdrop.rendered("breathwork", size: screen, base: Metrics.pageBottom) { BreathworkPageBackground() }
             ZStack(alignment: .top) {
                 LinearGradient(stops: [.init(color: Metrics.pageTop, location: 0), .init(color: Metrics.pageTop, location: 0.36),
                                        .init(color: Metrics.pageBottom, location: 0.85)], startPoint: .top, endPoint: .bottom)
@@ -71,6 +75,10 @@ struct BreathworkHomeView: View {
                 .scrollIndicators(.hidden)
                 .ignoresSafeArea(edges: .top)
             }
+            .coordinateSpace(name: LiquidGlassBackdrop.coordinateSpace)
+            // The page's origin is the safe area; the rendered gradient starts at the screen top above it.
+            .environment(\.liquidGlassBackdrop, glass?.placed(at: CGPoint(x: -page.frame(in: .global).minX, y: -page.frame(in: .global).minY)))
+            .environment(\.liquidGlassPageWidth, width)
         }
         .referenceTimeRefresh($now)
         .preferredColorScheme(.dark)
@@ -334,7 +342,8 @@ private struct BreathHistoryCard: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .liquidGlass(.hero, cornerRadius: BreathworkHomeView.Metrics.cardRadius)
+        // The glass of the Home area cards (05.11.2026), with Breathwork's faint blue from the lower edge.
+        .liquidGlass(.tile, cornerRadius: BreathworkHomeView.Metrics.cardRadius, accent: Ref.blue)
     }
 
     private var divider: some View {

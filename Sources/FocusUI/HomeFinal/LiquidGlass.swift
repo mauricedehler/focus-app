@@ -22,6 +22,17 @@ struct LiquidGlassBackdrop {
     /// Enlargement of the photograph over the width fit, anchored at the top centre (crops a little at the sides): moves
     /// the landscape down by the device's taller status bar, so greeting and horizon keep the reference relation.
     var zoom: CGFloat = 1
+    /// Where the image's top left corner lies in the page's glass coordinate space (05.11.2026). A photograph drawn from the
+    /// page origin keeps 0; a background rendered for the whole screen starts at the screen top, which lies above a page
+    /// whose origin is the safe area – the page measures that and places the backdrop there.
+    var origin: CGPoint = .zero
+
+    /// The same backdrop, its image placed at `origin` in the page's coordinate space.
+    func placed(at origin: CGPoint) -> LiquidGlassBackdrop {
+        var placed = self
+        placed.origin = origin
+        return placed
+    }
 
     /// Size of the drawn image for a page `width`.
     func imageSize(for width: CGFloat) -> CGSize {
@@ -60,39 +71,80 @@ struct LiquidGlassBackdrop {
     /// Loads, grades and prepares a photograph once (blur radius in image pixels).
     @MainActor static func load(path: String, zoom: CGFloat = 1, grading: Grading = Grading(), blurRadius: Double = 10) -> LiquidGlassBackdrop? {
         if var cached = cache[path] { cached.zoom = zoom; return cached }
-        guard let image = UIImage(contentsOfFile: path), let cg = image.cgImage else { return nil }
+        guard let image = UIImage(contentsOfFile: path), let cg = image.cgImage,
+              let backdrop = prepare(cg, grading: grading, blurRadius: blurRadius) else { return nil }
+        cache[path] = backdrop
+        var zoomed = backdrop
+        zoomed.zoom = zoom
+        return zoomed
+    }
+
+    /// No grading: the glass shows the background exactly as the page draws it.
+    static let ungraded = Grading(skyShade: 0, textShade: 0, saturation: 1, fadeStrength: 0)
+    /// The Home cards' blur in points: 10 px on the 941 px Home photograph, drawn 450 pt wide (402 pt × zoom 1.12).
+    static let homeBlurPoints = 10.0 * (402 * 1.12) / 941
+
+    /// A page background that is not a single photograph – a photograph with its own offset and fade, or a gradient
+    /// (05.11.2026): drawn once at the page's full screen size (top left = screen top left) and prepared like a photograph,
+    /// so every glass surface in the page's coordinate space shows exactly the part of the background that lies behind it,
+    /// also while the content scrolls. The background must not scroll itself. Blur as on the Home cards.
+    @MainActor static func rendered<V: View>(_ key: String, size: CGSize, base: Color, grading: Grading = ungraded,
+                                             blurPoints: Double = homeBlurPoints, @ViewBuilder background: () -> V) -> LiquidGlassBackdrop? {
+        guard size.width > 0, size.height > 0 else { return nil }
+        let cacheKey = "rendered:\(key):\(Int(size.width))x\(Int(size.height))"
+        if let cached = cache[cacheKey] { return cached }
+        // 1 px per pt is enough for a copy that is only ever seen blurred (a full-screen copy at 3× would cost ~25 MB).
+        let scale: CGFloat = 1
+        let renderer = ImageRenderer(content: background().frame(width: size.width, height: size.height))
+        renderer.scale = scale
+        guard let cg = renderer.cgImage, let prepared = prepare(cg, grading: grading, blurRadius: blurPoints * scale) else { return nil }
+        let backdrop = LiquidGlassBackdrop(sharp: prepared.sharp, blurred: prepared.blurred, base: base)
+        cache[cacheKey] = backdrop
+        #if DEBUG
+        // Alignment check: the rendered background as reference for the measurement.
+        if LiquidGlassQC.align {
+            try? backdrop.sharp.pngData()?.write(to: FileManager.default.temporaryDirectory.appendingPathComponent("backdrop-\(key).png"))
+        }
+        #endif
+        return backdrop
+    }
+
+    /// Grades an image and makes its blurred glass copy (blur radius in image pixels).
+    @MainActor private static func prepare(_ cg: CGImage, grading: Grading, blurRadius: Double) -> LiquidGlassBackdrop? {
         let source = CIImage(cgImage: cg)
         let e = source.extent
         let context = CIContext()
-        func gradient(_ y0: Double, _ a0: Double, _ y1: Double, _ a1: Double, _ rgb: (Double, Double, Double)) -> CIImage {
+        // A grading value of exactly 0 (05.11.2026): Core Image returns no image for a gradient between two fully clear
+        // colours, and the old force unwrap crashed. Such a layer draws nothing anyway, so it is skipped; every other value
+        // is graded exactly as before.
+        func gradient(_ y0: Double, _ a0: Double, _ y1: Double, _ a1: Double, _ rgb: (Double, Double, Double)) -> CIImage? {
+            guard a0 > 0 || a1 > 0 else { return nil }
             // CI origin is bottom left: image fraction f from the top is y = (1 − f) · height.
-            let g = CIFilter(name: "CILinearGradient", parameters: [
+            return CIFilter(name: "CILinearGradient", parameters: [
                 "inputPoint0": CIVector(x: 0, y: (1 - y0) * e.height), "inputColor0": CIColor(red: rgb.0, green: rgb.1, blue: rgb.2, alpha: a0),
-                "inputPoint1": CIVector(x: 0, y: (1 - y1) * e.height), "inputColor1": CIColor(red: rgb.0, green: rgb.1, blue: rgb.2, alpha: a1)])!
-            return g.outputImage!.cropped(to: e)
+                "inputPoint1": CIVector(x: 0, y: (1 - y1) * e.height), "inputColor1": CIColor(red: rgb.0, green: rgb.1, blue: rgb.2, alpha: a1)])?
+                .outputImage?.cropped(to: e)
         }
         var graded = source.applyingFilter("CIColorControls", parameters: [kCIInputSaturationKey: grading.saturation])
-        graded = gradient(0, grading.skyShade, grading.skyEnd, 0, (0, 0.03, 0.04)).composited(over: graded)
-        graded = gradient(grading.fadeStart, 0, grading.fadeEnd, grading.fadeStrength, pageTone).composited(over: graded)
+        if let sky = gradient(0, grading.skyShade, grading.skyEnd, 0, (0, 0.03, 0.04)) { graded = sky.composited(over: graded) }
+        if let fade = gradient(grading.fadeStart, 0, grading.fadeEnd, grading.fadeStrength, pageTone) { graded = fade.composited(over: graded) }
         // Text shade: a horizontal fade (left → right), limited to the header band by a vertical alpha mask.
-        let shadeH = CIFilter(name: "CILinearGradient", parameters: [
-            "inputPoint0": CIVector(x: 0, y: 0), "inputColor0": CIColor(red: 0, green: 0.03, blue: 0.04, alpha: grading.textShade),
-            "inputPoint1": CIVector(x: grading.textShadeWidth * e.width, y: 0), "inputColor1": CIColor(red: 0, green: 0.03, blue: 0.04, alpha: 0)])!
-            .outputImage!.cropped(to: e)
-        let maskV = gradient(grading.textShadeEnd * 0.62, 1, grading.textShadeEnd, 0, (1, 1, 1))
-        let textShade = shadeH.applyingFilter("CIBlendWithAlphaMask", parameters: [kCIInputBackgroundImageKey: CIImage.empty(), kCIInputMaskImageKey: maskV])
-        graded = textShade.composited(over: graded)
+        if grading.textShade > 0,
+           let shadeH = CIFilter(name: "CILinearGradient", parameters: [
+               "inputPoint0": CIVector(x: 0, y: 0), "inputColor0": CIColor(red: 0, green: 0.03, blue: 0.04, alpha: grading.textShade),
+               "inputPoint1": CIVector(x: grading.textShadeWidth * e.width, y: 0), "inputColor1": CIColor(red: 0, green: 0.03, blue: 0.04, alpha: 0)])?
+               .outputImage?.cropped(to: e),
+           let maskV = gradient(grading.textShadeEnd * 0.62, 1, grading.textShadeEnd, 0, (1, 1, 1)) {
+            let textShade = shadeH.applyingFilter("CIBlendWithAlphaMask", parameters: [kCIInputBackgroundImageKey: CIImage.empty(), kCIInputMaskImageKey: maskV])
+            graded = textShade.composited(over: graded)
+        }
         guard let gradedCG = context.createCGImage(graded, from: e) else { return nil }
         // The glass copy: softly blurred and a little calmer still (no milky, brownish haze behind the cards).
         let blurredCI = graded.clampedToExtent().applyingGaussianBlur(sigma: blurRadius).cropped(to: e)
             .applyingFilter("CIColorControls", parameters: [kCIInputSaturationKey: 0.7, kCIInputBrightnessKey: -0.03])
         guard let blurredCG = context.createCGImage(blurredCI, from: e) else { return nil }
-        let backdrop = LiquidGlassBackdrop(sharp: UIImage(cgImage: gradedCG), blurred: UIImage(cgImage: blurredCG),
-                                           base: Color(.sRGB, red: pageTone.r, green: pageTone.g, blue: pageTone.b))
-        cache[path] = backdrop
-        var zoomed = backdrop
-        zoomed.zoom = zoom
-        return zoomed
+        return LiquidGlassBackdrop(sharp: UIImage(cgImage: gradedCG), blurred: UIImage(cgImage: blurredCG),
+                                   base: Color(.sRGB, red: pageTone.r, green: pageTone.g, blue: pageTone.b))
     }
 }
 
@@ -199,7 +251,7 @@ struct LiquidGlassSurface<S: InsettableShape>: ViewModifier {
     func body(content: Content) -> some View {
         let high = override.increaseContrast ?? (contrast == .increased)
         let reduceTransparency = override.reduceTransparency ?? reduceTransparency
-        content.background {
+        qcContent(content).background {
             ZStack {
                 if reduceTransparency {
                     shape.fill(Color(hex: 0x14302D))
@@ -209,12 +261,12 @@ struct LiquidGlassSurface<S: InsettableShape>: ViewModifier {
                         if let backdrop, pageWidth > 0 {
                             ZStack(alignment: .topLeading) {
                                 backdrop.base
-                                Image(uiImage: backdrop.blurred).resizable()
+                                Image(uiImage: glassImage(backdrop)).resizable()
                                     .frame(width: backdrop.imageSize(for: pageWidth).width, height: backdrop.imageSize(for: pageWidth).height)
                                     .offset(x: backdrop.imageOffsetX(for: pageWidth))
                             }
                             .frame(width: pageWidth, alignment: .topLeading)
-                            .offset(x: -frame.minX, y: -frame.minY)
+                            .offset(x: backdrop.origin.x - frame.minX, y: backdrop.origin.y - frame.minY)
                         }
                     }
                     .clipShape(shape)
@@ -258,8 +310,54 @@ struct LiquidGlassSurface<S: InsettableShape>: ViewModifier {
             .allowsHitTesting(false)
             .accessibilityHidden(true)
         }
+        #if DEBUG
+        .onGeometryChange(for: [CGFloat].self, of: { p in
+            let g = p.frame(in: .global), n = p.frame(in: .named(LiquidGlassBackdrop.coordinateSpace))
+            // The slice's screen origin: equal to the frame's when the backdrop is placed correctly.
+            return [g.minX, g.minY, g.width, g.height, n.minX - (backdrop?.origin.x ?? 0), n.minY - (backdrop?.origin.y ?? 0)]
+        }) { if LiquidGlassQC.logs { LiquidGlassQC.record($0, level) } }
+        #endif
+    }
+
+    /// The card content – hidden in the DEBUG contrast check, so only the glass behind the type is measured.
+    private func qcContent(_ content: Content) -> some View {
+        #if DEBUG
+        content.opacity(LiquidGlassQC.glassOnly ? 0 : 1)
+        #else
+        content
+        #endif
+    }
+
+    /// The blurred copy – or, in the DEBUG alignment check, the unblurred one.
+    private func glassImage(_ backdrop: LiquidGlassBackdrop) -> UIImage {
+        #if DEBUG
+        if LiquidGlassQC.align { return backdrop.sharp }
+        #endif
+        return backdrop.blurred
     }
 }
+
+#if DEBUG
+/// QC (05.11.2026), DEBUG only: `FOCUS_QC_GLASS_ALIGN=1` shows every glass slice unblurred and logs each glass surface's
+/// screen frame to `tmp/glasscards.txt`, so the slice can be measured against the page around it. Production never sets it.
+enum LiquidGlassQC {
+    static let align = ProcessInfo.processInfo.environment["FOCUS_QC_GLASS_ALIGN"] == "1"
+    /// `FOCUS_QC_GLASS_ONLY=1`: the glass drawn, the card content hidden – the contrast check measures what lies behind the type.
+    static let glassOnly = ProcessInfo.processInfo.environment["FOCUS_QC_GLASS_ONLY"] == "1"
+    static var logs: Bool { align || glassOnly }
+
+    /// Screen frame and – last two values – the screen origin of the backdrop slice (equal when the slice is aligned).
+    @MainActor static func record(_ f: [CGFloat], _ level: LiquidGlassLevel) {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("glasscards.txt")
+        let line = String(format: "GLASSCARD-%@ %.2f %.2f %.2f %.2f %.2f %.2f\n", "\(level)", f[0], f[1], f[2], f[3], f[4], f[5])
+        if let handle = try? FileHandle(forWritingTo: url) {
+            handle.seekToEndOfFile(); handle.write(Data(line.utf8)); try? handle.close()
+        } else {
+            try? Data(line.utf8).write(to: url)
+        }
+    }
+}
+#endif
 
 extension View {
     func liquidGlass<S: InsettableShape>(_ level: LiquidGlassLevel, in shape: S, accent: Color? = nil) -> some View {
