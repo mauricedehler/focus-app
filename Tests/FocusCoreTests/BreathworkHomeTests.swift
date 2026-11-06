@@ -47,7 +47,9 @@ import Testing
 
     @Test func thePageSitsLowerAndAreaPagesStaySteady() throws {
         let p = try page
-        #expect(p.contains("static let headerDrop: CGFloat = 24") && p.contains(".blur(radius: 18, opaque: true)"))
+        // 06.11.2026: the page title is the word on the full-screen photograph; the drop keeps the content in place.
+        #expect(p.contains("static let headerDrop: CGFloat = 24") && p.contains("Text(\"BREATHWORK\")")
+                && p.contains(".frame(width: width, height: height + Metrics.headerDrop, alignment: .top)"))
         // Area pages: no sideways drag of the whole page (iOS 26 content pop off), edge swipe and back button stay.
         let lib = try text("Sources/FocusUI/Breathwork/BreathworkLibraryView.swift")
         let lock = try text("Sources/FocusUI/Support/ContentPopGestureLock.swift")

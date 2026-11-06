@@ -47,10 +47,9 @@ import Testing
         for route in ["router.show(.breathworkCategory(card.category.rawValue))", "router.show(.breathworkLibrary)", "router.show(.history)"] {
             #expect(breath.contains(route), "\(route)")
         }
-        // The glass shows the page's fixed gradient, in screen coordinates.
-        #expect(breath.contains("LiquidGlassBackdrop.rendered(\"breathwork\"") && breath.contains("{ BreathworkPageBackground() }"))
+        // The glass shows the page's fixed background photograph, in screen coordinates (NaturePhoto.glass, 06.11.2026).
         #expect(breath.contains(".coordinateSpace(name: LiquidGlassBackdrop.coordinateSpace)")
-                && breath.contains("glass?.placed(at: CGPoint(x: -page.frame(in: .global).minX, y: -page.frame(in: .global).minY))"))
+                && breath.contains(".environment(\\.liquidGlassBackdrop, nature.glass(page))"))
     }
 
     @Test func backdropSlicesHonourTheBackdropOrigin() throws {

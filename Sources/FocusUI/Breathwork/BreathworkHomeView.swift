@@ -37,13 +37,11 @@ struct BreathworkHomeView: View {
         GeometryReader { page in
             let width = page.size.width
             let headerHeight = width * Metrics.headerAspect
-            // The glass of "Dein Verlauf" shows the page's fixed gradient behind it (the header photo scrolls with the
-            // content and never lies behind the card).
-            let screen = CGSize(width: width, height: page.size.height + page.safeAreaInsets.top + page.safeAreaInsets.bottom)
-            let glass = LiquidGlassBackdrop.rendered("breathwork", size: screen, base: Metrics.pageBottom) { BreathworkPageBackground() }
+            // The page's photograph (06.11.2026), fixed behind the content; the header (lungs) scrolls over it, and the glass
+            // of "Dein Verlauf" shows the same view.
+            let nature = NaturePhoto.breathwork.resolved.forTextSize(dynamicTypeSize)
             ZStack(alignment: .top) {
-                LinearGradient(stops: [.init(color: Metrics.pageTop, location: 0), .init(color: Metrics.pageTop, location: 0.36),
-                                       .init(color: Metrics.pageBottom, location: 0.85)], startPoint: .top, endPoint: .bottom)
+                NaturePageBackground(photo: nature, size: NaturePhoto.screen(page))
                     .ignoresSafeArea()
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
@@ -77,8 +75,8 @@ struct BreathworkHomeView: View {
             }
             .coordinateSpace(name: LiquidGlassBackdrop.coordinateSpace)
             // The page's origin is the safe area; the rendered gradient starts at the screen top above it.
-            .environment(\.liquidGlassBackdrop, glass?.placed(at: CGPoint(x: -page.frame(in: .global).minX, y: -page.frame(in: .global).minY)))
-            .environment(\.liquidGlassPageWidth, width)
+            .environment(\.liquidGlassBackdrop, nature.glass(page))
+            .environment(\.liquidGlassPageWidth, NaturePhoto.screen(page).width)
         }
         .referenceTimeRefresh($now)
         .preferredColorScheme(.dark)
@@ -96,29 +94,23 @@ struct BreathworkHomeView: View {
         return BreathworkHistorySummary(sessions: model.sessions, now: now)
     }
 
-    /// The approved header photo (lungs and BREATHWORK are part of it) at full width, fading into the page tone.
+    /// The page title on the full-screen photograph (06.11.2026, user's decision): the waterfall shows from the top, so the
+    /// former header photo (lungs and BREATHWORK baked in) gives way to the word in the app's type – same place and height,
+    /// the content below keeps its position. The header photo stays for the library and area pages.
     @ViewBuilder private func header(width: CGFloat, height: CGFloat) -> some View {
-        let drop = Metrics.headerDrop
-        Group {
-            if let image = Self.header {
-                ZStack(alignment: .top) {
-                    // Behind the status bar: the photo's own top, blurred – it continues the sky and trees softly upwards.
-                    Image(uiImage: image).resizable().interpolation(.high).frame(width: width, height: height)
-                        .blur(radius: 18, opaque: true)
-                        .frame(width: width, height: drop + 40, alignment: .top)
-                        .clipped()
-                    Image(uiImage: image).resizable().interpolation(.high).frame(width: width, height: height)
-                        .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .white, location: 32 / height),
-                                                     .init(color: .white, location: 0.7), .init(color: .white.opacity(0.45), location: 0.86),
-                                                     .init(color: .clear, location: 1)],
-                                             startPoint: .top, endPoint: .bottom))
-                        .padding(.top, drop)
-                }
-                .frame(width: width, height: height + drop, alignment: .top)
-            } else {
-                Color.clear.frame(width: width, height: height + drop)
-            }
+        VStack(spacing: 10) {
+            Text("BREATHWORK").ref(26, .light, .title2, tracking: 9)
+                .foregroundStyle(Ref.text)
+                .shadow(color: .black.opacity(0.55), radius: 8, y: 1)
+                .lineLimit(1).minimumScaleFactor(0.6)
+                .padding(.horizontal, 20)
+            Capsule().fill(LinearGradient(colors: [Ref.gold.opacity(0), Ref.gold, Ref.gold.opacity(0)], startPoint: .leading, endPoint: .trailing))
+                .frame(width: 120, height: 1.5)
         }
+        .frame(width: width)
+        // The word sits where it stood in the header photo (≈ 55 % of its height).
+        .padding(.top, Metrics.headerDrop + height * 0.5)
+        .frame(width: width, height: height + Metrics.headerDrop, alignment: .top)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Breathwork")
         .accessibilityAddTraits(.isHeader)
