@@ -179,4 +179,13 @@ import Testing
         // No frequently-updating element: the countdown is read when focused, never announced every second.
         #expect(!views.contains(".updatesFrequently"))
     }
+
+    /// B4.5: the shared result header puts its mark above the title only at accessibility text sizes (no word broken in
+    /// the middle at AX5); normal sizes keep the side-by-side layout, the arrival layout is unchanged.
+    @Test func resultHeaderStacksOnlyAtAccessibilitySizes() throws {
+        let r = try text("Sources/FocusUI/Design/ResultComponents.swift")
+        #expect(r.contains("let layout = dynamicTypeSize.isAccessibilitySize\n            ? AnyLayout(VStackLayout(alignment: .leading, spacing: FocusSpacing.s))\n            : AnyLayout(HStackLayout(alignment: .center, spacing: FocusSpacing.m))"))
+        #expect(r.contains("private func arrivalLayout(_ seconds: Double) -> some View {\n        VStack(spacing: 0) {"))
+        #expect(r.components(separatedBy: "isAccessibilitySize").count == 2)                // only the compact layout changes
+    }
 }

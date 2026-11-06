@@ -20,6 +20,7 @@ struct ResultHeader: View {
     @State private var ringClosed = false
     @State private var revealed = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         Group {
@@ -42,7 +43,12 @@ struct ResultHeader: View {
     }
 
     private var compactLayout: some View {
-        HStack(alignment: .center, spacing: FocusSpacing.m) {
+        // At accessibility text sizes the mark sits above the title, so a long word gets the full
+        // width and is never broken in the middle. Normal sizes unchanged.
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: FocusSpacing.s))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: FocusSpacing.m))
+        return layout {
             ZStack {
                 Circle().strokeBorder(completed ? FocusColor.sageGreen.opacity(0.5) : FocusColor.borderDefault, lineWidth: 1)
                     .background(FocusColor.surfaceElevated.opacity(0.5), in: Circle())
