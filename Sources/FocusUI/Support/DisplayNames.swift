@@ -142,6 +142,7 @@ extension DrillDefinition {
         case ThumbPinkySwitch.drillId: ThumbPinkyLevel.allCases.count
         case PhysiologicalSigh.drillId: BreathMode.modes(forDrill: PhysiologicalSigh.drillId).count
         case BoxBreathing.drillId: BreathMode.modes(forDrill: BoxBreathing.drillId).count
+        case FourSevenEight.drillId: FourSevenEightVariant.allCases.count
         default: nil
         }
     }
@@ -162,6 +163,7 @@ extension DrillDefinition {
         case ThumbPinkySwitch.drillId: ThumbPinkyTexts.equipment
         case PhysiologicalSigh.drillId: BreathTexts.equipment
         case BoxBreathing.drillId: BoxBreathingTexts.equipment
+        case FourSevenEight.drillId: FourSevenEightTexts.equipment
         default: nil
         }
     }

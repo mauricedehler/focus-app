@@ -183,7 +183,7 @@ public enum BoxBreathingInstructions {
         let pattern: BoxPattern
         switch configuration {
         case .classicBox(let c), .customBox(let c): pattern = c.pattern
-        case .quickReset, .dailyRegulation: return BreathInstructions.instructionProtocol(configuration.mode)
+        case .quickReset, .dailyRegulation, .fourSevenEight: return BreathInstructions.instructionProtocol(configuration.mode)
         }
         return InstructionProtocol(drillId: BoxBreathing.drillId, mode: configuration.mode.rawValue, drillVersion: BoxBreathing.version,
                                    texts: steps(pattern).flatMap { [$0.title] + $0.paragraphs })

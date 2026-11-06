@@ -13,17 +13,21 @@ import Testing
         #expect(BreathworkCategory.allCases.map(\.title) == ["Quick Reset", "Daily Regulation", "Sleep & Recovery", "Performance & Activation"])
         #expect(BreathworkCategory.quickReset.modes == [.quickReset])
         #expect(BreathworkCategory.dailyRegulation.modes == [.dailyRegulation, .classicBox, .customBox])
-        #expect(BreathworkCategory.sleepRecovery.modes.isEmpty && BreathworkCategory.performanceActivation.modes.isEmpty)
+        // BREATH-004 (B4.4): 4-7-8 Breathing is the first and only exercise of Sleep & Recovery.
+        #expect(BreathworkCategory.sleepRecovery.modes == [.fourSevenEight] && BreathworkCategory.performanceActivation.modes.isEmpty)
         // Every existing mode is offered exactly once; the drill ids are the existing ones.
         let all = BreathworkCategory.allCases.flatMap(\.modes)
         #expect(Set(all) == Set(BreathMode.allCases) && all.count == BreathMode.allCases.count)
         #expect(BreathworkCategory.quickReset.drillIds == [PhysiologicalSigh.drillId])
         #expect(BreathworkCategory.dailyRegulation.drillIds == [PhysiologicalSigh.drillId, BoxBreathing.drillId])
+        #expect(BreathworkCategory.sleepRecovery.drillIds == [FourSevenEight.drillId])
     }
 
     @Test func countsAndDurationsAreTheRealOnes() {
         #expect(BreathworkCategory.quickReset.countText == "1 Übung" && BreathworkCategory.dailyRegulation.countText == "3 Übungen")
-        #expect(BreathworkCategory.sleepRecovery.countText == nil && !BreathworkCategory.sleepRecovery.isAvailable)
+        #expect(BreathworkCategory.sleepRecovery.countText == "1 Übung" && BreathworkCategory.sleepRecovery.isAvailable)
+        #expect(BreathworkCategory.performanceActivation.countText == nil && !BreathworkCategory.performanceActivation.isAvailable)
+        #expect(BreathworkCategory.durationText(.fourSevenEight) == "4 Zyklen · ca. 1 Min" && BreathworkCategory.modeTitle(.fourSevenEight) == "4-7-8 Breathing")
         #expect(BreathworkCategory.durationText(.quickReset) == "1–3 Zyklen" && BreathworkCategory.durationText(.dailyRegulation) == "5 Min"
                 && BreathworkCategory.durationText(.classicBox) == "3 Min" && BreathworkCategory.durationText(.customBox) == "1–5 Min")
         #expect(BreathworkCategory.modeTitle(.classicBox) == "Box Breathing – Classic" && BreathworkCategory.modeTitle(.customBox) == "Box Breathing – Custom")
@@ -36,13 +40,13 @@ import Testing
         #expect(!v.contains("hourglass") && v.contains(".accessibilityAddTraits(.isButton)"))
         // On an area without exercises the page shows its empty state only: no mode rows, no start, no history links.
         #expect(v.contains("if let upcoming = category.upcoming {\n                                upcomingCard(upcoming)"))
-        #expect(BreathworkCategory.sleepRecovery.upcoming?.title == "Neue Inhalte in Vorbereitung"
-                && BreathworkCategory.performanceActivation.upcoming?.title == "Neue Inhalte in Vorbereitung")
-        #expect(BreathworkCategory.quickReset.upcoming == nil && BreathworkCategory.dailyRegulation.upcoming == nil)
-        #expect(BreathworkCategory.sleepRecovery.drillIds.isEmpty && BreathworkCategory.performanceActivation.drillIds.isEmpty)
+        #expect(BreathworkCategory.performanceActivation.upcoming?.title == "Neue Inhalte in Vorbereitung")
+        #expect(BreathworkCategory.quickReset.upcoming == nil && BreathworkCategory.dailyRegulation.upcoming == nil
+                && BreathworkCategory.sleepRecovery.upcoming == nil)
+        #expect(BreathworkCategory.performanceActivation.drillIds.isEmpty)
         // The empty state is read as one element, and no invented exercise, duration or effect appears.
         #expect(v.contains(".accessibilityLabel(\"\\(upcoming.title). \\(upcoming.text)\")"))
-        for text in [BreathworkCategory.sleepRecovery.upcoming?.text ?? "", BreathworkCategory.performanceActivation.upcoming?.text ?? ""] {
+        for text in [BreathworkCategory.performanceActivation.upcoming?.text ?? ""] {
             #expect(!text.contains("Min") && !text.contains("verbessert") && !text.contains("steigert"))
         }
     }

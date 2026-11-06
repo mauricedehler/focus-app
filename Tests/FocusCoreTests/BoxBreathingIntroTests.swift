@@ -224,7 +224,7 @@ import Testing
         // The Breathwork tab lists the catalog; the box card has its own subtitle, metadata and square symbol.
         let tab = try text("Sources/FocusUI/Breathwork/BreathworkViews.swift")
         #expect(tab.contains("ForEach(model.breathworkDrills)") && tab.contains("case BoxBreathing.drillId: BoxBreathingTexts.subtitle")
-            && tab.contains("var breathworkSymbol: String { id == BoxBreathing.drillId ? \"square\" : \"wind\" }"))
+            && tab.contains("case BoxBreathing.drillId: \"square\"") && tab.contains("default: \"wind\""))
     }
 
     @Test func breath001DetailAndHistoryTextsStayTheSame() throws {

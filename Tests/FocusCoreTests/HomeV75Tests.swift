@@ -223,7 +223,8 @@ import AppKit
                                          ("GazeStabilization", GazeStabilization.drillId), ("TongueCircles", TongueCircles.drillId),
                                          ("AntiSaccades", AntiSaccades.drillId), ("NeuroBallControl", NeuroBallControl.drillId),
                                          ("ThumbPinkySwitch", ThumbPinkySwitch.drillId),
-                                         ("BoxBreathing", BoxBreathing.drillId), ("PhysiologicalSigh", PhysiologicalSigh.drillId)]
+                                         ("BoxBreathing", BoxBreathing.drillId), ("PhysiologicalSigh", PhysiologicalSigh.drillId),
+                                         ("FourSevenEight", FourSevenEight.drillId)]
         let registry = try DrillCatalog.registry()
         #expect(Set(registry.drills.keys) == Set(known.map(\.1)), "a new drill needs its own route")
         let fallback = try #require(ios.range(of: "case .neuroDrill(let id): UnavailableDrillView(drillId: id)"))

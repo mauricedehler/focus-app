@@ -44,7 +44,7 @@ import Testing
                                                TongueCircles.drillId, AntiSaccades.drillId, NeuroBallControl.drillId, ThumbPinkySwitch.drillId] && DrillCatalog.assessmentDrillIds.isEmpty)
         // The registry also holds the breathwork drills (Breathwork tab only, not part of `DrillCatalog.all`).
         #expect(try DrillCatalog.registry().drills.keys.sorted()
-            == [BoxBreathing.drillId, PhysiologicalSigh.drillId, AntiSaccades.drillId, NeuroBallControl.drillId, Convergence.drillId, SmoothPursuit.drillId,
+            == [BoxBreathing.drillId, FourSevenEight.drillId, PhysiologicalSigh.drillId, AntiSaccades.drillId, NeuroBallControl.drillId, Convergence.drillId, SmoothPursuit.drillId,
                 PeripheralAttention.drillId, PreciseSaccades.drillId, StroopClap.drillId, TongueCircles.drillId, VORCancellation.drillId, GazeStabilization.drillId,
                 ThumbPinkySwitch.drillId])
         // Retired definitions stay readable (old data), but are not part of the active catalog.

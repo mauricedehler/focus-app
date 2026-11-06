@@ -394,9 +394,10 @@ import Testing
     // MARK: BREATH-001 / BREATH-002 untouched
 
     @Test func breathEnginesAndCatalogStayUnchanged() throws {
-        #expect(DrillCatalog.breathwork.map(\.id) == [PhysiologicalSigh.drillId, BoxBreathing.drillId])
-        #expect(BreathMode.allCases == [.quickReset, .dailyRegulation, .classicBox, .customBox])
-        #expect(BreathworkCategory.allCases.map(\.modes) == [[.quickReset], [.dailyRegulation, .classicBox, .customBox], [], []])
+        #expect(DrillCatalog.breathwork.map(\.id) == [PhysiologicalSigh.drillId, BoxBreathing.drillId, FourSevenEight.drillId])
+        // BREATH-004 adds the phase-based 4-7-8 mode; BREATH-003 never uses the phase engine.
+        #expect(BreathMode.allCases == [.quickReset, .dailyRegulation, .classicBox, .customBox, .fourSevenEight])
+        #expect(BreathworkCategory.allCases.map(\.modes) == [[.quickReset], [.dailyRegulation, .classicBox, .customBox], [.fourSevenEight], []])
         // The cyclic engine files do not know BREATH-003.
         for path in ["Sources/FocusCore/Breath/BreathSessionRun.swift", "Sources/FocusCore/Breath/PhysiologicalSigh.swift",
                      "Sources/FocusCore/Breath/BreathSequence.swift", "Sources/FocusCore/Breath/BoxBreathing.swift",

@@ -34,10 +34,10 @@ import Testing
     // 1, 11: registration – once, next to BREATH-001
 
     @Test func boxIsRegisteredOnceInTheBreathworkCatalog() throws {
-        #expect(DrillCatalog.breathwork.map(\.id) == [PhysiologicalSigh.drillId, BoxBreathing.drillId])
+        #expect(DrillCatalog.breathwork.map(\.id) == [PhysiologicalSigh.drillId, BoxBreathing.drillId, FourSevenEight.drillId])
         let registry = try DrillCatalog.registry()
         #expect(registry.drill(id: BoxBreathing.drillId) == BoxBreathing.drill && registry.drill(id: PhysiologicalSigh.drillId) == PhysiologicalSigh.drill)
-        #expect(DrillCatalog.breathworkDrills(in: registry).map(\.id) == [PhysiologicalSigh.drillId, BoxBreathing.drillId])
+        #expect(DrillCatalog.breathworkDrills(in: registry).map(\.id) == [PhysiologicalSigh.drillId, BoxBreathing.drillId, FourSevenEight.drillId])
         // Not in the neuro library, so not in the Training tab or Today's Focus (AppModel.drills filters breathwork out).
         #expect(!DrillCatalog.all.contains { $0.id == BoxBreathing.drillId })
         let ids = (DrillCatalog.all + DrillCatalog.breathwork).map(\.id)

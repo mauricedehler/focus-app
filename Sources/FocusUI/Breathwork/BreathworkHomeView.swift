@@ -160,6 +160,9 @@ enum BreathworkStart {
             return BoxIntro.isCompleted(c) ? .boxReady(c) : .boxInstructions(c)
         case .customBox:
             return .boxReady(.customBox(.custom()))
+        case .fourSevenEight:
+            // BREATH-004: one self-contained flow (introduction → mandatory instructions → ready → session).
+            return .neuroDrill(FourSevenEight.drillId)
         }
     }
 }

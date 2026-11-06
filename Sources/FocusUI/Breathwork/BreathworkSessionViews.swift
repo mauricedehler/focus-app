@@ -22,6 +22,8 @@ struct BreathReadyView: View {
         // BREATH-002 has no ready screen before C1 (`BreathModeSelectionView` lists the sigh modes only).
         case .classicBox: .classicBox(.classic(hapticCues: haptics, completionSound: sound))
         case .customBox: .customBox(.custom(hapticCues: haptics, completionSound: sound))
+        // BREATH-004 has its own ready screen (B4.3); not reachable from this BREATH-001 screen.
+        case .fourSevenEight: .fourSevenEight(FourSevenEightConfiguration(hapticCues: haptics, completionSound: sound))
         }
     }
 
@@ -63,7 +65,7 @@ struct BreathReadyView: View {
         case .dailyRegulation:
             return [("Zielzeit", "5 Minuten"), ("Ende", "Nach \(BreathTexts.cycles(c.plannedCycles)) · \(BreathTexts.duration(c.plannedTrainingMs / 1000))"),
                     ("Atemmuster", pattern)]
-        case .classicBox, .customBox:
+        case .classicBox, .customBox, .fourSevenEight:
             return [("Atemmuster", BreathTexts.timing(c))]
         }
     }
@@ -278,6 +280,11 @@ struct BreathCompletionView: View {
 enum BreathResultFacts {
     static func facts(_ r: BreathRecord?, completed: Bool) -> [(String, String)] {
         guard let r else { return [] }
+        // BREATH-004: tempo, full vs. interrupted cycles, planned vs. guided time (first entry: the mode, as below).
+        if case .fourSevenEight = r.configuration {
+            return [("Trainingsmodus", BreathTexts.modeTitle(r.modeId))]
+                + FourSevenEightSummary.recordFacts(r, completed: completed).map { ($0.title, $0.value) }
+        }
         var f = [("Trainingsmodus", BreathTexts.modeTitle(r.modeId)),
                  ("Vollständige Atemzyklen", completed ? "\(r.completedCycles)" : "\(r.completedCycles) von \(r.plannedCycles)"),
                  ("Tatsächliche Dauer", BreathTexts.duration(r.activeTrainingMs / 1000))]
@@ -304,7 +311,8 @@ struct BreathHistoryView: View {
                                      flagged: false)
                     })
                 }
-                Text(drillId == BoxBreathing.drillId ? BoxBreathingTexts.modesNote : BreathTexts.modesNote)
+                Text(drillId == BoxBreathing.drillId ? BoxBreathingTexts.modesNote
+                     : drillId == FourSevenEight.drillId ? FourSevenEightTexts.historyNote : BreathTexts.modesNote)
                     .focusFont(.statLabel).foregroundStyle(FocusColor.textMuted)
                     .fixedSize(horizontal: false, vertical: true)
             }

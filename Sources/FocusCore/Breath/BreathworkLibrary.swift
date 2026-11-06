@@ -3,7 +3,8 @@ import Foundation
 // FOCUS Breathwork Library (03.11.2026): the four areas of the library opened by "Alle anzeigen". The grouping is
 // presentation and navigation only – drill ids, modes, configurations and stored sessions are unchanged. Box Breathing
 // belongs to Daily Regulation (a structured exercise of several minutes); the Physiologischer Seufzer appears in both
-// Quick Reset (1–3 cycles) and Daily Regulation (5 minutes) with its two existing modes.
+// Quick Reset (1–3 cycles) and Daily Regulation (5 minutes) with its two existing modes. 4-7-8 Breathing (BREATH-004,
+// B4.4) is the first exercise of Sleep & Recovery.
 
 public enum BreathworkCategory: String, CaseIterable, Sendable, Identifiable {
     case quickReset = "quick-reset"
@@ -47,7 +48,8 @@ public enum BreathworkCategory: String, CaseIterable, Sendable, Identifiable {
         switch self {
         case .quickReset: [.quickReset]
         case .dailyRegulation: [.dailyRegulation, .classicBox, .customBox]
-        case .sleepRecovery, .performanceActivation: []
+        case .sleepRecovery: [.fourSevenEight]
+        case .performanceActivation: []
         }
     }
 
@@ -57,10 +59,7 @@ public enum BreathworkCategory: String, CaseIterable, Sendable, Identifiable {
     /// Announces planned content only: no exercise, duration or effect.
     public var upcoming: (title: String, text: String)? {
         switch self {
-        case .quickReset, .dailyRegulation: nil
-        case .sleepRecovery:
-            ("Neue Inhalte in Vorbereitung",
-             "Hier entstehen zukünftig Atemübungen und gegebenenfalls Meditationen für deine Abendroutine und Schlafvorbereitung.")
+        case .quickReset, .dailyRegulation, .sleepRecovery: nil
         case .performanceActivation:
             ("Neue Inhalte in Vorbereitung",
              "Hier entstehen zukünftig Atemtechniken zur bewussten Aktivierung und Vorbereitung auf anspruchsvolle Aufgaben.")
@@ -89,6 +88,7 @@ public enum BreathworkCategory: String, CaseIterable, Sendable, Identifiable {
         case .dailyRegulation: "5 Min"
         case .classicBox: "3 Min"
         case .customBox: "1–5 Min"
+        case .fourSevenEight: FourSevenEightTexts.durationText
         }
     }
 
@@ -98,6 +98,7 @@ public enum BreathworkCategory: String, CaseIterable, Sendable, Identifiable {
         case .quickReset, .dailyRegulation: PhysiologicalSigh.name
         case .classicBox: "\(BoxBreathing.name) – Classic"
         case .customBox: "\(BoxBreathing.name) – Custom"
+        case .fourSevenEight: FourSevenEight.name
         }
     }
 }

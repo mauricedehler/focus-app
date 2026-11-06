@@ -40,8 +40,8 @@ import Testing
         #expect(registry.drill(id: d.id) == d)
         // Not in the neuro-athletic library, the Training tab or Today's Focus.
         // B5.2A: BREATH-002 joined the breathwork catalog; BREATH-001 stays first.
-        #expect(!DrillCatalog.all.contains(d) && DrillCatalog.breathworkDrillIds == [d.id, BoxBreathing.drillId])
-        #expect(DrillCatalog.breathworkDrills(in: registry) == [d, BoxBreathing.drill])
+        #expect(!DrillCatalog.all.contains(d) && DrillCatalog.breathworkDrillIds == [d.id, BoxBreathing.drillId, FourSevenEight.drillId])
+        #expect(DrillCatalog.breathworkDrills(in: registry) == [d, BoxBreathing.drill, FourSevenEight.drill])
         // AppModel.drills (Training tab, Today's Focus) leaves breathwork out; the Breathwork tab reads breathworkDrills.
         let model = try text("Sources/FocusUI/AppModel.swift")
         #expect(model.contains("drillRegistry.drills.values.filter { !DrillCatalog.breathworkDrillIds.contains($0.id) }")

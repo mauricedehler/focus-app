@@ -106,6 +106,12 @@ public struct BreathSessionRun: Sendable {
         guard isPaused else { return }
         engine.resume(atMs: ms)
         closeOpenPause(atMs: ms)
+        // BREATH-004: a pause inside a cycle restarts it – keep the interrupted cycles and the totals current.
+        if engine.restartsInterruptedCycle {
+            let interrupted = engine.interruptedCycles
+            update { $0.interruptedCycles = interrupted }
+            captureTotals(atMs: ms, endsTraining: false)
+        }
         try? session.lifecycle.run(at: date, sessionTimeMs: ms)
         state = .running
     }
@@ -132,7 +138,8 @@ public struct BreathSessionRun: Sendable {
 
     /// Active time, full cycles and sound cues from the engine; the training end time only when the training ends.
     private mutating func captureTotals(atMs ms: Double, endsTraining: Bool = true) {
-        let active = engine.trainingActiveMs(atMs: ms)
+        // Actually guided time (BREATH-004 incl. interrupted cycles; identical to the program time for BREATH-001/-002).
+        let active = engine.guidedTrainingMs(atMs: ms)
         let cycles = engine.completedCycles(atMs: ms)
         let cues = engine.audioCues
         let rendering = frames.intervalsMs.isEmpty ? nil : frames.stats(preferredFramesPerSecond: preferredFramesPerSecond)
@@ -165,25 +172,41 @@ public enum BreathHistory {
         public let plannedCycles: Int
         public let activeSeconds: Double
         public let comparabilityKey: String
+        /// BREATH-004: cycles interrupted by a pause and started anew (0 for the other drills).
+        public var interruptedCycles: Int = 0
+        /// BREATH-004: the chosen tempo (nil for the other drills).
+        public var fourSevenEightVariant: FourSevenEightVariant? = nil
     }
 
     public static func entries(_ sessions: [SessionRecord], mode: BreathMode) -> [Entry] {
         sessions.compactMap { s -> Entry? in
             guard s.drill?.drillId == mode.drillId, let r = s.breathwork, r.modeId == mode else { return nil }
-            return Entry(id: s.id, date: s.createdAt, mode: r.modeId, completed: s.phase == .completed,
-                         completedCycles: r.completedCycles, plannedCycles: r.plannedCycles,
-                         activeSeconds: r.activeTrainingMs / 1000, comparabilityKey: r.comparabilityKey)
+            var entry = Entry(id: s.id, date: s.createdAt, mode: r.modeId, completed: s.phase == .completed,
+                              completedCycles: r.completedCycles, plannedCycles: r.plannedCycles,
+                              activeSeconds: r.activeTrainingMs / 1000, comparabilityKey: r.comparabilityKey)
+            if case .fourSevenEight(let c) = r.configuration {
+                entry.interruptedCycles = r.interruptedCycles?.count ?? 0
+                entry.fourSevenEightVariant = c.variant
+            }
+            return entry
         }
         .sorted { $0.date > $1.date }
     }
 
     public static func title(_ mode: BreathMode) -> String {
-        "\(mode.drillName) – \(BreathTexts.modeTitle(mode))"
+        // One-mode drills (4-7-8) are named once, not "4-7-8 Breathing – 4-7-8 Breathing".
+        mode.drillName == BreathTexts.modeTitle(mode) ? mode.drillName : "\(mode.drillName) – \(BreathTexts.modeTitle(mode))"
     }
 
     /// "3 Atemzyklen · 26 Sekunden" / "35 Atemzyklen · 5:08 min".
     public static func summary(_ e: Entry) -> String {
-        "\(BreathTexts.cycles(e.completedCycles)) · \(BreathTexts.duration(e.activeSeconds))"
+        // BREATH-004: tempo, full of planned cycles and the restarted ones – an interrupted cycle is never a full one.
+        if let v = e.fourSevenEightVariant {
+            let restarted = e.interruptedCycles == 0 ? "" : " · \(e.interruptedCycles) neu begonnen"
+            return "\(FourSevenEightTexts.variantTitle(v)) · \(e.completedCycles) von \(e.plannedCycles) Zyklen\(restarted) · "
+                + BreathTexts.duration(e.activeSeconds)
+        }
+        return "\(BreathTexts.cycles(e.completedCycles)) · \(BreathTexts.duration(e.activeSeconds))"
     }
 
     public static func differsFromLatest(_ e: Entry, in entries: [Entry]) -> Bool {

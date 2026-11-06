@@ -114,6 +114,7 @@ extension DrillDefinition {
         switch id {
         case PhysiologicalSigh.drillId: PhysiologicalSigh.englishName
         case BoxBreathing.drillId: BoxBreathingTexts.subtitle
+        case FourSevenEight.drillId: FourSevenEightTexts.subtitle
         default: nil
         }
     }
@@ -122,6 +123,7 @@ extension DrillDefinition {
         switch id {
         case PhysiologicalSigh.drillId: BreathTexts.cardMeta
         case BoxBreathing.drillId: BoxBreathingTexts.cardMeta
+        case FourSevenEight.drillId: FourSevenEightTexts.durationText
         default: nil
         }
     }
@@ -130,11 +132,19 @@ extension DrillDefinition {
         switch id {
         case PhysiologicalSigh.drillId: BreathTexts.cardMetaSpoken
         case BoxBreathing.drillId: BoxBreathingTexts.cardMetaSpoken
+        case FourSevenEight.drillId: "4 Zyklen, etwa 1 Minute"
         default: nil
         }
     }
 
-    /// Card and history symbol: the wind for BREATH-001, a square for BREATH-002 (Sage Green like every breathwork icon).
-    var breathworkSymbol: String { id == BoxBreathing.drillId ? "square" : "wind" }
+    /// Card and history symbol: the wind for BREATH-001, a square for BREATH-002, the moon for BREATH-004 (Sleep &
+    /// Recovery) – Sage Green like every breathwork icon.
+    var breathworkSymbol: String {
+        switch id {
+        case BoxBreathing.drillId: "square"
+        case FourSevenEight.drillId: "moon"
+        default: "wind"
+        }
+    }
 }
 #endif

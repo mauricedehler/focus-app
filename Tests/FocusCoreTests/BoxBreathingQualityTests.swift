@@ -193,7 +193,7 @@ import Testing
         let names = try text("Sources/FocusUI/Support/DisplayNames.swift")
         #expect(names.contains("case PhysiologicalSigh.drillId: BreathMode.modes(forDrill: PhysiologicalSigh.drillId).count")
             && !names.contains("BreathMode.allCases.count"))
-        #expect(BreathMode.modes(forDrill: PhysiologicalSigh.drillId).count == 2 && BreathMode.allCases.count == 4)
+        #expect(BreathMode.modes(forDrill: PhysiologicalSigh.drillId).count == 2 && BreathMode.allCases.count == 5)   // + BREATH-004
         // BREATH-002 display metadata: the square, its own two modes and the intro's equipment wording; BREATH-001 unchanged.
         #expect(names.contains("case BoxBreathing.drillId: .boxSquare")
             && names.contains("case BoxBreathing.drillId: BreathMode.modes(forDrill: BoxBreathing.drillId).count")

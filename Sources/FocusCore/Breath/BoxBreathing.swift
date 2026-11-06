@@ -242,7 +242,7 @@ public enum BoxBreathingTexts {
         switch mode {
         case .classicBox: "Classic Box"
         case .customBox: "Custom Box"
-        case .quickReset, .dailyRegulation: BreathTexts.modeTitle(mode)
+        case .quickReset, .dailyRegulation, .fourSevenEight: BreathTexts.modeTitle(mode)
         }
     }
 
@@ -250,7 +250,7 @@ public enum BoxBreathingTexts {
         switch mode {
         case .classicBox: "Vier gleich lange Phasen von je 4 Sekunden, etwa 3 Minuten. Die Übung endet nach einem vollständigen Zyklus."
         case .customBox: "Du stellst die vier Phasen und die Dauer selbst ein. Atempausen mit 0 Sekunden entfallen."
-        case .quickReset, .dailyRegulation: BreathTexts.modeDescription(mode)
+        case .quickReset, .dailyRegulation, .fourSevenEight: BreathTexts.modeDescription(mode)
         }
     }
 

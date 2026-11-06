@@ -94,6 +94,9 @@ public struct RootView: View {
         case .boxModeSelection: BoxModeSelectionView()
         case .boxInstructions(let configuration): BoxInstructionsView(configuration: configuration)
         case .boxReady(let configuration): BoxReadyView(configuration: configuration)
+        // BREATH-004 4-7-8 Breathing (Sleep & Recovery): one self-contained flow, its history as for BREATH-001/-002.
+        case .neuroDrill(FourSevenEight.drillId): FourSevenEightFlowView()
+        case .neuroDrillHistory(FourSevenEight.drillId): BreathHistoryView(drillId: FourSevenEight.drillId)
         case .neuroDrill(PhysiologicalSigh.drillId): BreathIntroductionView()
         case .neuroDrillHistory(PhysiologicalSigh.drillId): BreathHistoryView()
         case .breathModeSelection: BreathModeSelectionView()
@@ -346,6 +349,7 @@ enum QCLaunch {
             case "trash": router.show(.trash)
             case "bwlib": router.show(.breathworkLibrary)                                 // Breathwork Library
             case "bwcat": router.show(.breathworkCategory(arg))
+            case "x478": router.show(.neuroDrill(FourSevenEight.drillId))               // BREATH-004 4-7-8 Breathing
             case "routines": router.show(.routines)                                      // FOCUS Routinen
             case "bmodes": router.show(.breathModeSelection)
             // BREATH-001 modes only: BREATH-002 has no screens before C1.

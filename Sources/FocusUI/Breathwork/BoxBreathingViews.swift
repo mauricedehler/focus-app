@@ -26,7 +26,7 @@ enum BoxIntro {
     static func pattern(_ c: BreathModeConfiguration) -> BoxPattern {
         switch c {
         case .classicBox(let b), .customBox(let b): b.pattern
-        case .quickReset, .dailyRegulation: .classic
+        case .quickReset, .dailyRegulation, .fourSevenEight: .classic
         }
     }
 

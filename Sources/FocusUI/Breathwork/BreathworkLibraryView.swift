@@ -395,7 +395,7 @@ struct BreathworkCategoryView: View {
     }
 
     private func aboutRow(_ drillId: String) -> some View {
-        let name = drillId == BoxBreathing.drillId ? BoxBreathing.name : PhysiologicalSigh.name
+        let name = BreathMode.allCases.first { $0.drillId == drillId }?.drillName ?? PhysiologicalSigh.name
         let stacked = dynamicTypeSize > .xxLarge
         return VStack(alignment: .leading, spacing: 10) {
             Text(name).ref(16, .semibold, .headline).foregroundStyle(Ref.text)

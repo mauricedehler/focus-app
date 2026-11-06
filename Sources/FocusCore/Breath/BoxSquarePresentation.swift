@@ -135,7 +135,8 @@ extension BoxBreathingTexts {
 extension BreathModeConfiguration {
     /// Spoken cue of a phase in this drill (BREATH-001 unchanged: `BreathTexts.spokenCue`).
     public func spokenCue(_ phase: BreathPhase) -> String {
-        drillId == BoxBreathing.drillId ? BoxBreathingTexts.spokenCue(phase) : BreathTexts.spokenCue(phase)
+        if drillId == FourSevenEight.drillId { return FourSevenEightTexts.spokenCue(phase) }
+        return drillId == BoxBreathing.drillId ? BoxBreathingTexts.spokenCue(phase) : BreathTexts.spokenCue(phase)
     }
 
     /// Cues of one engine event. Only a phase start has cues, and only in the foreground: never while paused (the engine
@@ -152,6 +153,8 @@ extension BreathModeConfiguration {
         switch self {
         case .classicBox(let c), .customBox(let c):
             return BoxSquarePresentation.secondsLeft(phase: s.phase, progress: s.phaseProgress, pattern: c.pattern)
+        case .fourSevenEight(let c):
+            return FourSevenEightTexts.secondsLeft(phase: s.phase, progress: s.phaseProgress, variant: c.variant)
         case .quickReset, .dailyRegulation:
             return nil
         }
@@ -160,5 +163,11 @@ extension BreathModeConfiguration {
 
 extension BreathMode {
     /// Name of the drill the mode belongs to.
-    public var drillName: String { drillId == BoxBreathing.drillId ? BoxBreathing.name : PhysiologicalSigh.name }
+    public var drillName: String {
+        switch drillId {
+        case BoxBreathing.drillId: BoxBreathing.name
+        case FourSevenEight.drillId: FourSevenEight.name
+        default: PhysiologicalSigh.name
+        }
+    }
 }

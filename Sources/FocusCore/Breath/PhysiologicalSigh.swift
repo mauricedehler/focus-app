@@ -206,12 +206,15 @@ public enum BreathMode: String, Codable, Sendable, CaseIterable {
     case classicBox = "classic-box"
     /// BREATH-002: the four phases and the duration within fixed limits (B1: data only, no UI yet).
     case customBox = "custom-box"
+    /// BREATH-004 4-7-8 Breathing (both timings – Classic and Gentle start – are variants of its configuration).
+    case fourSevenEight = "four-seven-eight"
 
     /// The drill the mode belongs to.
     public var drillId: String {
         switch self {
         case .quickReset, .dailyRegulation: PhysiologicalSigh.drillId
         case .classicBox, .customBox: BoxBreathing.drillId
+        case .fourSevenEight: FourSevenEight.drillId
         }
     }
 
@@ -275,6 +278,7 @@ public enum BreathModeConfiguration: Codable, Sendable, Hashable {
     case dailyRegulation(BreathDailyConfiguration)
     case classicBox(BoxBreathingConfiguration)
     case customBox(BoxBreathingConfiguration)
+    case fourSevenEight(FourSevenEightConfiguration)
 
     public var mode: BreathMode {
         switch self {
@@ -282,6 +286,7 @@ public enum BreathModeConfiguration: Codable, Sendable, Hashable {
         case .dailyRegulation: .dailyRegulation
         case .classicBox: .classicBox
         case .customBox: .customBox
+        case .fourSevenEight: .fourSevenEight
         }
     }
 
@@ -291,6 +296,7 @@ public enum BreathModeConfiguration: Codable, Sendable, Hashable {
         switch self {
         case .quickReset, .dailyRegulation: PhysiologicalSigh.version
         case .classicBox, .customBox: BoxBreathing.version
+        case .fourSevenEight: FourSevenEight.version
         }
     }
 
@@ -299,7 +305,7 @@ public enum BreathModeConfiguration: Codable, Sendable, Hashable {
         switch self {
         case .quickReset(let c): c.pattern
         case .dailyRegulation(let c): c.pattern
-        case .classicBox, .customBox: nil
+        case .classicBox, .customBox, .fourSevenEight: nil
         }
     }
 
@@ -309,6 +315,7 @@ public enum BreathModeConfiguration: Codable, Sendable, Hashable {
         case .quickReset(let c): c.pattern.sequence
         case .dailyRegulation(let c): c.pattern.sequence
         case .classicBox(let c), .customBox(let c): c.pattern.sequence
+        case .fourSevenEight(let c): c.sequence
         }
     }
 
@@ -317,6 +324,7 @@ public enum BreathModeConfiguration: Codable, Sendable, Hashable {
         case .quickReset(let c): Double(c.preparationSeconds) * 1000
         case .dailyRegulation(let c): Double(c.preparationSeconds) * 1000
         case .classicBox(let c), .customBox(let c): Double(c.preparationSeconds) * 1000
+        case .fourSevenEight(let c): Double(c.preparationSeconds) * 1000
         }
     }
 
@@ -325,6 +333,7 @@ public enum BreathModeConfiguration: Codable, Sendable, Hashable {
         case .quickReset(let c): c.cycles
         case .dailyRegulation(let c): c.plannedCycles
         case .classicBox(let c), .customBox(let c): c.plannedCycles
+        case .fourSevenEight(let c): c.cycles
         }
     }
 
@@ -332,7 +341,7 @@ public enum BreathModeConfiguration: Codable, Sendable, Hashable {
     /// longer, to finish the cycle. Nil for Quick Reset.
     public var targetDurationSeconds: Double? {
         switch self {
-        case .quickReset: nil
+        case .quickReset, .fourSevenEight: nil
         case .dailyRegulation(let c): c.targetDurationSeconds
         case .classicBox(let c), .customBox(let c): c.targetDurationSeconds
         }
@@ -345,6 +354,7 @@ public enum BreathModeConfiguration: Codable, Sendable, Hashable {
         case .quickReset(let c): c.hapticCues
         case .dailyRegulation(let c): c.hapticCues
         case .classicBox(let c), .customBox(let c): c.hapticCues
+        case .fourSevenEight(let c): c.hapticCues
         }
     }
 
@@ -353,7 +363,14 @@ public enum BreathModeConfiguration: Codable, Sendable, Hashable {
         case .quickReset(let c): c.completionSound
         case .dailyRegulation(let c): c.completionSound
         case .classicBox(let c), .customBox(let c): c.completionSound
+        case .fourSevenEight(let c): c.completionSound
         }
+    }
+
+    /// BREATH-004 only: after a pause the session does not continue inside the interrupted cycle but starts a new,
+    /// full cycle (never in the middle of a hold). False for BREATH-001 and BREATH-002 – their behaviour is unchanged.
+    public var restartsInterruptedCycle: Bool {
+        if case .fourSevenEight = self { true } else { false }
     }
 }
 
@@ -414,27 +431,68 @@ public struct BreathSessionEngine: Sendable {
     public private(set) var audioCues: [BreathAudioCue] = []
     /// Index of the next phase start not emitted yet (cycle-major: one per segment of the sequence).
     private var nextMark = 0
+    /// Highest `cycleCompleted` already emitted (a restarted cycle never reports an earlier cycle twice).
+    private var emittedCompletedCycles = 0
+    /// BREATH-004: resume starts a new full cycle (`BreathModeConfiguration.restartsInterruptedCycle`).
+    public let restartsInterruptedCycle: Bool
+    /// Guided time of interrupted cycles that was set back on resume (0 unless `restartsInterruptedCycle`).
+    public private(set) var discardedMs: Double = 0
+    /// The cycles interrupted by a pause (BREATH-004); never counted as completed.
+    public private(set) var interruptedCycles: [BreathInterruptedCycle] = []
 
     public init(configuration: BreathModeConfiguration) {
         self.configuration = configuration
         sequence = configuration.sequence
         preparationMs = configuration.preparationMs
         plannedCycles = configuration.plannedCycles
+        restartsInterruptedCycle = configuration.restartsInterruptedCycle
     }
 
     public mutating func start(atMs ms: Double) { timeline.start(atMs: ms) }
     public mutating func pause(atMs ms: Double) { if !isFinished && !isAborted { timeline.pause(atMs: ms) } }
-    public mutating func resume(atMs ms: Double) { timeline.resume(atMs: ms) }
+
+    /// Continues after a pause. BREATH-001/-002: exactly where it stopped. BREATH-004 (`restartsInterruptedCycle`): a
+    /// pause inside a cycle (in any phase) sets the program back to the start of that cycle – the full cycles done stay,
+    /// the interrupted part is recorded (`interruptedCycles`) and remains guided time, and the cycle's phases are
+    /// emitted again from its inhale. A pause in the preparation continues unchanged; on an exact cycle boundary nothing
+    /// is interrupted, and the next cycle still starts with its inhale cue.
+    public mutating func resume(atMs ms: Double) {
+        if restartsInterruptedCycle, timeline.isPaused, trainingStarted, !isFinished, !isAborted,
+           let pausedAt = timeline.pausedAtMs, sequence.cycleMs > 0 {
+            let position = programMs(atMs: pausedAt)
+            let done = Int((position / sequence.cycleMs + 1e-9).rounded(.down))
+            let intoCycle = position - Double(done) * sequence.cycleMs
+            if done < plannedCycles {
+                if intoCycle > 1e-6 {
+                    interruptedCycles.append(BreathInterruptedCycle(cycle: done + 1, phase: sequence.sample(atMs: position).phase,
+                                                                    guidedMs: intoCycle, pausedAtSessionMs: pausedAt))
+                    discardedMs += intoCycle
+                }
+                // The resumed cycle always starts with its inhale cue – also when the pause fell exactly on a boundary.
+                nextMark = done * phasesPerCycle
+            }
+        }
+        timeline.resume(atMs: ms)
+    }
     public mutating func abort(atMs ms: Double) {
         guard !isFinished, !isAborted else { return }
         timeline.pause(atMs: ms)
         isAborted = true
     }
 
+    /// Position in the planned program (cycles × sequence): drives phases, cycles, the figure and the end.
     public func trainingActiveMs(atMs ms: Double) -> Double {
         // After the regular end exactly the planned duration (the end is detected with a tolerance of 1e-6 ms).
         if isFinished { return trainingDurationMs }
-        return min(trainingDurationMs, max(0, timeline.activeMs(atMs: ms) - preparationMs))
+        return programMs(atMs: ms)
+    }
+
+    /// Actually guided breathing time: the program position plus the guided part of interrupted cycles (BREATH-004).
+    /// Identical to `trainingActiveMs` for BREATH-001 and BREATH-002 (`discardedMs` stays 0).
+    public func guidedTrainingMs(atMs ms: Double) -> Double { trainingActiveMs(atMs: ms) + discardedMs }
+
+    private func programMs(atMs ms: Double) -> Double {
+        min(trainingDurationMs, max(0, timeline.activeMs(atMs: ms) - preparationMs - discardedMs))
     }
 
     /// Fully completed cycles at a given time (an exhale counts only when it has ended).
@@ -470,17 +528,21 @@ public struct BreathSessionEngine: Sendable {
             events.append(.trainingStarted)
         }
         let training = trainingActiveMs(atMs: ms)
-        let ended = active - preparationMs >= trainingDurationMs - 1e-6
+        let ended = active - preparationMs - discardedMs >= trainingDurationMs - 1e-6
         while nextMark < plannedCycles * phasesPerCycle {
             let m = mark(nextMark)
             guard m.plannedTrainingMs <= training + 1e-6, !(ended && m.plannedTrainingMs >= trainingDurationMs - 1e-6) else { break }
-            if nextMark % phasesPerCycle == 0 && m.cycle > 1 { events.append(.cycleCompleted(m.cycle - 1)) }
+            if nextMark % phasesPerCycle == 0 && m.cycle > 1 && m.cycle - 1 > emittedCompletedCycles {
+                emittedCompletedCycles = m.cycle - 1
+                events.append(.cycleCompleted(m.cycle - 1))
+            }
             events.append(.phaseStarted(m))
             nextMark += 1
         }
         if ended {
             nextMark = plannedCycles * phasesPerCycle
             isFinished = true
+            emittedCompletedCycles = plannedCycles
             events.append(.cycleCompleted(plannedCycles))
             events.append(.finished)
             if configuration.completionSound && !audioCues.contains(.completionSound) {
@@ -557,6 +619,9 @@ public struct BreathRecord: Codable, Sendable, Hashable {
     /// Observed display-link behaviour during the training (technical quality check only, never a performance value).
     /// Same summary type as the pursuit drill; nil when no frames were recorded.
     public var rendering: PursuitRenderingStats?
+    /// BREATH-004: cycles interrupted by a pause (restarted as a new full cycle, never completed). Nil for BREATH-001
+    /// and BREATH-002 (not written, so their records stay unchanged).
+    public var interruptedCycles: [BreathInterruptedCycle]?
 
     public static let currentConfigurationVersion = 1
 
@@ -572,7 +637,11 @@ public struct BreathRecord: Codable, Sendable, Hashable {
         pauses = []
         phaseTransitions = []
         audioCues = []
+        interruptedCycles = configuration.restartsInterruptedCycle ? [] : nil
     }
+
+    /// Guided time of interrupted cycles (part of `activeTrainingMs`, not of a completed cycle). 0 for BREATH-001/-002.
+    public var interruptedGuidedMs: Double { (interruptedCycles ?? []).reduce(0) { $0 + $1.guidedMs } }
 
     /// Wall time of the training (start to end, pauses included), session ms; nil while not ended.
     public var sessionDurationMs: Double? {
@@ -667,6 +736,7 @@ public enum BreathTexts {
         case .quickReset: "Quick Reset"
         case .dailyRegulation: "Daily Regulation"
         case .classicBox, .customBox: BoxBreathingTexts.modeTitle(mode)
+        case .fourSevenEight: FourSevenEight.name
         }
     }
 
@@ -681,6 +751,8 @@ public enum BreathTexts {
             return "Fünf Minuten wiederholtes Cyclic Sighing. Der letzte Zyklus wird immer vollständig ausgeatmet."
         case .classicBox, .customBox:
             return BoxBreathingTexts.modeDescription(mode)
+        case .fourSevenEight:
+            return FourSevenEightTexts.modeDescription
         }
     }
 
@@ -690,6 +762,7 @@ public enum BreathTexts {
         case .quickReset: "Diese kurze Anwendung wurde in der großen Stanford-Studie nicht direkt untersucht."
         case .dailyRegulation: "Dieser Modus orientiert sich am Protokoll der Stanford-Studie: fünf Minuten täglich."
         case .classicBox, .customBox: BoxBreathingTexts.modeEvidence
+        case .fourSevenEight: FourSevenEightTexts.modeEvidence
         }
     }
 
@@ -706,6 +779,7 @@ public enum BreathTexts {
         case .quickReset(let c): timing(c.pattern)
         case .dailyRegulation(let c): timing(c.pattern)
         case .classicBox(let c), .customBox(let c): BoxBreathingTexts.timing(c.pattern)
+        case .fourSevenEight(let c): FourSevenEightTexts.timing(c.variant)
         }
     }
 
@@ -726,6 +800,7 @@ public enum BreathTexts {
         case .quickReset: "Quick Reset: ein bis drei Atemzyklen, danach atmest du normal weiter."
         case .dailyRegulation: "Daily Regulation: Du wiederholst das Muster ruhig fünf Minuten lang."
         case .classicBox, .customBox: BoxBreathingTexts.modeDescription(mode)
+        case .fourSevenEight: FourSevenEightTexts.modeDescription
         }
     }
 
@@ -749,6 +824,7 @@ public enum BreathTexts {
         case .quickReset: "Quick Reset · 1 bis 3 vollständige Atemzyklen"
         case .dailyRegulation: "Daily Regulation · 5 Minuten, der letzte Zyklus wird vollständig ausgeatmet"
         case .classicBox, .customBox: BoxBreathingTexts.modeTitle(mode)
+        case .fourSevenEight: "\(FourSevenEight.name) · \(FourSevenEightTexts.durationText)"
         }
     }
 
@@ -778,6 +854,7 @@ public enum BreathTexts {
         case .quickReset(let c): end = "Die Übung endet nach \(cycles(c.cycles))."
         case .dailyRegulation: end = "Nach fünf Minuten wird der laufende Zyklus noch vollständig ausgeatmet, dann endet die Übung."
         case .classicBox, .customBox: end = BoxBreathingTexts.endNote
+        case .fourSevenEight: end = FourSevenEightTexts.endNote
         }
         return prep + end + " Beim Sperren des iPhones oder Verlassen der App pausiert die Übung. " + noMeasurement
     }
