@@ -45,6 +45,18 @@ import Testing
         #expect(p.contains(".clipShape(shape)\n        // The photo is drawn larger") && p.contains(".contentShape(shape)"))
     }
 
+    @Test func photoCardsKeepTheirPhotosUnderTheRefinedGlassLook() throws {
+        let p = try page
+        let style = p.components(separatedBy: "struct BreathCardStyle {")[1].components(separatedBy: "private struct BreathProtocolCardView")[0]
+        // 07.11.2026, "Refined Nature Glass": 6 % even veil, gradient clear of the sunlit right side, Liquid Glass rim.
+        #expect(style.contains("lead: (0.46, 0.26, 0.04), calm: 0.06") && style.contains("rimWidth: 0.6, shadow: 0.28, shadowRadius: 12, textShadow: 0.4"))
+        // Photos untouched: no colour change, the gradient and veil are layers; stronger fallbacks stay.
+        #expect(!style.contains("saturation") && !p.contains(".saturation("))
+        #expect(p.contains("if style.calm > 0 && !strong { Color.black.opacity(style.calm) }")
+                && p.contains(".init(color: .black.opacity(strong ? 0.85 : style.lead.0), location: 0)"))
+        #expect(p.contains("AnyShapeStyle(Color.white.opacity(0.4))") && p.contains("lineWidth: contrast == .increased ? 1 : style.rimWidth"))
+    }
+
     @Test func thePageSitsLowerAndAreaPagesStaySteady() throws {
         let p = try page
         // 06.11.2026: the page title is the word on the full-screen photograph; the drop keeps the content in place.

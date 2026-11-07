@@ -179,8 +179,42 @@ struct BreathProtocolCard: Identifiable {
     ]
 }
 
+/// The look of the photo cards over their photo (07.11.2026: "Refined Nature Glass", approved): a light even veil, a gradient
+/// from the leading edge that stays clear of the sunlit right side, and the Liquid Glass rim of "Dein Verlauf" (bright top,
+/// quieter sides, light at the bottom edge) – the photos keep their colours and framing.
+struct BreathCardStyle {
+    /// Gradient from the leading edge behind the type (opacity at 0, 0.5 and 0.85 of the width).
+    var lead: (Double, Double, Double)
+    /// An even veil over the whole photo (0 = none).
+    var calm: Double = 0
+    /// Contour (top → bottom opacity, width) and drop shadow.
+    var rim: [Gradient.Stop]
+    var rimWidth: CGFloat
+    var shadow: Double
+    var shadowRadius: CGFloat
+    var textShadow: Double
+
+    static let standard = BreathCardStyle(lead: (0.46, 0.26, 0.04), calm: 0.06,
+                                          rim: [.init(color: .white.opacity(0.26), location: 0), .init(color: .white.opacity(0.1), location: 0.5),
+                                                .init(color: .white.opacity(0.2), location: 1)],
+                                          rimWidth: 0.6, shadow: 0.28, shadowRadius: 12, textShadow: 0.4)
+
+    static var current: BreathCardStyle {
+        #if DEBUG
+        // QC only: `FOCUS_QC_BWCARD=A` shows the earlier look (until 06.11.2026) for comparisons.
+        if ProcessInfo.processInfo.environment["FOCUS_QC_BWCARD"] == "A" {
+            return BreathCardStyle(lead: (0.5, 0.16, 0), rim: [.init(color: .white.opacity(0.3), location: 0),
+                                                              .init(color: .white.opacity(0.08), location: 1)],
+                                   rimWidth: 0.8, shadow: 0.35, shadowRadius: 10, textShadow: 0.45)
+        }
+        #endif
+        return .standard
+    }
+}
+
 private struct BreathProtocolCardView: View {
     let card: BreathProtocolCard
+    private let style = BreathCardStyle.current
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
@@ -203,7 +237,11 @@ private struct BreathProtocolCardView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             // A soft shadow under the type keeps it readable over the brighter photos (no glow, no box).
-            .shadow(color: .black.opacity(0.45), radius: 6, y: 1)
+            .shadow(color: .black.opacity(style.textShadow), radius: 6, y: 1)
+            #if DEBUG
+            // QC only (`FOCUS_QC_BWCARD_NOTEXT=1`): the photo without the type, the reference for the contrast check.
+            .opacity(ProcessInfo.processInfo.environment["FOCUS_QC_BWCARD_NOTEXT"] == "1" ? 0 : 1)
+            #endif
             Spacer(minLength: 8)
             openDisc
         }
@@ -217,10 +255,9 @@ private struct BreathProtocolCardView: View {
         // Subtle Liquid Glass contour: lighter along the top edge, fading towards the bottom.
         .overlay(shape.strokeBorder(contrast == .increased
                                     ? AnyShapeStyle(Color.white.opacity(0.4))
-                                    : AnyShapeStyle(LinearGradient(colors: [Color.white.opacity(0.3), Color.white.opacity(0.08)],
-                                                                   startPoint: .top, endPoint: .bottom)),
-                                    lineWidth: contrast == .increased ? 1 : 0.8))
-        .shadow(color: .black.opacity(0.35), radius: 10, y: 4)
+                                    : AnyShapeStyle(LinearGradient(stops: style.rim, startPoint: .top, endPoint: .bottom)),
+                                    lineWidth: contrast == .increased ? 1 : style.rimWidth))
+        .shadow(color: .black.opacity(style.shadow), radius: style.shadowRadius, y: 4)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(card.category.isAvailable ? "\(card.title), \(card.detail)" : "\(card.title), in Vorbereitung, noch keine Übung")
         .accessibilityHint("Öffnet den Bereich mit seinen Übungen")
@@ -242,9 +279,10 @@ private struct BreathProtocolCardView: View {
                         .frame(width: g.size.width, height: g.size.height, alignment: .topLeading)
                 }
                 let strong = contrast == .increased || reduceTransparency
-                LinearGradient(stops: [.init(color: .black.opacity(strong ? 0.85 : 0.5), location: 0),
-                                       .init(color: .black.opacity(strong ? 0.6 : 0.16), location: 0.5),
-                                       .init(color: .black.opacity(strong ? 0.35 : 0), location: 0.85)],
+                if style.calm > 0 && !strong { Color.black.opacity(style.calm) }
+                LinearGradient(stops: [.init(color: .black.opacity(strong ? 0.85 : style.lead.0), location: 0),
+                                       .init(color: .black.opacity(strong ? 0.6 : style.lead.1), location: 0.5),
+                                       .init(color: .black.opacity(strong ? 0.35 : style.lead.2), location: 0.85)],
                                startPoint: .leading, endPoint: .trailing)
             }
             .clipped()

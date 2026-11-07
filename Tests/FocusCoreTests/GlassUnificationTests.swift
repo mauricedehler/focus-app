@@ -43,7 +43,10 @@ import Testing
         #expect(!history.contains(".liquidGlass(.hero"))
         // The photo cards stay photo cards (no glass), the page keeps its navigation.
         let photo = slice(breath, from: "private struct BreathProtocolCardView", to: "struct BreathworkHistorySummary")
-        #expect(!photo.contains("liquidGlass") && photo.contains("LinearGradient(colors: [Color.white.opacity(0.3), Color.white.opacity(0.08)]"))
+        #expect(!photo.contains("liquidGlass") && photo.contains("LinearGradient(stops: style.rim, startPoint: .top, endPoint: .bottom)"))
+        // Release builds: "Refined Nature Glass" (07.11.2026); the earlier look exists only as a DEBUG comparison.
+        #expect(breath.contains("static let standard = BreathCardStyle(lead: (0.46, 0.26, 0.04), calm: 0.06,"))
+        #expect(breath.contains("#endif\n        return .standard\n    }"))
         for route in ["router.show(.breathworkCategory(card.category.rawValue))", "router.show(.breathworkLibrary)", "router.show(.history)"] {
             #expect(breath.contains(route), "\(route)")
         }
