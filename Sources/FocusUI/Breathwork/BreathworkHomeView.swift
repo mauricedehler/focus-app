@@ -180,8 +180,9 @@ struct BreathProtocolCard: Identifiable {
 }
 
 /// The look of the photo cards over their photo (07.11.2026: "Refined Nature Glass", approved): a light even veil, a gradient
-/// from the leading edge that stays clear of the sunlit right side, and the Liquid Glass rim of "Dein Verlauf" (bright top,
-/// quieter sides, light at the bottom edge) – the photos keep their colours and framing.
+/// from the leading edge that stays clear of the sunlit right side, and a Liquid Glass light rim (bright top, quieter sides,
+/// light at the bottom edge) – the photos keep their colours and framing. 08.11.2026, "Subtle Separation" (approved): a
+/// slightly brighter, finer rim and a softer, deeper shadow set the cards off the waterfall.
 struct BreathCardStyle {
     /// Gradient from the leading edge behind the type (opacity at 0, 0.5 and 0.85 of the width).
     var lead: (Double, Double, Double)
@@ -195,13 +196,13 @@ struct BreathCardStyle {
     var textShadow: Double
 
     static let standard = BreathCardStyle(lead: (0.46, 0.26, 0.04), calm: 0.06,
-                                          rim: [.init(color: .white.opacity(0.26), location: 0), .init(color: .white.opacity(0.1), location: 0.5),
-                                                .init(color: .white.opacity(0.2), location: 1)],
-                                          rimWidth: 0.6, shadow: 0.28, shadowRadius: 12, textShadow: 0.4)
+                                          rim: [.init(color: .white.opacity(0.34), location: 0), .init(color: .white.opacity(0.14), location: 0.5),
+                                                .init(color: .white.opacity(0.24), location: 1)],
+                                          rimWidth: 0.75, shadow: 0.4, shadowRadius: 18, textShadow: 0.4)
 
     static var current: BreathCardStyle {
         #if DEBUG
-        // QC only: `FOCUS_QC_BWCARD=A` shows the earlier look (until 06.11.2026) for comparisons.
+        // QC only: `FOCUS_QC_BWCARD=A` shows the look until 06.11.2026 for comparisons.
         if ProcessInfo.processInfo.environment["FOCUS_QC_BWCARD"] == "A" {
             return BreathCardStyle(lead: (0.5, 0.16, 0), rim: [.init(color: .white.opacity(0.3), location: 0),
                                                               .init(color: .white.opacity(0.08), location: 1)],

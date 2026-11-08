@@ -48,8 +48,12 @@ import Testing
     @Test func photoCardsKeepTheirPhotosUnderTheRefinedGlassLook() throws {
         let p = try page
         let style = p.components(separatedBy: "struct BreathCardStyle {")[1].components(separatedBy: "private struct BreathProtocolCardView")[0]
-        // 07.11.2026, "Refined Nature Glass": 6 % even veil, gradient clear of the sunlit right side, Liquid Glass rim.
-        #expect(style.contains("lead: (0.46, 0.26, 0.04), calm: 0.06") && style.contains("rimWidth: 0.6, shadow: 0.28, shadowRadius: 12, textShadow: 0.4"))
+        // 07.11.2026, "Refined Nature Glass": 6 % even veil, gradient clear of the sunlit right side; 08.11.2026 "Subtle
+        // Separation": light rim 34 / 14 / 24 % at 0.75 pt, soft shadow radius 18 at 40 % – no background shade added.
+        #expect(style.contains("lead: (0.46, 0.26, 0.04), calm: 0.06") && style.contains("rimWidth: 0.75, shadow: 0.4, shadowRadius: 18, textShadow: 0.4"))
+        #expect(style.contains(".init(color: .white.opacity(0.34), location: 0), .init(color: .white.opacity(0.14), location: 0.5),")
+                && style.contains(".init(color: .white.opacity(0.24), location: 1)"))
+        #expect(!p.contains("FOCUS_QC_BWSEP") && !p.contains("qcCardSeparation"))
         // Photos untouched: no colour change, the gradient and veil are layers; stronger fallbacks stay.
         #expect(!style.contains("saturation") && !p.contains(".saturation("))
         #expect(p.contains("if style.calm > 0 && !strong { Color.black.opacity(style.calm) }")
