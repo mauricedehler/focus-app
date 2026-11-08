@@ -97,8 +97,19 @@ struct BreathworkHomeView: View {
     /// The page title on the full-screen photograph (06.11.2026, user's decision): the waterfall shows from the top, so the
     /// former header photo (lungs and BREATHWORK baked in) gives way to the word in the app's type – same place and height,
     /// the content below keeps its position. The header photo stays for the library and area pages.
+    /// The lungs of the approved header photo (`bwk-header.jpg`, 08.11.2026): only cut out, not altered. A soft elliptical
+    /// edge lets the photo's dark forest around them fade out into the waterfall like a quiet halo.
+    @MainActor static let lungs: UIImage? = header?.cgImage?.cropping(to: CGRect(x: 470, y: 238, width: 350, height: 316)).map { UIImage(cgImage: $0) }
+
     @ViewBuilder private func header(width: CGFloat, height: CGFloat) -> some View {
         VStack(spacing: 10) {
+            if let lungs = Self.lungs {
+                Image(uiImage: lungs).resizable().interpolation(.high)
+                    .frame(width: 136, height: 136 * 316 / 350)
+                    .mask(EllipticalGradient(stops: [.init(color: .white, location: 0), .init(color: .white, location: 0.5),
+                                                     .init(color: .clear, location: 1)]))
+                    .padding(.bottom, 4)
+            }
             Text("BREATHWORK").ref(26, .light, .title2, tracking: 9)
                 .foregroundStyle(Ref.text)
                 .shadow(color: .black.opacity(0.55), radius: 8, y: 1)
@@ -108,8 +119,8 @@ struct BreathworkHomeView: View {
                 .frame(width: 120, height: 1.5)
         }
         .frame(width: width)
-        // The word sits where it stood in the header photo (≈ 55 % of its height).
-        .padding(.top, Metrics.headerDrop + height * 0.5)
+        // The word sits where it stood in the header photo (≈ 55 % of its height), the lungs above it as there.
+        .padding(.top, Metrics.headerDrop + height * 0.5 - (Self.lungs == nil ? 0 : 136 * 316 / 350 + 14))
         .frame(width: width, height: height + Metrics.headerDrop, alignment: .top)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Breathwork")

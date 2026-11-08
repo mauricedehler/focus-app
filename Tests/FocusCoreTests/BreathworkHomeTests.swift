@@ -54,6 +54,9 @@ import Testing
         #expect(style.contains(".init(color: .white.opacity(0.34), location: 0), .init(color: .white.opacity(0.14), location: 0.5),")
                 && style.contains(".init(color: .white.opacity(0.24), location: 1)"))
         #expect(!p.contains("FOCUS_QC_BWSEP") && !p.contains("qcCardSeparation"))
+        // 08.11.2026: the lungs logo is back – cut unchanged from the approved header photo, a soft elliptical edge, no new art.
+        #expect(p.contains("header?.cgImage?.cropping(to: CGRect(x: 470, y: 238, width: 350, height: 316))")
+                && p.contains(".frame(width: 136, height: 136 * 316 / 350)") && !p.contains(".blendMode("))
         // Photos untouched: no colour change, the gradient and veil are layers; stronger fallbacks stay.
         #expect(!style.contains("saturation") && !p.contains(".saturation("))
         #expect(p.contains("if style.calm > 0 && !strong { Color.black.opacity(style.calm) }")
