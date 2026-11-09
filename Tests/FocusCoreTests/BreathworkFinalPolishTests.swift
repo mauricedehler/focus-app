@@ -216,8 +216,14 @@ import Testing
     @Test func readabilityLayersScrollWithTheirText() throws {
         let p = try page
         // Bound to the heading rows and the title (inside the scroll content), not to the fixed photograph.
-        #expect(p.contains(".background { SectionShade() }") && p.contains(".background { TextShade(strength: 0.62) }")
-                && p.contains(".background { TextShade(strength: 0.3) }"))
+        // 09.11.2026 (approved): the heading rows carry only the soft full-width band and a fine shadow on the letters –
+        // no blurred capsule behind "Atem-Protokolle", "Dein Verlauf" or their links; the title keeps its own shade.
+        #expect(p.contains(".background { SectionShade() }") && p.components(separatedBy: ".modifier(GlyphShadow())").count == 3)
+        #expect(p.components(separatedBy: "TextShade(strength:").count == 2 && p.contains(".background { TextShade(strength: 0.3) }"))
+        #expect(!p.contains("SoftSectionShade") && !p.contains("FOCUS_QC_BWSHADE") && !p.contains("HeadingShade"))
+        let band = p.components(separatedBy: "struct SectionShade: View {")[1].components(separatedBy: "\n}\n")[0]
+        #expect(!band.contains("Capsule") && !band.contains("Ellipse") && !band.contains("RadialGradient") && !band.contains(".blur(")
+                && band.contains(".padding(.vertical, -40)") && band.contains("? 0.72 : 0.6"))
         // Stronger with Reduce Transparency and Increase Contrast; never hit-testable or spoken.
         for shade in ["struct TextShade: View {", "struct SectionShade: View {"] {
             let body = p.components(separatedBy: shade)[1].components(separatedBy: "\n}\n")[0]

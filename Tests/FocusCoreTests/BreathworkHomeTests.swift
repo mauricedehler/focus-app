@@ -72,9 +72,13 @@ import Testing
         // 06.11.2026: the page title is the word on the full-screen photograph; the drop keeps the content in place.
         #expect(p.contains("static let headerDrop: CGFloat = 24") && p.contains("Text(\"BREATHWORK\")")
                 && p.contains(".frame(width: width, height: height + Metrics.headerDrop + Metrics.contentLower, alignment: .top)"))
-        // B3 (08.11.2026): header 24 pt, content 32 pt lower – in the layout flow, no offset.
-        #expect(p.contains("static let headerLower: CGFloat = 24") && p.contains("static let contentLower: CGFloat = 32")
+        // B3 (08.11.2026) plus 8 pt for the whole block (09.11.2026): header 32 pt, content 40 pt lower – the same 8 pt
+        // for both, so the spacing between them stays; in the layout flow, no offset, no study switch left.
+        #expect(p.contains("static let headerLower: CGFloat = 32") && p.contains("static let contentLower: CGFloat = 40")
                 && p.contains(".padding(.top, Metrics.headerDrop + Metrics.headerLower + height * 0.5"))
+        let header = p.components(separatedBy: "@ViewBuilder private func header(width: CGFloat, height: CGFloat) -> some View {")[1]
+            .components(separatedBy: "private func sectionTitle(")[0]
+        #expect(!p.contains("FOCUS_QC_BWDROP") && !p.contains("studyDrop") && !header.contains(".offset("))
         // Area pages: no sideways drag of the whole page (iOS 26 content pop off), edge swipe and back button stay.
         let lib = try text("Sources/FocusUI/Breathwork/BreathworkLibraryView.swift")
         let lock = try text("Sources/FocusUI/Support/ContentPopGestureLock.swift")

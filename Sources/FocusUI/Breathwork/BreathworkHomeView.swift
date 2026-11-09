@@ -31,10 +31,11 @@ struct BreathworkHomeView: View {
         /// The whole page sits a little lower (04.11.2026): the photo starts this far down; above it, behind the status bar,
         /// a soft blurred continuation of the same photo – no edge, no upscaling of the photo itself.
         static let headerDrop: CGFloat = 24
-        /// B3 (08.11.2026, approved): lungs, word and line sit 24 pt lower, the content from "Atem-Protokolle" 32 pt – in
-        /// the layout flow (the header's own height), never as an offset.
-        static let headerLower: CGFloat = 24
-        static let contentLower: CGFloat = 32
+        /// B3 (08.11.2026, approved): lungs, word and line sit 24 pt lower, the content from "Atem-Protokolle" 32 pt; on
+        /// 09.11.2026 the whole block 8 pt further (approved after the device test): 32 / 40 pt – in the layout flow (the
+        /// header's own height), never as an offset.
+        static let headerLower: CGFloat = 32
+        static let contentLower: CGFloat = 40
     }
 
     @MainActor static let header: UIImage? = Bundle.module.path(forResource: "bwk-header", ofType: "jpg").flatMap { UIImage(contentsOfFile: $0) }
@@ -185,7 +186,7 @@ struct BreathworkHomeView: View {
         return (stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(alignment: .firstTextBaseline))) {
             Text(title).ref(20, .semibold, .title3, tracking: -0.3).foregroundStyle(Ref.text)
                 .fixedSize(horizontal: false, vertical: true)
-                .background { TextShade(strength: 0.4) }
+                .modifier(GlyphShadow())
                 .accessibilityAddTraits(.isHeader)
             if !stacked { Spacer(minLength: 8) }
             Button(action: action) {
@@ -194,14 +195,15 @@ struct BreathworkHomeView: View {
                     Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold))
                 }
                 .foregroundStyle(Ref.mint)
-                .background { TextShade(strength: 0.62) }
+                .modifier(GlyphShadow())
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityHint(hint)
         }
-        // The heading row carries its own soft band: it scrolls with the row over the brighter falls.
+        // The heading row carries its own soft band (no shape behind single words): it scrolls with the row over the
+        // brighter falls.
         .background { SectionShade() }
     }
 }
@@ -435,21 +437,38 @@ struct TextShade: View {
     }
 }
 
-/// The soft band behind a heading row on the photograph (08.11.2026): full width, fading out above and below, so it reads
-/// as light falling off rather than a box. It scrolls with its row.
+/// The band behind a heading row on the photograph (09.11.2026, approved; replaces the band with a blurred capsule behind
+/// each heading and link of 08.11.2026): tall, with an eased fall-off above and below, full width, so no edge or oval can
+/// be seen; it scrolls with its row. Stronger with Reduce Transparency / Increase Contrast.
 struct SectionShade: View {
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
-        let o = contrast == .increased || reduceTransparency ? 0.62 : 0.42
-        LinearGradient(stops: [.init(color: .black.opacity(0), location: 0), .init(color: .black.opacity(o), location: 0.32),
-                               .init(color: .black.opacity(o), location: 0.68), .init(color: .black.opacity(0), location: 1)],
+        let o = contrast == .increased || reduceTransparency ? 0.72 : 0.6
+        LinearGradient(stops: [.init(color: .black.opacity(0), location: 0), .init(color: .black.opacity(o * 0.25), location: 0.14),
+                               .init(color: .black.opacity(o * 0.7), location: 0.3), .init(color: .black.opacity(o), location: 0.42),
+                               .init(color: .black.opacity(o), location: 0.58), .init(color: .black.opacity(o * 0.7), location: 0.7),
+                               .init(color: .black.opacity(o * 0.25), location: 0.86), .init(color: .black.opacity(0), location: 1)],
                        startPoint: .top, endPoint: .bottom)
-            .padding(.vertical, -16)
+            // Across the width a slow rise towards the links on the right (75 % → 100 %) – one gradient, no spot. Masked on
+            // the band itself (before the outward padding), so the band keeps its soft ends.
+            .mask { LinearGradient(stops: [.init(color: .white.opacity(0.75), location: 0), .init(color: .white, location: 0.6)],
+                                   startPoint: .leading, endPoint: .trailing) }
+            .padding(.vertical, -40)
             .padding(.horizontal, -BreathworkHomeView.Metrics.margin)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
+    }
+}
+
+/// A fine shadow that follows the letters of the headings and links themselves (09.11.2026, approved) – no shape of its
+/// own behind the text.
+struct GlyphShadow: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .shadow(color: .black.opacity(0.75), radius: 1.5, y: 0.5)
+            .shadow(color: .black.opacity(0.4), radius: 5, y: 1)
     }
 }
 
