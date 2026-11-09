@@ -106,8 +106,8 @@ import AppKit
         #expect(strip.contains(".dynamicTypeSize(...DynamicTypeSize.xxxLarge)") && strip.contains(".accessibilityElement(children: .ignore)"))
         #expect(!strip.contains("Button") && !strip.contains("onTapGesture"))                         // still not interactive
         let home = try text("Sources/FocusUI/Screens/HomeView.swift")
-        // Home Final: the week strip left Home; its week lives in "Deine Woche" (CompletedWeek).
-        #expect(!home.contains("HomeWeekStrip") && home.contains("CompletedWeek(model.sessions, now: now)"))
+        // Home Final: the week strip left Home. New Home (09.11.2026): no week card either – the activity lives in Fortschritt.
+        #expect(!home.contains("HomeWeekStrip") && !home.contains("CompletedWeek("))
     }
 
     /// Navigation: five tabs unchanged; 21 pt icons (active semibold/filled), 10.5 pt labels, dot + colour + weight for

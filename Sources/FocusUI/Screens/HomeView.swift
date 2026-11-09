@@ -22,18 +22,25 @@ struct HomeView: View {
 
     var body: some View {
         let suggested = TodaysFocus.suggestion(drills: model.drills, sessions: model.sessions)
-        let data = HomeFinalData(
-            greeting: HomeGreeting.lines(HomeClock.period(for: now), name: name),
-            focus: suggested.map { .init(title: $0.homeTitle, spokenName: $0.name, durationSeconds: $0.nominalDurationSeconds) },
-            routine: .empty,
-            week: .init(CompletedWeek(model.sessions, now: now)))
-        let actions = HomeFinalActions(
+        // New Home (Summit design, 09.11.2026): the same data and navigation as before – greeting with the optional name,
+        // Today's Focus from the existing suggestion (start = the drill's existing entry), the areas as tabs; the skills
+        // radar shows only validated values (none exist yet: "noch nicht gemessen").
+        let data = SummitHomeData(
+            greeting: HomeGreeting.lines(HomeClock.period(for: now), name: name).joined(separator: " "),
+            line: HomeSayings.homeLine(for: now),
+            focus: suggested.map { .init(title: $0.homeTitle,
+                                         subtitle: $0.homeDescription ?? FocusDurationLabel.short(seconds: $0.nominalDurationSeconds),
+                                         spokenName: $0.name) },
+            skills: skillProfile,
+            skillsAreSample: skillsAreSample)
+        let actions = SummitHomeActions(
             profile: { router.selectedTab = .profile },
             startFocus: { if let drill = suggested { router.show(.neuroDrill(drill.id)) } },
             neuro: { router.selectedTab = .training },
             breathwork: { router.selectedTab = .breathwork },
+            progress: { router.selectedTab = .progress },
             routines: { router.show(.routines) })
-        HomeFinalPage(data: data, actions: actions) {
+        SummitHomePage(data: data, actions: actions) {
             if !model.recoverableSessions.isEmpty { recoveryCard.padding(.top, FocusSpacing.m) }
             if let error = model.loadError {
                 Text("Lokale Daten konnten nicht geladen werden: \(error)").focusFont(.secondary).foregroundStyle(FocusColor.error)
@@ -56,6 +63,27 @@ struct HomeView: View {
         } message: { session in
             Text(Self.recoveryMessage(session))
         }
+    }
+
+    /// The skill values Home shows: the stored ones only (`FocusSkillProfile.current`). DEBUG QC (`FOCUS_QC_SKILLS=sample`)
+    /// shows labelled sample values to judge the filled radar; release builds never do.
+    private var skillProfile: FocusSkillProfile {
+        #if DEBUG
+        if skillsAreSample {
+            return FocusSkillProfile(kind: .capacity, values: [.arousalControl: 0.62, .selectiveAttention: 0.74, .sustainedAttention: 0.68,
+                                                               .inhibitoryControl: 0.55, .workingMemory: 0.7, .cognitiveFlexibility: 0.6,
+                                                               .focusRecovery: 0.52])
+        }
+        #endif
+        return FocusSkillProfile.current(sessions: model.sessions)
+    }
+
+    private var skillsAreSample: Bool {
+        #if DEBUG
+        return ProcessInfo.processInfo.environment["FOCUS_QC_SKILLS"] == "sample"
+        #else
+        return false
+        #endif
     }
 
     /// Dialog text for an unfinished session. Sessions without training time are named as such: saving keeps them,

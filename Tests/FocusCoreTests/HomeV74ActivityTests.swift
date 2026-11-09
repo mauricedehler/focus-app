@@ -209,8 +209,8 @@ import Testing
     @Test func homeShowsOneActivityCardWithTheLastSessionAsFooter() throws {
         let home = try text("Sources/FocusUI/Screens/HomeView.swift")
         let card = try text("Sources/FocusUI/Screens/HomeActivityCard.swift")
-        // Home Final: one week card ("Deine Woche", CompletedWeek) replaces the activity card.
-        #expect(home.contains("CompletedWeek(model.sessions, now: now)") && !home.contains("LastTrainedCard") && !home.contains("activityCard"))
+        // Home Final replaced the activity card by "Deine Woche"; the new Home (09.11.2026) shows neither – activity is in Fortschritt.
+        #expect(!home.contains("CompletedWeek(") && !home.contains("LastTrainedCard") && !home.contains("activityCard"))
         #expect(!home.contains("rangeMenu") && !home.contains("FocusChart("))
         // Debug study removed: no preview, no QC switches on the Home path.
         let preview = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()

@@ -32,4 +32,11 @@ public enum HomeSayings {
                                           to: calendar.startOfDay(for: date)).day ?? 0
         return usable[((day % usable.count) + usable.count) % usable.count]
     }
+
+    /// The line of the new Home (09.11.2026): for now one fixed placeholder, worded by Maurice – no rotation and no
+    /// invented saying. Once the collection is curated for the new Home, this returns its line instead; the page only ever
+    /// asks here, so the content stays in this file.
+    public static let placeholder = "Konzentration schafft Klarheit.\nKlarheit schafft Leistung."
+
+    public static func homeLine(for date: Date) -> String { placeholder }
 }

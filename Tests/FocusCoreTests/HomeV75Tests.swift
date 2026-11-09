@@ -140,8 +140,8 @@ import AppKit
         let card = try text("Sources/FocusUI/Screens/HomeActivityCard.swift")
         let hero = try text("Sources/FocusUI/Screens/TodaysFocusCard.swift")
         #expect(home.components(separatedBy: "@State private var now").count == 2)            // exactly one
-        // Home Final: greeting and "Deine Woche" read the one reference time.
-        for use in ["HomeGreeting.lines(HomeClock.period(for: now), name: name)", "CompletedWeek(model.sessions, now: now)"] {
+        // Greeting and the line below it read the one reference time (new Home 09.11.2026: no week card).
+        for use in ["HomeGreeting.lines(HomeClock.period(for: now), name: name)", "HomeSayings.homeLine(for: now)"] {
             #expect(home.contains(use), "\(use)")
         }
         // `.now` only where the reference time is renewed – never read directly by a Home part.

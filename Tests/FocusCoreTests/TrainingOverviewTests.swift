@@ -102,7 +102,8 @@ import Testing
         #expect(about.contains("Die Leistungsdarstellung wird verfügbar, sobald wissenschaftlich fundierte Werte vorliegen."))
         // V6 D2: Progress keeps its empty state; Home shows no readiness element at all.
         #expect(tabs.contains("Noch nicht verfügbar") && !home.contains("Readiness") && !home.contains("Noch keine Messung"))
-        #expect(home.contains("CompletedWeek(model.sessions, now: now)") && tabs.contains("Trainingsaktivität"))     // "Deine Woche"
+        // New Home (09.11.2026): no week card on Home; the training activity stays in Fortschritt.
+        #expect(!home.contains("CompletedWeek(") && tabs.contains("Trainingsaktivität"))
         for source in [home, tabs] {
             for claim in ["/ 100", "Focus Score", "verbessert", "Verbesserung", "Leistungssteigerung", "+%"] {
                 #expect(!source.contains(claim), "\(claim)")

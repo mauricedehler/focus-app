@@ -47,7 +47,8 @@ import Testing
             let s = try text(path)
             #expect(!s.contains("HomeFinalScaffold") && !s.contains("TodaysFocusGlassCard"), "\(path)")
         }
-        #expect(try text("Sources/FocusUI/Screens/HomeView.swift").contains("HomeFinalPage(data: data, actions: actions)"))
+        // New Home (Summit design, 09.11.2026): production Home uses SummitHomePage; HomeFinalPage stays for its DEBUG preview.
+        #expect(try text("Sources/FocusUI/Screens/HomeView.swift").contains("SummitHomePage(data: data, actions: actions)"))
         // Stage 2 preview and the Stage 3 concept: DEBUG only, static sample values, no data access.
         for path in ["Sources/FocusUI/HomeFinal/HomeFinalPreview.swift", "Sources/FocusUI/HomeFinal/HomeFinalStage3Concept.swift"] {
             let preview = try text(path)
@@ -103,7 +104,11 @@ import Testing
     /// Production wiring: real data, existing routes, no invented values; Protocols is not navigable.
     @Test func productionHomeUsesRealDataAndExistingRoutes() throws {
         let home = try text("Sources/FocusUI/Screens/HomeView.swift")
-        #expect(home.contains("routine: .empty") && !home.contains(".steps(") && !home.contains("Beispieldaten"))
+        #expect(!home.contains(".steps(") && !home.contains("Beispieldaten"))
+        // The skills radar reads the stored profile only; sample values exist only behind the DEBUG switch.
+        #expect(home.contains("return FocusSkillProfile.current(sessions: model.sessions)"))
+        let sample = home.components(separatedBy: "private var skillProfile: FocusSkillProfile {")[1].components(separatedBy: "#endif")[0]
+        #expect(sample.contains("#if DEBUG") && sample.contains("if skillsAreSample"))
         #expect(home.contains("startFocus: { if let drill = suggested { router.show(.neuroDrill(drill.id)) } }"))   // adaptive entry unchanged
         #expect(home.contains("breathwork: { router.selectedTab = .breathwork }"))
         #expect(home.contains("Button(\"In den Papierkorb\")") && home.contains(".referenceTimeRefresh($now)"))
