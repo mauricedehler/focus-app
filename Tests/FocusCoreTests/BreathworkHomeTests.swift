@@ -23,8 +23,9 @@ import Testing
         for area in ["quickReset", "dailyRegulation", "sleepRecovery", "performanceActivation"] {
             #expect(p.contains(".init(category: .\(area),"), "\(area)")
         }
-        #expect(p.contains("Button { router.show(.breathworkCategory(card.category.rawValue)) }"))
-        #expect(!p.contains("router.show(BreathworkStart.route(") && p.contains(".accessibilityAddTraits(.isButton)"))
+        #expect(p.contains("Button { navigate { router.show(.breathworkCategory(card.category.rawValue)) } }"))
+        // A mode is opened only by the "Zuletzt genutzt" shortcut (08.11.2026), through its safe entry – never by a card.
+        #expect(p.components(separatedBy: "router.show(BreathworkStart.route(").count == 2 && p.contains(".accessibilityAddTraits(.isButton)"))
         // Real counts only: "1 Übung" / "3 Übungen", "In Vorbereitung" while an area is empty.
         #expect(p.contains("var detail: String { category.countText ?? \"In Vorbereitung\" }"))
         for invented in ["Focus Protocol", "Sleep Protocol", "Performance Protocol", "Sofortige Regulation", "Tiefe Entspannung",
@@ -48,15 +49,17 @@ import Testing
     @Test func photoCardsKeepTheirPhotosUnderTheRefinedGlassLook() throws {
         let p = try page
         let style = p.components(separatedBy: "struct BreathCardStyle {")[1].components(separatedBy: "private struct BreathProtocolCardView")[0]
-        // 07.11.2026, "Refined Nature Glass": 6 % even veil, gradient clear of the sunlit right side; 08.11.2026 "Subtle
-        // Separation": light rim 34 / 14 / 24 % at 0.75 pt, soft shadow radius 18 at 40 % – no background shade added.
-        #expect(style.contains("lead: (0.46, 0.26, 0.04), calm: 0.06") && style.contains("rimWidth: 0.75, shadow: 0.4, shadowRadius: 18, textShadow: 0.4"))
-        #expect(style.contains(".init(color: .white.opacity(0.34), location: 0), .init(color: .white.opacity(0.14), location: 0.5),")
-                && style.contains(".init(color: .white.opacity(0.24), location: 1)"))
-        #expect(!p.contains("FOCUS_QC_BWSEP") && !p.contains("qcCardSeparation"))
-        // 08.11.2026: the lungs logo is back – cut unchanged from the approved header photo, a soft elliptical edge, no new art.
+        // 07.11.2026, "Refined Nature Glass": 6 % even veil, gradient clear of the sunlit right side; 08.11.2026 "Framed
+        // Nature" 3 pt (approved with B3): petrol frame inside the card, fine top rim 22 / 5 / 3 % at 0.5 pt, one soft shadow.
+        #expect(style.contains("static let standard = BreathCardStyle(lead: (0.48, 0.32, 0.05), calm: 0.06,")
+                && style.contains("rimWidth: 0.5, shadow: 0.34, shadowRadius: 14, textShadow: 0.4, frame: 3, frameOpacity: 0.78)"))
+        #expect(style.contains(".init(color: .white.opacity(0.22), location: 0), .init(color: .white.opacity(0.05), location: 0.35),")
+                && style.contains(".init(color: .white.opacity(0.03), location: 1)"))
+        #expect(!p.contains("FOCUS_QC_BWSEP") && !p.contains("qcCardSeparation") && !p.contains("FOCUS_QC_BWFRAME") && !p.contains("FOCUS_QC_BWLOWER"))
+        // 08.11.2026: the lungs logo is back – cut unchanged from the approved header photo, a soft elliptical edge; the
+        // light of the final polish is a layer of the same cut (BreathworkFinalPolishTests), no new art.
         #expect(p.contains("header?.cgImage?.cropping(to: CGRect(x: 470, y: 238, width: 350, height: 316))")
-                && p.contains(".frame(width: 136, height: 136 * 316 / 350)") && !p.contains(".blendMode("))
+                && p.contains("let size = CGSize(width: 136, height: 136 * 316 / 350)"))
         // Photos untouched: no colour change, the gradient and veil are layers; stronger fallbacks stay.
         #expect(!style.contains("saturation") && !p.contains(".saturation("))
         #expect(p.contains("if style.calm > 0 && !strong { Color.black.opacity(style.calm) }")
@@ -68,7 +71,10 @@ import Testing
         let p = try page
         // 06.11.2026: the page title is the word on the full-screen photograph; the drop keeps the content in place.
         #expect(p.contains("static let headerDrop: CGFloat = 24") && p.contains("Text(\"BREATHWORK\")")
-                && p.contains(".frame(width: width, height: height + Metrics.headerDrop, alignment: .top)"))
+                && p.contains(".frame(width: width, height: height + Metrics.headerDrop + Metrics.contentLower, alignment: .top)"))
+        // B3 (08.11.2026): header 24 pt, content 32 pt lower – in the layout flow, no offset.
+        #expect(p.contains("static let headerLower: CGFloat = 24") && p.contains("static let contentLower: CGFloat = 32")
+                && p.contains(".padding(.top, Metrics.headerDrop + Metrics.headerLower + height * 0.5"))
         // Area pages: no sideways drag of the whole page (iOS 26 content pop off), edge swipe and back button stay.
         let lib = try text("Sources/FocusUI/Breathwork/BreathworkLibraryView.swift")
         let lock = try text("Sources/FocusUI/Support/ContentPopGestureLock.swift")
@@ -79,7 +85,7 @@ import Testing
     @Test func historyUsesStoredSessionsOnly() throws {
         let p = try page
         #expect(p.contains("BreathworkActivity.isBreathwork($0)") && p.contains("TrainingActivity.activeSeconds")
-                && p.contains("BreathworkActivity.buckets(sessions, range: .week, now: now)"))
+                && p.contains("BreathworkActivity.buckets(sessions, range: .week, now: now, calendar: calendar)"))
         #expect(p.contains("Noch keine Atem-Sessions"))
         // The sample values exist only behind the DEBUG QC switch.
         let debug = try #require(p.range(of: "#if DEBUG"))
