@@ -51,14 +51,14 @@ struct SummitHomePage<Notices: View>: View {
             ScrollView {
                 // The arrangement of the original Home Final reference on the mountain photograph (11.11.2026).
                 MountainHomeContent(data: data, actions: actions) { notices }
-                .padding(.top, page.safeAreaInsets.top + 2)
+                .padding(.top, page.safeAreaInsets.top - 6)
             }
             .scrollIndicators(.hidden)
             .defaultScrollAnchor(Self.qcScrollAnchor)
             .ignoresSafeArea(edges: .top)
             // The photograph behind the scroll view (not beside it in a stack), so the page keeps the tab bar inset.
             .background(alignment: .top) {
-                SummitHomeBackground(screen: screen, safeTop: page.safeAreaInsets.top, peakOffset: dynamicTypeSize.isAccessibilitySize ? 530 : 238).ignoresSafeArea()
+                SummitHomeBackground(screen: screen, safeTop: page.safeAreaInsets.top, peakOffset: dynamicTypeSize.isAccessibilitySize ? 530 : 226).ignoresSafeArea()
             }
         }
         .preferredColorScheme(.dark)

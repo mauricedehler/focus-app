@@ -134,8 +134,8 @@ struct MountainHomeContent<Notices: View>: View {
 /// Spacing of the reference (measured at 402 pt), with a little more room above the cards so the mountain shows.
 enum MountainHomeMetrics {
     static let margin: CGFloat = 18
-    static let greetingTop: CGFloat = 10
-    static let focusTop: CGFloat = 196
+    static let greetingTop: CGFloat = 2
+    static let focusTop: CGFloat = 212
     static let gap: CGFloat = 12
     static let sectionTop: CGFloat = 34
     static let bottom: CGFloat = 32
@@ -276,58 +276,83 @@ struct MountainAreaTile: View {
         .modifier(SummitGlyphShadow())
         .padding(12)
         .frame(maxWidth: .infinity, minHeight: 150, alignment: .topLeading)
+        // The drawn landscape sits in the upper right half, beside the mark and above the type.
+        .background(alignment: .top) {
+            MountainTileSketch(symbol: area.symbol).frame(height: 62).padding(.top, 30).padding(.horizontal, 4)
+        }
         .focusLiquidGlass(.standard)
         .contentShape(Rectangle())
     }
 }
 
-/// The mark of an area tile (12.11.2026): the areas' own approved artwork instead of line symbols – Breathwork shows the
-/// golden lungs of its page (the same cut of `bwk-header.jpg`, soft edge and warm light as there), Neuro Training the
-/// glowing brain of the Neuro page (`ntr-brain.png`, cropped to the brain) with a faint mint light. The files are
-/// unchanged. Performance Protocols has no artwork yet and keeps its quiet line symbol (preview).
+/// The mark of an area tile (13.11.2026): a drawn badge instead of artwork – a small glass disc with a fine light ring
+/// and the area's symbol in a white-to-mint gradient with a soft glow. The preview (Protocols) stays quieter.
 struct MountainAreaMark: View {
     let area: MountainArea
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
-    /// The Neuro page's brain, cropped to the brain itself (source 1774 × 887 px; brain x 404–1403, y 72–803).
-    @MainActor static let brain: UIImage? = Bundle.module.path(forResource: "ntr-brain", ofType: "png")
-        .flatMap { UIImage(contentsOfFile: $0) }?.cgImage?
-        .cropping(to: CGRect(x: 380, y: 50, width: 1048, height: 780)).map { UIImage(cgImage: $0) }
+    var body: some View {
+        let on = area.available
+        Image(systemName: area.symbol)
+            .font(.system(size: 21, weight: .light))
+            .foregroundStyle(LinearGradient(colors: on ? [.white, Ref.mint] : [.white.opacity(0.75), .white.opacity(0.5)],
+                                            startPoint: .topLeading, endPoint: .bottomTrailing))
+            .shadow(color: on && !reduceTransparency ? Ref.mint.opacity(0.55) : .clear, radius: 6)
+            .frame(width: 46, height: 46)
+            .background {
+                Circle().fill(LinearGradient(colors: [.white.opacity(on ? 0.16 : 0.08), .white.opacity(0.02)],
+                                             startPoint: .top, endPoint: .bottom))
+            }
+            .overlay {
+                Circle().strokeBorder(LinearGradient(colors: [(on ? Ref.mint : .white).opacity(0.7), .white.opacity(0.08)],
+                                                     startPoint: .topLeading, endPoint: .bottomTrailing),
+                                      lineWidth: 0.9)
+            }
+            .accessibilityHidden(true)
+    }
+}
 
-    static let height: CGFloat = 54
+/// A quiet drawn landscape at the foot of an area tile (13.11.2026) – two mountain ridges in fine white lines and a
+/// small motif of the area: Neuro a few connected light points, Breathwork two breath waves, Protocols contour lines.
+/// Decorative only: thin, low-opacity strokes that never carry information and stay off the type.
+struct MountainTileSketch: View {
+    let symbol: String
 
     var body: some View {
-        Group {
-            switch area.symbol {
-            case "lungs": if let lungs = BreathworkHomeView.lungs { art(lungs, aspect: 350 / 316, glow: Ref.gold) } else { line }
-            case "brain.head.profile": if let brain = Self.brain { art(brain, aspect: 1048 / 780, glow: Ref.mint) } else { line }
-            default: line
+        Canvas { ctx, size in
+            let w = size.width, h = size.height
+            func ridge(_ pts: [(CGFloat, CGFloat)]) -> Path {
+                var p = Path(); for (i, q) in pts.enumerated() { let pt = CGPoint(x: q.0 * w, y: q.1 * h); i == 0 ? p.move(to: pt) : p.addLine(to: pt) }; return p
             }
-        }
-        .frame(height: Self.height, alignment: .leading)
-        .accessibilityHidden(true)
-    }
-
-    private func art(_ image: UIImage, aspect: CGFloat, glow: Color) -> some View {
-        let size = CGSize(width: Self.height * aspect, height: Self.height)
-        return Image(uiImage: image).resizable().interpolation(.high)
-            .frame(width: size.width, height: size.height)
-            // The same soft elliptical edge as the Breathwork logo: the dark surround fades into the glass.
-            .mask(EllipticalGradient(stops: [.init(color: .white, location: 0), .init(color: .white, location: 0.5),
-                                             .init(color: .clear, location: 1)]))
-            .background {
-                if !reduceTransparency {
-                    Ellipse().fill(RadialGradient(colors: [glow.opacity(0.22), glow.opacity(0.06), glow.opacity(0)],
-                                                  center: .center, startRadius: 0, endRadius: size.width * 0.62))
-                        .frame(width: size.width * 1.5, height: size.height * 1.3)
+            let back = ridge([(0.30, 0.78), (0.52, 0.48), (0.62, 0.58), (0.80, 0.30), (1.02, 0.66)])
+            let front = ridge([(0.40, 0.92), (0.60, 0.66), (0.72, 0.76), (0.88, 0.56), (1.02, 0.80)])
+            ctx.stroke(back, with: .color(.white.opacity(0.13)), lineWidth: 0.9)
+            ctx.stroke(front, with: .color(.white.opacity(0.2)), lineWidth: 1.1)
+            // Snow line at the main peak.
+            ctx.stroke(ridge([(0.75, 0.37), (0.80, 0.30), (0.85, 0.38)]), with: .color(.white.opacity(0.35)), lineWidth: 1.2)
+            switch symbol {
+            case "brain.head.profile":
+                let nodes: [(CGFloat, CGFloat)] = [(0.58, 0.16), (0.70, 0.10), (0.84, 0.15), (0.92, 0.06)]
+                ctx.stroke(ridge(nodes), with: .color(Ref.mint.opacity(0.25)), lineWidth: 0.7)
+                for n in nodes {
+                    let r: CGFloat = 1.8
+                    ctx.fill(Path(ellipseIn: CGRect(x: n.0 * w - r, y: n.1 * h - r, width: 2 * r, height: 2 * r)), with: .color(Ref.mint.opacity(0.6)))
+                }
+            case "lungs":
+                for (k, y) in [CGFloat(0.12), 0.2].enumerated() {
+                    var p = Path(); p.move(to: CGPoint(x: 0.5 * w, y: y * h))
+                    p.addCurve(to: CGPoint(x: 0.98 * w, y: y * h), control1: CGPoint(x: 0.66 * w, y: (y - 0.07) * h),
+                               control2: CGPoint(x: 0.82 * w, y: (y + 0.07) * h))
+                    ctx.stroke(p, with: .color(Ref.mint.opacity(k == 0 ? 0.35 : 0.2)), lineWidth: 1)
+                }
+            default:
+                for (k, y) in [CGFloat(0.84), 0.9, 0.96].enumerated() {
+                    ctx.stroke(ridge([(0.46 + CGFloat(k) * 0.04, y), (1.0, y - 0.06)]), with: .color(.white.opacity(0.1)), lineWidth: 0.7)
                 }
             }
-    }
-
-    private var line: some View {
-        Image(systemName: area.symbol).font(.system(size: 26, weight: .light))
-            .foregroundStyle(.white.opacity(area.available ? 0.95 : 0.6))
-            .frame(height: 34, alignment: .leading)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 

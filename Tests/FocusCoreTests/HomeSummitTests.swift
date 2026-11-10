@@ -192,9 +192,9 @@ import CryptoKit
         #expect(c.contains("MountainBrain()") && c.contains("Text(\"DEIN TAGESFOKUS\")"))
         // Only the neutral glass B; no colour fills, gold or blue accents.
         #expect(c.components(separatedBy: ".focusLiquidGlass(").count >= 5 && !c.contains(".liquidGlass(")
-                && c.components(separatedBy: "Ref.gold").count == 2 && !c.contains("Ref.blue"))
+                && !c.contains("Ref.gold") && !c.contains("Ref.blue"))
         // The unchanged photograph, only placed lower so the peak stands below the greeting.
-        #expect(p.contains("SummitHomeBackground(screen: screen, safeTop: page.safeAreaInsets.top, peakOffset: dynamicTypeSize.isAccessibilitySize ? 530 : 238)")
+        #expect(p.contains("SummitHomeBackground(screen: screen, safeTop: page.safeAreaInsets.top, peakOffset: dynamicTypeSize.isAccessibilitySize ? 530 : 226)")
                 && p.contains(".offset(y: top)"))
         // Above the picture the sky continues in the picture's own top colour up to the screen edge – no dark band.
         #expect(p.contains("static let skyEdge = Color(hex: 0x154363)") && p.contains("if top > 0 {")
@@ -207,14 +207,16 @@ import CryptoKit
         #expect(skills.contains("MountainSkillsCard(profile: data.skills, isSample: data.skillsAreSample) {") && !skills.contains("SummitTextBand"))
     }
 
-    @Test func theAreaTilesShowTheAreasOwnArtwork() throws {
+    @Test func theAreaTilesHaveDrawnBadgesAndALandscapeSketch() throws {
         let c = try content
-        let mark = c.components(separatedBy: "struct MountainAreaMark: View {")[1].components(separatedBy: "// MARK: - Routine")[0]
-        // Breathwork: the golden lungs of its page (the same cut), Neuro: the Neuro page's brain – files unchanged.
-        #expect(mark.contains("BreathworkHomeView.lungs") && mark.contains("forResource: \"ntr-brain\", ofType: \"png\""))
-        #expect(mark.contains("Ref.gold") && mark.contains("Ref.mint") && mark.contains("if !reduceTransparency {"))
-        // Protocols (preview) keeps its quiet line symbol; the mark is decorative for VoiceOver.
-        #expect(mark.contains("default: line") && mark.contains(".accessibilityHidden(true)"))
-        #expect(c.contains("MountainAreaMark(area: area)"))
+        let mark = c.components(separatedBy: "struct MountainAreaMark: View {")[1].components(separatedBy: "struct MountainTileSketch")[0]
+        // A drawn badge (no bitmap logos): the symbol in a white-to-mint gradient in a glass disc; the preview stays quieter.
+        #expect(mark.contains("Image(systemName: area.symbol)") && !mark.contains("UIImage") && !mark.contains("ntr-brain") && !mark.contains("lungs.png"))
+        #expect(mark.contains("[.white, Ref.mint]") && mark.contains(".accessibilityHidden(true)"))
+        // The quiet landscape sketch behind each tile – decorative, never hit-testable or spoken.
+        let sketch = c.components(separatedBy: "struct MountainTileSketch: View {")[1].components(separatedBy: "// MARK: - Routine")[0]
+        #expect(sketch.contains("Canvas {") && sketch.contains(".allowsHitTesting(false)") && sketch.contains(".accessibilityHidden(true)"))
+        #expect(c.contains("MountainTileSketch(symbol: area.symbol)") && c.contains("MountainAreaMark(area: area)"))
+        #expect(!c.contains("BreathworkHomeView.lungs"))
     }
 }
