@@ -49,8 +49,8 @@ enum FocusGlassLevel {
 
 // MARK: - Type
 
-/// The reference sizes (scaled with Dynamic Type like `.ref`); at accessibility sizes the matching system text style, so
-/// long German words are hyphenated by the system instead of being cut without a hyphen.
+/// The reference sizes (scaled with Dynamic Type like `.ref`); from xxLarge on the matching system text style, so long
+/// German words are hyphenated by the system instead of being cut without a hyphen ("Blickstabilisatio|n" at xxLarge).
 struct FocusType: ViewModifier {
     let size: CGFloat
     let weight: Font.Weight
@@ -59,7 +59,7 @@ struct FocusType: ViewModifier {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     func body(content: Content) -> some View {
-        if dynamicTypeSize.isAccessibilitySize {
+        if dynamicTypeSize >= .xxLarge {
             content.font(.system(Self.textStyle(style), weight: weight)).tracking(tracking)
         } else {
             content.modifier(RefFont(size: size, weight: weight, style: style, tracking: tracking))
@@ -177,6 +177,8 @@ struct FocusDailyCard: View {
     let subtitle: String
     /// Full drill name for VoiceOver.
     var spokenName: String? = nil
+    /// The quieter card of the spacious layout shows label and title only; VoiceOver still reads the subtitle.
+    var showsSubtitle = true
     let action: () -> Void
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -195,7 +197,7 @@ struct FocusDailyCard: View {
                         symbol
                         Rectangle()
                             .fill(.white.opacity(0.22))
-                            .frame(width: 1, height: 66)
+                            .frame(width: 1, height: showsSubtitle ? 66 : 48)
                             .accessibilityHidden(true)
                         text
                         Spacer(minLength: 0)
@@ -242,10 +244,12 @@ struct FocusDailyCard: View {
                 .foregroundStyle(.white)
                 .fixedSize(horizontal: false, vertical: true)
 
-            Text(subtitle)
-                .focusType(15, .regular, .subheadline)
-                .foregroundStyle(.white.opacity(0.85))
-                .fixedSize(horizontal: false, vertical: true)
+            if showsSubtitle {
+                Text(subtitle)
+                    .focusType(15, .regular, .subheadline)
+                    .foregroundStyle(.white.opacity(0.85))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 
@@ -267,9 +271,58 @@ struct FocusTrainingTile: View {
     let detail: String?
     let isAvailable: Bool
     var hint: String = "Öffnet den Bereich"
+    /// Title size and minimum height (reference: 15 pt, 148 pt; the spacious layout uses larger values).
+    var titleSize: CGFloat = 15
+    var minHeight: CGFloat = 148
+    var padding: CGFloat = 14
+    /// A low, quiet row (icon, title, "Vorschau") instead of a tall tile – used for the unavailable preview under the
+    /// two active areas, so it never looks more important than them.
+    var row = false
     let action: () -> Void
 
     var body: some View {
+        if row { rowBody } else { tileBody }
+    }
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    private var rowBody: some View {
+        let stacked = dynamicTypeSize.isAccessibilitySize
+        return Button(action: action) {
+            HStack(spacing: 14) {
+                Image(systemName: symbol)
+                    .font(.system(size: 20, weight: .light))
+                    .foregroundStyle(.white.opacity(isAvailable ? 0.95 : 0.6))
+                    .frame(width: 26)
+                    .accessibilityHidden(true)
+                (stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6)) : AnyLayout(HStackLayout(spacing: 8))) {
+                    Text(title)
+                        .focusType(15, .semibold, .subheadline)
+                        .foregroundStyle(.white.opacity(isAvailable ? 1 : 0.94))
+                        .fixedSize(horizontal: false, vertical: true)
+                    if !stacked { Spacer(minLength: 0) }
+                    Text("Vorschau")
+                        .focusType(10, .medium, .caption2)
+                        .foregroundStyle(.white.opacity(0.96))
+                        .lineLimit(1).fixedSize()
+                        .padding(.horizontal, 7).padding(.vertical, 3)
+                        .overlay(Capsule().strokeBorder(.white.opacity(0.35), lineWidth: 0.75))
+                }
+                if stacked { Spacer(minLength: 0) }
+            }
+            .padding(.horizontal, padding).padding(.vertical, 14)
+            .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+            .focusLiquidGlass(.standard)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PressableCardStyle())
+        .disabled(!isAvailable)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(isAvailable ? title : "\(title), Vorschau, noch nicht verfügbar")
+        .accessibilityAddTraits(isAvailable ? .isButton : [])
+    }
+
+    private var tileBody: some View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 12) {
                 Image(systemName: symbol)
@@ -283,9 +336,9 @@ struct FocusTrainingTile: View {
                 Spacer(minLength: 6)
 
                 Text(title)
-                    .focusType(15, .semibold, .subheadline)
+                    .focusType(titleSize, .semibold, .subheadline)
                     .foregroundStyle(
-                        .white.opacity(isAvailable ? 1 : 0.86)
+                        .white.opacity(isAvailable ? 1 : 0.94)
                     )
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
@@ -312,7 +365,7 @@ struct FocusTrainingTile: View {
                         // The preview stays obvious without faint type: no chevron, a dimmed symbol and this outlined mark.
                         Text("Vorschau")
                             .focusType(10, .medium, .caption2)
-                            .foregroundStyle(.white.opacity(0.9))
+                            .foregroundStyle(.white.opacity(0.96))
                             .lineLimit(1).fixedSize()
                             .padding(.horizontal, 7).padding(.vertical, 3)
                             .overlay(Capsule().strokeBorder(.white.opacity(0.35), lineWidth: 0.75))
@@ -320,9 +373,9 @@ struct FocusTrainingTile: View {
                 }
             }
             .foregroundStyle(.white)
-            .padding(14)
+            .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .frame(minHeight: 148)
+            .frame(minHeight: minHeight)
             .focusLiquidGlass(.standard)
             .contentShape(Rectangle())
         }
@@ -405,6 +458,37 @@ struct FocusSectionHeader: View {
     }
 }
 
+// MARK: - Home Layout
+
+/// The vertical rhythm of the Home page (spacious layout B1, approved 10.11.2026), derived from the screen height within
+/// lower and upper bounds – never from fixed screen coordinates. The page is longer than one screen and scrolls.
+struct FocusHomeLayout {
+    let screenHeight: CGFloat
+
+    private func clamp(_ fraction: CGFloat, _ low: CGFloat, _ high: CGFloat) -> CGFloat {
+        min(max(screenHeight * fraction, low), high)
+    }
+
+    /// Mountain space between the wordmark and the greeting.
+    var greetingTop: CGFloat { clamp(0.30, 150, 300) }
+    /// Space between the saying and the first section.
+    var afterGreeting: CGFloat { clamp(0.11, 72, 110) }
+    /// One gap between all main sections.
+    var sectionGap: CGFloat { clamp(0.075, 52, 72) }
+    /// Between a section title and its content.
+    let titleGap: CGFloat = 18
+    /// Additional room before the skills section of its own.
+    var skillsExtra: CGFloat { clamp(0.04, 24, 40) }
+    let bottom: CGFloat = 56
+    /// The focus card shows label and title only (VoiceOver still reads the subtitle).
+    let focusShowsSubtitle = false
+    /// Neuro-Training and Breathwork as two large tiles; Protocols as a low, quiet preview row below.
+    let tileTitleSize: CGFloat = 17
+    let tileMinHeight: CGFloat = 172
+    let tilePadding: CGFloat = 18
+    let tileGap: CGFloat = 12
+}
+
 // MARK: - Home Content
 
 /// The Home content (sections and spacing of the provided layout): the header and the notices (unfinished sessions, load
@@ -415,8 +499,8 @@ struct FocusHomeGlassContent<Header: View, Notices: View, Radar: View>: View {
 
     let greeting: String
     let quote: String
-    /// Space between the header and the greeting (the mountain stays visible there).
-    let greetingTop: CGFloat
+    /// The vertical rhythm (greeting space, section gaps, tile sizes).
+    let layout: FocusHomeLayout
 
     let focus: (title: String, subtitle: String, spokenName: String)?
 
@@ -436,27 +520,31 @@ struct FocusHomeGlassContent<Header: View, Notices: View, Radar: View>: View {
     @ViewBuilder let notices: () -> Notices
     @ViewBuilder let radar: () -> Radar
 
-    /// Three tiles side by side; one per row from xLarge text, so no title is cut.
+    /// One tile per row from xLarge text, so no title is cut.
+    private var oneColumn: Bool { dynamicTypeSize >= .xLarge }
+
+    /// Neuro-Training and Breathwork side by side (one per row from xLarge text).
     private var columns: [GridItem] {
-        let count = dynamicTypeSize >= .xLarge ? 1 : 3
+        let count = oneColumn ? 1 : 2
 
         return Array(
-            repeating: GridItem(.flexible(), spacing: 10, alignment: .top),
+            repeating: GridItem(.flexible(), spacing: layout.tileGap, alignment: .top),
             count: count
         )
     }
 
     var body: some View {
-        VStack(spacing: 30) {
+        VStack(spacing: layout.sectionGap) {
             VStack(spacing: 0) {
                 header()
                 greetingSection
-                    .padding(.top, greetingTop)
+                    .padding(.top, layout.greetingTop)
                 notices()
             }
+            .padding(.bottom, layout.afterGreeting - layout.sectionGap)
 
             if let focus {
-                VStack(spacing: 16) {
+                VStack(spacing: layout.titleGap) {
                     FocusSectionHeader(
                         title: "Heute im Fokus",
                         trailingTitle: nil,
@@ -467,12 +555,13 @@ struct FocusHomeGlassContent<Header: View, Notices: View, Radar: View>: View {
                         title: focus.title,
                         subtitle: focus.subtitle,
                         spokenName: focus.spokenName,
+                        showsSubtitle: layout.focusShowsSubtitle,
                         action: openFocus
                     )
                 }
             }
 
-            VStack(spacing: 16) {
+            VStack(spacing: layout.titleGap) {
                 FocusSectionHeader(
                     title: "Dein heutiges Training",
                     trailingTitle: plan?.title,
@@ -480,13 +569,16 @@ struct FocusHomeGlassContent<Header: View, Notices: View, Radar: View>: View {
                     trailingHint: plan?.hint ?? ""
                 )
 
-                LazyVGrid(columns: columns, spacing: 10) {
+                LazyVGrid(columns: columns, spacing: layout.tileGap) {
                     FocusTrainingTile(
                         title: "Neuro-Training",
                         symbol: "brain.head.profile",
                         detail: neuroDetail,
                         isAvailable: true,
                         hint: "Öffnet das Neuro-Training",
+                        titleSize: layout.tileTitleSize,
+                        minHeight: layout.tileMinHeight,
+                        padding: layout.tilePadding,
                         action: openNeuro
                     )
 
@@ -496,20 +588,18 @@ struct FocusHomeGlassContent<Header: View, Notices: View, Radar: View>: View {
                         detail: breathworkDetail,
                         isAvailable: true,
                         hint: "Öffnet Breathwork",
+                        titleSize: layout.tileTitleSize,
+                        minHeight: layout.tileMinHeight,
+                        padding: layout.tilePadding,
                         action: openBreathwork
                     )
 
-                    FocusTrainingTile(
-                        title: "Protocols",
-                        symbol: "square.3.layers.3d",
-                        detail: nil,
-                        isAvailable: protocolsAvailable,
-                        action: openProtocols
-                    )
                 }
+                // The preview stays a low row at every text size, never a tile as large as the active areas.
+                protocolsTile()
             }
 
-            VStack(spacing: 16) {
+            VStack(spacing: layout.titleGap) {
                 FocusSectionHeader(
                     title: "Deine Fokus-Fähigkeiten",
                     trailingTitle: "Zur Analyse",
@@ -522,10 +612,23 @@ struct FocusHomeGlassContent<Header: View, Notices: View, Radar: View>: View {
                     radar()
                 }
             }
-            .padding(.top, 16)
+            .padding(.top, layout.skillsExtra)
         }
         .padding(.horizontal, 20)
-        .padding(.bottom, 32)
+        .padding(.bottom, layout.bottom)
+    }
+
+    private func protocolsTile() -> some View {
+        FocusTrainingTile(
+            title: "Protocols",
+            symbol: "square.3.layers.3d",
+            detail: nil,
+            isAvailable: protocolsAvailable,
+            titleSize: layout.tileTitleSize,
+            padding: layout.tilePadding,
+            row: true,
+            action: openProtocols
+        )
     }
 
     private var greetingSection: some View {

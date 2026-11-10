@@ -48,8 +48,7 @@ struct SummitHomePage<Notices: View>: View {
                 FocusHomeGlassContent(
                     greeting: data.greeting,
                     quote: data.line,
-                    // The mountain keeps the space between wordmark and greeting (≈ 17 % of the screen).
-                    greetingTop: max(48, screen.height * 0.17),
+                    layout: FocusHomeLayout(screenHeight: screen.height),
                     focus: data.focus.map { ($0.title, $0.subtitle, $0.spokenName) },
                     // No duration exists per area – nothing is shown rather than an invented value.
                     neuroDetail: nil,

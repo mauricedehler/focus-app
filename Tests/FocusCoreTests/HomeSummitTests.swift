@@ -135,10 +135,10 @@ import CryptoKit
     @Test func largeTextSizesKeepWordsWhole() throws {
         let p = try page, g = try glass
         // One tile per row from xLarge; the focus card stacks; the radar lists the skills by name.
-        #expect(g.contains("let count = dynamicTypeSize >= .xLarge ? 1 : 3") && g.contains("let large = dynamicTypeSize.isAccessibilitySize"))
+        #expect(g.contains("private var oneColumn: Bool { dynamicTypeSize >= .xLarge }") && g.contains("let count = oneColumn ? 1 : 2") && g.contains("let large = dynamicTypeSize.isAccessibilitySize"))
         #expect(p.contains("SkillRadar(profile: data.skills, showsLabels: !large)") && p.contains("Text(skill.summitName)"))
         // Reference sizes with Dynamic Type; system text styles at accessibility sizes, so long words are hyphenated.
-        #expect(g.contains("if dynamicTypeSize.isAccessibilitySize {\n            content.font(.system(Self.textStyle(style), weight: weight))"))
+        #expect(g.contains("if dynamicTypeSize >= .xxLarge {\n            content.font(.system(Self.textStyle(style), weight: weight))"))
         #expect(!g.contains(".font(.system(size: 21") && !g.contains(".font(.system(size: 15, weight: .semibold))\n                    .foregroundStyle(\n"))
     }
 
@@ -154,11 +154,11 @@ import CryptoKit
             #expect(!g.contains(gone) && !p.contains(gone), "\(gone)")
         }
         // Radii, edges and card sizes of the provided design are unchanged.
-        #expect(g.contains("case .standard: return 22") && g.contains("case .prominent: return 26") && g.contains(".frame(minHeight: 148)"))
+        #expect(g.contains("case .standard: return 22") && g.contains("case .prominent: return 26") && g.contains("var minHeight: CGFloat = 148") && g.contains(".frame(minHeight: minHeight)"))
         // The 10 pt label and the disabled Protocols labels reach AA; the preview stays obvious (no chevron, outlined mark).
         #expect(g.contains("Text(\"TRAININGSFOKUS\")\n                .focusType(10, .semibold, .caption2, tracking: 1.5)\n                .foregroundStyle(.white.opacity(0.9))"))
         let tile = g.components(separatedBy: "struct FocusTrainingTile: View {")[1].components(separatedBy: "// MARK: - Focus Skills Card")[0]
-        #expect(tile.contains(".white.opacity(isAvailable ? 1 : 0.86)") && tile.contains(".foregroundStyle(.white.opacity(0.9))")
+        #expect(tile.contains(".white.opacity(isAvailable ? 1 : 0.94)") && tile.contains(".foregroundStyle(.white.opacity(0.96))")
                 && tile.contains(".overlay(Capsule().strokeBorder(.white.opacity(0.35), lineWidth: 0.75))") && tile.contains(".white.opacity(isAvailable ? 0.95 : 0.6)"))
     }
 
@@ -180,5 +180,25 @@ import CryptoKit
         #expect(d.contains("contrast == .increased || reduceTransparency ? 0.7 : 0.55"))
         #expect(g.contains(".buttonStyle(PressableCardStyle())")
                 && components.contains(".scaleEffect(configuration.isPressed && !reduceMotion ? 0.985 : 1)"))
+    }
+
+    @Test func theSpaciousLayoutB1IsTheOnlyLayout() throws {
+        let g = try glass, p = try page
+        let layout = g.components(separatedBy: "struct FocusHomeLayout {")[1].components(separatedBy: "// MARK: - Home Content")[0]
+        // Spacing from the screen height within bounds – no fixed screen coordinates.
+        #expect(layout.contains("min(max(screenHeight * fraction, low), high)") && layout.contains("var greetingTop: CGFloat { clamp(0.30, 150, 300) }")
+                && layout.contains("var sectionGap: CGFloat { clamp(0.075, 52, 72) }"))
+        #expect(layout.contains("let tileTitleSize: CGFloat = 17") && layout.contains("let tileMinHeight: CGFloat = 172"))
+        // No comparison switches or rejected variants left.
+        for gone in ["FOCUS_QC_HOME_LAYOUT", "FOCUS_QC_HOME_TILES", "currentKind", "currentTiles", "splitTiles", "case compact", "case three"] {
+            #expect(!g.contains(gone) && !p.contains(gone), "\(gone)")
+        }
+        #expect(p.contains("layout: FocusHomeLayout(screenHeight: screen.height),"))
+        // Two active tiles side by side; Protocols as a low preview row (56 pt) at every text size.
+        #expect(g.contains("let count = oneColumn ? 1 : 2") && g.contains("protocolsTile()") && g.contains("row: true,")
+                && g.contains(".frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)"))
+        // The quieter focus card hides only the visible subtitle; VoiceOver still reads it and the route is unchanged.
+        #expect(layout.contains("let focusShowsSubtitle = false") && g.contains("if showsSubtitle {")
+                && g.contains(".accessibilityLabel(\"Trainingsfokus: \\(spokenName ?? title). \\(subtitle)\")"))
     }
 }
