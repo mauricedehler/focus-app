@@ -57,7 +57,6 @@ struct MountainHomeContent<Notices: View>: View {
             .accessibilityLabel("Profil")
         }
         .padding(.leading, 6)
-        .modifier(SummitGlyphShadow())
     }
 
     private var greeting: some View {
@@ -71,13 +70,11 @@ struct MountainHomeContent<Notices: View>: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(data.greetingLines.joined(separator: " "))
             .accessibilityAddTraits(.isHeader)
-            Text(data.line).italic().focusType(16, .regular, .callout).foregroundStyle(.white.opacity(0.9))
+            Text(data.line).italic().focusType(16, .regular, .callout).foregroundStyle(.white)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.leading, 6)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .modifier(SummitGlyphShadow())
-        .background { SummitTextBand() }
     }
 
     // MARK: Areas
@@ -103,9 +100,11 @@ struct MountainHomeContent<Notices: View>: View {
 
     // MARK: Skills
 
+    /// The skills section: its title and "Zur Analyse" sit inside the glass card (12.11.2026) – over the photograph a heading
+    /// would cross bright mist and snow while scrolling; on the glass it stays readable without any shade behind it.
     private var skillsSection: some View {
         let large = dynamicTypeSize.isAccessibilitySize
-        return VStack(alignment: .leading, spacing: 12) {
+        return MountainSkillsCard(profile: data.skills, isSample: data.skillsAreSample) {
             (large ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 10))) {
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
                     Image(systemName: "chart.bar").font(.system(size: 17, weight: .regular)).foregroundStyle(Ref.mint)
@@ -128,10 +127,6 @@ struct MountainHomeContent<Notices: View>: View {
                 .buttonStyle(.plain)
                 .accessibilityHint("Öffnet den Fortschritt")
             }
-            .padding(.horizontal, 6)
-            .modifier(SummitGlyphShadow())
-            .background { SummitTextBand(risesToTheRight: true) }
-            MountainSkillsCard(profile: data.skills, isSample: data.skillsAreSample)
         }
     }
 }
@@ -140,7 +135,7 @@ struct MountainHomeContent<Notices: View>: View {
 enum MountainHomeMetrics {
     static let margin: CGFloat = 18
     static let greetingTop: CGFloat = 22
-    static let focusTop: CGFloat = 96
+    static let focusTop: CGFloat = 140
     static let gap: CGFloat = 12
     static let sectionTop: CGFloat = 34
     static let bottom: CGFloat = 32
@@ -323,14 +318,16 @@ struct MountainRoutineCard: View {
 
 /// The skills card of the reference: the seven-skill radar on the left, the skills with their value on the right ("–"
 /// while not measured); stacked at large text sizes. Values only from `FocusSkillProfile` – never invented.
-struct MountainSkillsCard: View {
+struct MountainSkillsCard<Header: View>: View {
     let profile: FocusSkillProfile
     let isSample: Bool
+    @ViewBuilder let header: Header
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         let stacked = dynamicTypeSize >= .xLarge
         VStack(alignment: .leading, spacing: 14) {
+            header
             (stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 14)) : AnyLayout(HStackLayout(alignment: .center, spacing: 14))) {
                 SkillRadar(profile: profile, showsLabels: false)
                     .frame(maxWidth: stacked ? 220 : 130)

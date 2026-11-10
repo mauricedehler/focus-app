@@ -193,7 +193,16 @@ import CryptoKit
         // Only the neutral glass B; no colour fills, gold or blue accents.
         #expect(c.components(separatedBy: ".focusLiquidGlass(").count >= 5 && !c.contains(".liquidGlass(") && !c.contains("Ref.gold") && !c.contains("Ref.blue"))
         // The unchanged photograph, only placed lower so the peak stands below the greeting.
-        #expect(p.contains("SummitHomeBackground(screen: screen, safeTop: page.safeAreaInsets.top, peakOffset: 215)")
-                && p.contains(".offset(y: safeTop + peakOffset - height * Self.peak)"))
+        #expect(p.contains("SummitHomeBackground(screen: screen, safeTop: page.safeAreaInsets.top, peakOffset: dynamicTypeSize.isAccessibilitySize ? 470 : 262)")
+                && p.contains(".offset(y: top)"))
+        // Above the picture the sky continues in the picture's own top colour up to the screen edge – no dark band.
+        #expect(p.contains("static let skyEdge = Color(hex: 0x154363)") && p.contains("if top > 0 {")
+                && p.contains("LinearGradient(colors: [Self.skyTop, Self.skyEdge], startPoint: .top, endPoint: .bottom)"))
+        // No dark band or shadow behind the header, the greeting or the skills title (12.11.2026); the skills title sits
+        // on the glass card instead of the photograph.
+        let body = c.components(separatedBy: "private var header: some View {")[1].components(separatedBy: "// MARK: Areas")[0]
+        #expect(!body.contains("SummitTextBand") && !body.contains("SummitGlyphShadow"))
+        let skills = c.components(separatedBy: "private var skillsSection: some View {")[1].components(separatedBy: "\n}\n")[0]
+        #expect(skills.contains("MountainSkillsCard(profile: data.skills, isSample: data.skillsAreSample) {") && !skills.contains("SummitTextBand"))
     }
 }

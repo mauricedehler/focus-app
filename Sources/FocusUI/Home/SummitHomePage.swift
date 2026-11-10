@@ -58,7 +58,7 @@ struct SummitHomePage<Notices: View>: View {
             .ignoresSafeArea(edges: .top)
             // The photograph behind the scroll view (not beside it in a stack), so the page keeps the tab bar inset.
             .background(alignment: .top) {
-                SummitHomeBackground(screen: screen, safeTop: page.safeAreaInsets.top, peakOffset: 215).ignoresSafeArea()
+                SummitHomeBackground(screen: screen, safeTop: page.safeAreaInsets.top, peakOffset: dynamicTypeSize.isAccessibilitySize ? 470 : 262).ignoresSafeArea()
             }
         }
         .preferredColorScheme(.dark)
@@ -84,15 +84,25 @@ struct SummitHomeBackground: View {
     static let peak: CGFloat = 0.311
     /// Where the peak stands below the safe-area top (unchanged picture, only its vertical placement).
     var peakOffset: CGFloat = 84
+    /// The picture's top row (#154363) and a slightly deeper tone of the same sky for the screen top.
+    static let skyEdge = Color(hex: 0x154363)
+    static let skyTop = Color(hex: 0x113A57)
 
     var body: some View {
         ZStack(alignment: .top) {
             Summit.night
             if let image = Self.image {
                 let height = screen.width * image.size.height / image.size.width
+                let top = safeTop + peakOffset - height * Self.peak
+                // Above the picture (behind the status bar) the sky continues in the picture's own top colour (#154363,
+                // measured across its first rows), slightly deeper towards the screen edge – no dark band, no visible seam.
+                if top > 0 {
+                    LinearGradient(colors: [Self.skyTop, Self.skyEdge], startPoint: .top, endPoint: .bottom)
+                        .frame(width: screen.width, height: top + 1)
+                }
                 Image(uiImage: image).resizable().interpolation(.high)
                     .frame(width: screen.width, height: height)
-                    .offset(y: safeTop + peakOffset - height * Self.peak)
+                    .offset(y: top)
             }
         }
         .frame(width: screen.width, height: screen.height, alignment: .top)
