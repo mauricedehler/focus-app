@@ -58,7 +58,7 @@ struct SummitHomePage<Notices: View>: View {
             .ignoresSafeArea(edges: .top)
             // The photograph behind the scroll view (not beside it in a stack), so the page keeps the tab bar inset.
             .background(alignment: .top) {
-                SummitHomeBackground(screen: screen, safeTop: page.safeAreaInsets.top, peakOffset: dynamicTypeSize.isAccessibilitySize ? 470 : 262).ignoresSafeArea()
+                SummitHomeBackground(screen: screen, safeTop: page.safeAreaInsets.top, peakOffset: dynamicTypeSize.isAccessibilitySize ? 530 : 238).ignoresSafeArea()
             }
         }
         .preferredColorScheme(.dark)

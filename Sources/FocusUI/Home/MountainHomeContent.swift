@@ -134,8 +134,8 @@ struct MountainHomeContent<Notices: View>: View {
 /// Spacing of the reference (measured at 402 pt), with a little more room above the cards so the mountain shows.
 enum MountainHomeMetrics {
     static let margin: CGFloat = 18
-    static let greetingTop: CGFloat = 22
-    static let focusTop: CGFloat = 140
+    static let greetingTop: CGFloat = 10
+    static let focusTop: CGFloat = 196
     static let gap: CGFloat = 12
     static let sectionTop: CGFloat = 34
     static let bottom: CGFloat = 32
@@ -244,9 +244,7 @@ struct MountainAreaTile: View {
         VStack(alignment: .leading, spacing: 0) {
             // The chevron sits in the icon row, so the title keeps the tile's full width (no word is split).
             HStack(alignment: .top) {
-                Image(systemName: area.symbol).font(.system(size: 26, weight: .light))
-                    .foregroundStyle(.white.opacity(area.available ? 0.95 : 0.6))
-                    .frame(height: 34, alignment: .leading)
+                MountainAreaMark(area: area)
                 Spacer(minLength: 0)
                 if area.available {
                     Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(.white.opacity(0.9))
@@ -265,7 +263,7 @@ struct MountainAreaTile: View {
                     Text(line).focusType(12, .regular, .caption1).lineLimit(1).minimumScaleFactor(0.78)
                 }
             }
-            .foregroundStyle(.white.opacity(0.97))
+            .foregroundStyle(.white)
             .padding(.top, 4)
             if !area.available {
                 Text("Vorschau").focusType(10, .medium, .caption2).foregroundStyle(.white.opacity(0.96))
@@ -280,6 +278,56 @@ struct MountainAreaTile: View {
         .frame(maxWidth: .infinity, minHeight: 150, alignment: .topLeading)
         .focusLiquidGlass(.standard)
         .contentShape(Rectangle())
+    }
+}
+
+/// The mark of an area tile (12.11.2026): the areas' own approved artwork instead of line symbols – Breathwork shows the
+/// golden lungs of its page (the same cut of `bwk-header.jpg`, soft edge and warm light as there), Neuro Training the
+/// glowing brain of the Neuro page (`ntr-brain.png`, cropped to the brain) with a faint mint light. The files are
+/// unchanged. Performance Protocols has no artwork yet and keeps its quiet line symbol (preview).
+struct MountainAreaMark: View {
+    let area: MountainArea
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    /// The Neuro page's brain, cropped to the brain itself (source 1774 × 887 px; brain x 404–1403, y 72–803).
+    @MainActor static let brain: UIImage? = Bundle.module.path(forResource: "ntr-brain", ofType: "png")
+        .flatMap { UIImage(contentsOfFile: $0) }?.cgImage?
+        .cropping(to: CGRect(x: 380, y: 50, width: 1048, height: 780)).map { UIImage(cgImage: $0) }
+
+    static let height: CGFloat = 54
+
+    var body: some View {
+        Group {
+            switch area.symbol {
+            case "lungs": if let lungs = BreathworkHomeView.lungs { art(lungs, aspect: 350 / 316, glow: Ref.gold) } else { line }
+            case "brain.head.profile": if let brain = Self.brain { art(brain, aspect: 1048 / 780, glow: Ref.mint) } else { line }
+            default: line
+            }
+        }
+        .frame(height: Self.height, alignment: .leading)
+        .accessibilityHidden(true)
+    }
+
+    private func art(_ image: UIImage, aspect: CGFloat, glow: Color) -> some View {
+        let size = CGSize(width: Self.height * aspect, height: Self.height)
+        return Image(uiImage: image).resizable().interpolation(.high)
+            .frame(width: size.width, height: size.height)
+            // The same soft elliptical edge as the Breathwork logo: the dark surround fades into the glass.
+            .mask(EllipticalGradient(stops: [.init(color: .white, location: 0), .init(color: .white, location: 0.5),
+                                             .init(color: .clear, location: 1)]))
+            .background {
+                if !reduceTransparency {
+                    Ellipse().fill(RadialGradient(colors: [glow.opacity(0.22), glow.opacity(0.06), glow.opacity(0)],
+                                                  center: .center, startRadius: 0, endRadius: size.width * 0.62))
+                        .frame(width: size.width * 1.5, height: size.height * 1.3)
+                }
+            }
+    }
+
+    private var line: some View {
+        Image(systemName: area.symbol).font(.system(size: 26, weight: .light))
+            .foregroundStyle(.white.opacity(area.available ? 0.95 : 0.6))
+            .frame(height: 34, alignment: .leading)
     }
 }
 
