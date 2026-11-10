@@ -13,6 +13,7 @@ import CryptoKit
     private var page: String { get throws { try text("Sources/FocusUI/Home/SummitHomePage.swift") } }
     private var home: String { get throws { try text("Sources/FocusUI/Screens/HomeView.swift") } }
     private var design: String { get throws { try text("Sources/FocusUI/Design/Summit.swift") } }
+    private var content: String { get throws { try text("Sources/FocusUI/Home/MountainHomeContent.swift") } }
 
     // MARK: Skills
 
@@ -35,9 +36,12 @@ import CryptoKit
     }
 
     @Test func theRadarShowsAnHonestEmptyStateAndSpeaksEverySkill() throws {
-        let p = try page
-        #expect(p.contains("Text(\"Noch nicht gemessen\")") && p.contains("if data.skills.isEmpty {"))
-        #expect(p.contains("radar: { skills }"))
+        let p = try content
+        #expect(p.contains("Text(\"Noch nicht gemessen\")") && p.contains("if profile.isEmpty {"))
+        #expect(p.contains("MountainSkillsCard(profile: data.skills, isSample: data.skillsAreSample)")
+                && p.contains("SkillRadar(profile: profile, showsLabels: false)"))
+        // Each skill with its value, "–" while not measured – never invented.
+        #expect(p.contains("Text(profile.value(skill).map { \"\\(Int(($0 * 100).rounded()))\" } ?? \"–\")"))
         let radar = try text("Sources/FocusUI/Design/SkillRadar.swift")
         // A closed shape only with all seven values; points only for measured skills.
         #expect(radar.contains("if profile.isComplete {") && radar.contains("if let v = profile.value(skill) {"))
@@ -49,7 +53,7 @@ import CryptoKit
         #expect(release.contains("#else\n        return false"))
         for invented in ["86", "82", "78", "84"] { #expect(!p.contains("\"\(invented)\""), "\(invented)") }
         // The details stay in Fortschritt.
-        #expect(p.contains("openAnalysis: actions.progress") && h.contains("progress: { router.selectedTab = .progress }"))
+        #expect(p.contains("Button(action: actions.progress) {") && h.contains("progress: { router.selectedTab = .progress }"))
     }
 
     // MARK: Greeting and saying
@@ -62,8 +66,9 @@ import CryptoKit
     }
 
     @Test func theGreetingUsesTheExistingNameAndClock() throws {
-        let h = try home, p = try page
+        let h = try home, p = try page + (try content)
         #expect(h.contains("greeting: HomeGreeting.lines(HomeClock.period(for: now), name: name).joined(separator: \" \")"))
+        #expect(h.contains("greetingLines: HomeGreeting.lines(HomeClock.period(for: now), name: name),"))
         #expect(h.contains("line: HomeSayings.homeLine(for: now)") && !h.contains("\"Maurice\"") && !p.contains("Maurice"))
     }
 
@@ -91,55 +96,48 @@ import CryptoKit
     private var glass: String { get throws { try text("Sources/FocusUI/Design/FocusGlass.swift") } }
 
     @Test func thePageScrollsAboveTheTabBar() throws {
-        let p = try page
+        let p = try page, c = try content
         // The photograph is the scroll view's background, so the page keeps RootView's tab bar inset.
         #expect(p.contains(".background(alignment: .top) {\n                SummitHomeBackground("))
-        #expect(!p.contains("ZStack(alignment: .top) {\n                SummitHomeBackground"))
-        #expect(p.contains("ScrollView {\n                FocusHomeGlassContent("))
+        #expect(p.contains("MountainHomeContent(data: data, actions: actions) { notices }"))
         #expect(try text("Sources/FocusUI/Navigation/RootView.swift").contains("case .home: HomeView()"))
-        // Sections in the approved order; the skills follow below the three areas.
-        let g = try glass
-        let content = g.components(separatedBy: "struct FocusHomeGlassContent<")[1]
-        var last = content.startIndex
-        for part in ["header()", "greetingSection", "\"Heute im Fokus\"", "\"Dein heutiges Training\"", "\"Deine Fokus-Fähigkeiten\""] {
-            let r = try #require(content.range(of: part, range: last..<content.endIndex), "\(part)")
+        // The order of the original Home Final reference.
+        let body = c.components(separatedBy: "var body: some View {")[1]
+        var last = body.startIndex
+        for part in ["header", "greeting.padding", "notices", "MountainFocusCard(", "areas.padding", "MountainRoutineCard()", "skillsSection.padding"] {
+            let r = try #require(body.range(of: part, range: last..<body.endIndex), "\(part)")
             last = r.upperBound
         }
-        // The QC scroll position exists only in DEBUG builds.
         let anchor = p.components(separatedBy: "static var qcScrollAnchor: UnitPoint? {")[1].components(separatedBy: "\n    }\n")[0]
         #expect(anchor.contains("#if DEBUG") && anchor.contains("#endif\n        return nil"))
     }
 
     @Test func everyCardKeepsItsExistingRoute() throws {
-        let h = try home
+        let h = try home, c = try content
         for route in ["profile: { router.selectedTab = .profile }", "startFocus: { if let drill = suggested { router.show(.neuroDrill(drill.id)) } }",
                       "neuro: { router.selectedTab = .training }", "breathwork: { router.selectedTab = .breathwork }",
                       "routines: { router.show(.routines) }", "progress: { router.selectedTab = .progress }"] {
             #expect(h.contains(route), "\(route)")
         }
-        let p = try page, g = try glass
-        #expect(p.contains("openNeuro: actions.neuro") && p.contains("openBreathwork: actions.breathwork") && p.contains("openAnalysis: actions.progress"))
-        // Protocols does not exist yet: a disabled preview without a button trait (as in the tab bar).
-        #expect(p.contains("protocolsAvailable: false") && p.contains("openProtocols: {}"))
-        let tile = g.components(separatedBy: "struct FocusTrainingTile: View {")[1].components(separatedBy: "// MARK: - Focus Skills Card")[0]
-        #expect(tile.contains(".disabled(!isAvailable)") && tile.contains("\"\\(title), Vorschau, noch nicht verfügbar\"")
-                && tile.contains(".accessibilityAddTraits(isAvailable ? .isButton : [])"))
-        // No invented durations: the areas get no detail; the plan link is the Routinen page (no plan exists).
-        #expect(p.contains("neuroDetail: nil") && p.contains("breathworkDetail: nil"))
-        #expect(p.contains("plan: (\"Routinen\", \"Öffnet die Routinen-Seite\", actions.routines)") && !p.contains("(\"Plan ansehen\""))
-        #expect(!p.contains("calendar") && !p.contains("Kalender"))
+        #expect(c.contains("RefPlayButton(diameter: 42, label: \"\\(focus.spokenName) starten\", action: start)"))
+        #expect(c.contains("area.symbol == \"lungs\" ? actions.breathwork() : actions.neuro()") && c.contains("Button(action: actions.routines) { MountainRoutineCard() }"))
+        // Performance Protocols is a disabled preview; no progress bars, no invented routine steps or durations.
+        #expect(c.contains(".disabled(!area.available)") && c.contains("\"\\(area.title), Vorschau, noch nicht verfügbar\""))
+        #expect(!c.contains("AccentTrack") && !c.contains("erledigt\"") && !c.contains("Morning Routine"))
+        #expect(c.contains("Text(FocusDurationLabel.short(seconds: focus.durationSeconds))") && h.contains("durationSeconds: $0.nominalDurationSeconds"))
+        #expect(c.contains("Text(\"Eigene Routinen folgen in einer späteren Version.\")"))
         // Recovery notices and load errors stay on Home.
-        #expect(h.contains("if !model.recoverableSessions.isEmpty { recoveryCard.padding(.top, FocusSpacing.m) }") && p.contains("notices: { notices }"))
+        #expect(h.contains("if !model.recoverableSessions.isEmpty { recoveryCard.padding(.top, FocusSpacing.m) }"))
     }
 
     @Test func largeTextSizesKeepWordsWhole() throws {
-        let p = try page, g = try glass
-        // One tile per row from xLarge; the focus card stacks; the radar lists the skills by name.
-        #expect(g.contains("private var oneColumn: Bool { dynamicTypeSize >= .xLarge }") && g.contains("let count = oneColumn ? 1 : 2") && g.contains("let large = dynamicTypeSize.isAccessibilitySize"))
-        #expect(p.contains("SkillRadar(profile: data.skills, showsLabels: !large)") && p.contains("Text(skill.summitName)"))
-        // Reference sizes with Dynamic Type; system text styles at accessibility sizes, so long words are hyphenated.
+        let c = try content, g = try glass
+        // Tiles: one per row from xLarge; titles and descriptions line by line, scaled slightly rather than split.
+        #expect(c.contains("let oneColumn = dynamicTypeSize >= .xLarge") && c.contains(".lineLimit(1).minimumScaleFactor(0.78)"))
+        #expect(c.contains("titleLines: [\"Performance\", \"Protocols\"]"))
+        // Focus card and skills card stack at large sizes; system text styles (hyphenation) from xxLarge.
+        #expect(c.contains("let stacked = dynamicTypeSize.isAccessibilitySize") && c.contains("let stacked = dynamicTypeSize >= .xLarge"))
         #expect(g.contains("if dynamicTypeSize >= .xxLarge {\n            content.font(.system(Self.textStyle(style), weight: weight))"))
-        #expect(!g.contains(".font(.system(size: 21") && !g.contains(".font(.system(size: 15, weight: .semibold))\n                    .foregroundStyle(\n"))
     }
 
     // MARK: Design system
@@ -167,7 +165,11 @@ import CryptoKit
         let surface = g.components(separatedBy: "struct FocusGlassSurface<S: InsettableShape>: ViewModifier {")[1].components(separatedBy: "\nextension View {")[0]
         // The system Liquid Glass (thin material before iOS 26), a neutral dim and a fine white edge – no colour, no glow.
         #expect(surface.contains(".glassEffect(.regular, in: shape)") && surface.contains("shape.fill(.ultraThinMaterial)"))
-        #expect(surface.contains("shape.fill(Color.black.opacity(contrast == .increased ? 0.42 : level.veil))"))
+        // Increase Contrast keeps the glass see-through: only 8 points more dim, never the former 42 % dark slab.
+        #expect(surface.contains("private var veil: Double { level.veil + (contrast == .increased ? 0.08 : 0) }")
+                && surface.contains("shape.fill(Color.black.opacity(veil))") && !surface.contains("0.42"))
+        // Reduce Transparency: an opaque calm dark grey (iOS asks for no transparency), not near-black.
+        #expect(surface.contains("Color(red: 0.17, green: 0.2, blue: 0.23)"))
         #expect(!surface.contains("mint") && !surface.contains("tint") && !surface.contains("Ref."))
         #expect(surface.contains("if reduceTransparency {\n                    shape.fill(Self.accessibleBackground)"))
         #expect(surface.contains("lineWidth: contrast == .increased ? 1.2 : 0.8"))
@@ -182,23 +184,16 @@ import CryptoKit
                 && components.contains(".scaleEffect(configuration.isPressed && !reduceMotion ? 0.985 : 1)"))
     }
 
-    @Test func theSpaciousLayoutB1IsTheOnlyLayout() throws {
-        let g = try glass, p = try page
-        let layout = g.components(separatedBy: "struct FocusHomeLayout {")[1].components(separatedBy: "// MARK: - Home Content")[0]
-        // Spacing from the screen height within bounds – no fixed screen coordinates.
-        #expect(layout.contains("min(max(screenHeight * fraction, low), high)") && layout.contains("var greetingTop: CGFloat { clamp(0.30, 150, 300) }")
-                && layout.contains("var sectionGap: CGFloat { clamp(0.075, 52, 72) }"))
-        #expect(layout.contains("let tileTitleSize: CGFloat = 17") && layout.contains("let tileMinHeight: CGFloat = 172"))
-        // No comparison switches or rejected variants left.
-        for gone in ["FOCUS_QC_HOME_LAYOUT", "FOCUS_QC_HOME_TILES", "currentKind", "currentTiles", "splitTiles", "case compact", "case three"] {
-            #expect(!g.contains(gone) && !p.contains(gone), "\(gone)")
-        }
-        #expect(p.contains("layout: FocusHomeLayout(screenHeight: screen.height),"))
-        // Two active tiles side by side; Protocols as a low preview row (56 pt) at every text size.
-        #expect(g.contains("let count = oneColumn ? 1 : 2") && g.contains("protocolsTile()") && g.contains("row: true,")
-                && g.contains(".frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)"))
-        // The quieter focus card hides only the visible subtitle; VoiceOver still reads it and the route is unchanged.
-        #expect(layout.contains("let focusShowsSubtitle = false") && g.contains("if showsSubtitle {")
-                && g.contains(".accessibilityLabel(\"Trainingsfokus: \\(spokenName ?? title). \\(subtitle)\")"))
+    @Test func theOriginalArrangementOnTheMountainUsesGlassB() throws {
+        let c = try content, p = try page
+        // Header left with profile right, large left-aligned greeting with the saying, the wide focus card with the brain.
+        #expect(c.contains("Text(\"FOCUS\")") && c.contains("Button(action: actions.profile)"))
+        #expect(c.contains("ForEach(Array(data.greetingLines.enumerated()), id: \\.offset)") && c.contains("Text(data.line)"))
+        #expect(c.contains("MountainBrain()") && c.contains("Text(\"DEIN TAGESFOKUS\")"))
+        // Only the neutral glass B; no colour fills, gold or blue accents.
+        #expect(c.components(separatedBy: ".focusLiquidGlass(").count >= 5 && !c.contains(".liquidGlass(") && !c.contains("Ref.gold") && !c.contains("Ref.blue"))
+        // The unchanged photograph, only placed lower so the peak stands below the greeting.
+        #expect(p.contains("SummitHomeBackground(screen: screen, safeTop: page.safeAreaInsets.top, peakOffset: 215)")
+                && p.contains(".offset(y: safeTop + peakOffset - height * Self.peak)"))
     }
 }

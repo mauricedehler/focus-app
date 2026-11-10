@@ -9,10 +9,14 @@ struct SummitHomeData {
         let subtitle: String
         /// Full drill name for VoiceOver.
         let spokenName: String
+        /// The drill's real nominal duration.
+        var durationSeconds: Int = 0
     }
 
     /// One line, e.g. "Guten Tag, <Name>" – the existing greeting with the optional name from Profil.
     var greeting: String
+    /// The same greeting as lines ("Guten Morgen," / name) for the large left-aligned greeting.
+    var greetingLines: [String] = []
     /// The line below the greeting (`HomeSayings.homeLine`).
     var line: String
     var focus: Focus?
@@ -32,8 +36,8 @@ struct SummitHomeActions {
     var routines: () -> Void = {}
 }
 
-/// The new Home: the approved mountain photograph fixed behind a vertically scrolling page; the content is the transparent
-/// Liquid Glass layout (`FocusHomeGlassContent`, 09.11.2026). The floating tab bar is RootView's bottom safe-area inset, so
+/// The new Home: the approved mountain photograph fixed behind a vertically scrolling page; the content is the arrangement
+/// of the original Home Final reference in transparent Liquid Glass (`MountainHomeContent`, 11.11.2026). The floating tab bar is RootView's bottom safe-area inset, so
 /// the scroll range ends above it.
 struct SummitHomePage<Notices: View>: View {
     let data: SummitHomeData
@@ -45,26 +49,8 @@ struct SummitHomePage<Notices: View>: View {
         GeometryReader { page in
             let screen = NaturePhoto.screen(page)
             ScrollView {
-                FocusHomeGlassContent(
-                    greeting: data.greeting,
-                    quote: data.line,
-                    layout: FocusHomeLayout(screenHeight: screen.height),
-                    focus: data.focus.map { ($0.title, $0.subtitle, $0.spokenName) },
-                    // No duration exists per area – nothing is shown rather than an invented value.
-                    neuroDetail: nil,
-                    breathworkDetail: nil,
-                    protocolsAvailable: false,
-                    openFocus: actions.startFocus,
-                    openNeuro: actions.neuro,
-                    openBreathwork: actions.breathwork,
-                    openProtocols: {},
-                    // No training plan exists: the link opens the Routinen page (its only entry, as before).
-                    plan: ("Routinen", "Öffnet die Routinen-Seite", actions.routines),
-                    openAnalysis: actions.progress,
-                    header: { header },
-                    notices: { notices },
-                    radar: { skills }
-                )
+                // The arrangement of the original Home Final reference on the mountain photograph (11.11.2026).
+                MountainHomeContent(data: data, actions: actions) { notices }
                 .padding(.top, page.safeAreaInsets.top + 2)
             }
             .scrollIndicators(.hidden)
@@ -72,7 +58,7 @@ struct SummitHomePage<Notices: View>: View {
             .ignoresSafeArea(edges: .top)
             // The photograph behind the scroll view (not beside it in a stack), so the page keeps the tab bar inset.
             .background(alignment: .top) {
-                SummitHomeBackground(screen: screen, safeTop: page.safeAreaInsets.top).ignoresSafeArea()
+                SummitHomeBackground(screen: screen, safeTop: page.safeAreaInsets.top, peakOffset: 215).ignoresSafeArea()
             }
         }
         .preferredColorScheme(.dark)
@@ -85,67 +71,6 @@ struct SummitHomePage<Notices: View>: View {
         #endif
         return nil
     }
-
-    // MARK: Header
-
-    private var header: some View {
-        ZStack {
-            SummitWordmark()
-            HStack {
-                Button(action: actions.profile) {
-                    Image(systemName: "person").font(.system(size: 18, weight: .light)).foregroundStyle(.white)
-                        .frame(width: 40, height: 40)
-                        .focusLiquidGlass(.standard, in: Circle())
-                        .frame(width: 44, height: 44)
-                        .contentShape(Circle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Profil")
-                Spacer()
-            }
-        }
-    }
-
-    // MARK: Deine Fokus-Fähigkeiten
-
-    /// The seven-skill radar and its honest empty state (inside `FocusSkillsGlassCard`).
-    private var skills: some View {
-        let large = dynamicTypeSize.isAccessibilitySize
-        return VStack(alignment: .leading, spacing: 14) {
-            SkillRadar(profile: data.skills, showsLabels: !large)
-                .frame(maxWidth: large ? 220 : 330)
-                .frame(maxWidth: .infinity)
-            if data.skills.isEmpty {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Noch nicht gemessen").focusType(17, .semibold, .headline).foregroundStyle(.white)
-                    Text("Deine Werte erscheinen hier, sobald Assessments für die einzelnen Fähigkeiten ausgewertet sind.")
-                        .focusType(15, .regular, .subheadline).foregroundStyle(.white.opacity(0.85))
-                }
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityElement(children: .combine)
-            }
-            if large {
-                // The names the radar leaves out at these sizes, with their state.
-                VStack(alignment: .leading, spacing: 8) {
-                    ForEach(FocusSkillProfile.skills, id: \.self) { skill in
-                        HStack(alignment: .firstTextBaseline) {
-                            Text(skill.summitName).focusType(15, .regular, .subheadline).foregroundStyle(.white)
-                            Spacer(minLength: 6)
-                            Text(data.skills.value(skill).map { "\(Int(($0 * 100).rounded()))" } ?? "–")
-                                .focusType(15, .regular, .subheadline).foregroundStyle(.white.opacity(0.85))
-                        }
-                        .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-                .accessibilityHidden(true)
-            }
-            if data.skillsAreSample {
-                Text("Vorschau · Beispieldaten").focusType(11, .regular, .caption2).foregroundStyle(.white.opacity(0.85))
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-        }
-    }
 }
 
 /// The approved mountain photograph, unchanged: fitted to the screen width, placed so the main peak stands just below the
@@ -157,6 +82,8 @@ struct SummitHomeBackground: View {
     @MainActor static let image: UIImage? = UIImage(named: "FocusHomeMountain", in: .module, compatibleWith: nil)
     /// The main peak's height in the picture (measured on the approved file).
     static let peak: CGFloat = 0.311
+    /// Where the peak stands below the safe-area top (unchanged picture, only its vertical placement).
+    var peakOffset: CGFloat = 84
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -165,7 +92,7 @@ struct SummitHomeBackground: View {
                 let height = screen.width * image.size.height / image.size.width
                 Image(uiImage: image).resizable().interpolation(.high)
                     .frame(width: screen.width, height: height)
-                    .offset(y: safeTop + 84 - height * Self.peak)
+                    .offset(y: safeTop + peakOffset - height * Self.peak)
             }
         }
         .frame(width: screen.width, height: screen.height, alignment: .top)

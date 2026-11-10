@@ -91,7 +91,9 @@ extension View {
 
 // MARK: - Neutral Glass Material
 
-/// Reduce Transparency: an opaque dark surface. Increase Contrast: a clearer, wider edge.
+/// Reduce Transparency: an opaque surface – a calm dark grey, not near-black (iOS asks for no transparency there).
+/// Increase Contrast (11.11.2026): the glass stays see-through – only slightly denser, with a clearer, wider edge; the
+/// type carries its own fine shadow where it sits over the photograph.
 struct FocusGlassSurface<S: InsettableShape>: ViewModifier {
     @Environment(\.accessibilityReduceTransparency)
     private var reduceTransparency
@@ -103,25 +105,30 @@ struct FocusGlassSurface<S: InsettableShape>: ViewModifier {
     let shape: S
 
     static var accessibleBackground: Color {
-        Color(red: 0.075, green: 0.105, blue: 0.125)
+        Color(red: 0.17, green: 0.2, blue: 0.23)
     }
+
+    /// The neutral dim inside the glass: the level's own, a little more with Increase Contrast – never a dark slab.
+    private var veil: Double { level.veil + (contrast == .increased ? 0.08 : 0) }
 
     func body(content: Content) -> some View {
         content
             .background {
                 if reduceTransparency {
                     shape.fill(Self.accessibleBackground)
-                } else if #available(iOS 26.0, *) {
+                } else if #available(iOS 26.0, *), contrast != .increased {
+                    // With Increase Contrast iOS renders `glassEffect` as an opaque dark surface; the thin material
+                    // below keeps the glass see-through there.
                     ZStack {
                         shape
                             .fill(Color.clear)
                             .glassEffect(.regular, in: shape)
-                        shape.fill(Color.black.opacity(contrast == .increased ? 0.42 : level.veil))
+                        shape.fill(Color.black.opacity(veil))
                     }
                 } else {
                     ZStack {
                         shape.fill(.ultraThinMaterial)
-                        shape.fill(Color.black.opacity(contrast == .increased ? 0.42 : level.veil))
+                        shape.fill(Color.black.opacity(veil))
                     }
                 }
             }
@@ -458,203 +465,4 @@ struct FocusSectionHeader: View {
     }
 }
 
-// MARK: - Home Layout
-
-/// The vertical rhythm of the Home page (spacious layout B1, approved 10.11.2026), derived from the screen height within
-/// lower and upper bounds – never from fixed screen coordinates. The page is longer than one screen and scrolls.
-struct FocusHomeLayout {
-    let screenHeight: CGFloat
-
-    private func clamp(_ fraction: CGFloat, _ low: CGFloat, _ high: CGFloat) -> CGFloat {
-        min(max(screenHeight * fraction, low), high)
-    }
-
-    /// Mountain space between the wordmark and the greeting.
-    var greetingTop: CGFloat { clamp(0.30, 150, 300) }
-    /// Space between the saying and the first section.
-    var afterGreeting: CGFloat { clamp(0.11, 72, 110) }
-    /// One gap between all main sections.
-    var sectionGap: CGFloat { clamp(0.075, 52, 72) }
-    /// Between a section title and its content.
-    let titleGap: CGFloat = 18
-    /// Additional room before the skills section of its own.
-    var skillsExtra: CGFloat { clamp(0.04, 24, 40) }
-    let bottom: CGFloat = 56
-    /// The focus card shows label and title only (VoiceOver still reads the subtitle).
-    let focusShowsSubtitle = false
-    /// Neuro-Training and Breathwork as two large tiles; Protocols as a low, quiet preview row below.
-    let tileTitleSize: CGFloat = 17
-    let tileMinHeight: CGFloat = 172
-    let tilePadding: CGFloat = 18
-    let tileGap: CGFloat = 12
-}
-
-// MARK: - Home Content
-
-/// The Home content (sections and spacing of the provided layout): the header and the notices (unfinished sessions, load
-/// errors) are passed in; "Deine Fokus-Fähigkeiten" follows below the training cards and is reached by scrolling.
-struct FocusHomeGlassContent<Header: View, Notices: View, Radar: View>: View {
-    @Environment(\.dynamicTypeSize)
-    private var dynamicTypeSize
-
-    let greeting: String
-    let quote: String
-    /// The vertical rhythm (greeting space, section gaps, tile sizes).
-    let layout: FocusHomeLayout
-
-    let focus: (title: String, subtitle: String, spokenName: String)?
-
-    let neuroDetail: String?
-    let breathworkDetail: String?
-    let protocolsAvailable: Bool
-
-    let openFocus: () -> Void
-    let openNeuro: () -> Void
-    let openBreathwork: () -> Void
-    let openProtocols: () -> Void
-    /// The trailing link of "Dein heutiges Training"; nil hides it.
-    let plan: (title: String, hint: String, action: () -> Void)?
-    let openAnalysis: () -> Void
-
-    @ViewBuilder let header: () -> Header
-    @ViewBuilder let notices: () -> Notices
-    @ViewBuilder let radar: () -> Radar
-
-    /// One tile per row from xLarge text, so no title is cut.
-    private var oneColumn: Bool { dynamicTypeSize >= .xLarge }
-
-    /// Neuro-Training and Breathwork side by side (one per row from xLarge text).
-    private var columns: [GridItem] {
-        let count = oneColumn ? 1 : 2
-
-        return Array(
-            repeating: GridItem(.flexible(), spacing: layout.tileGap, alignment: .top),
-            count: count
-        )
-    }
-
-    var body: some View {
-        VStack(spacing: layout.sectionGap) {
-            VStack(spacing: 0) {
-                header()
-                greetingSection
-                    .padding(.top, layout.greetingTop)
-                notices()
-            }
-            .padding(.bottom, layout.afterGreeting - layout.sectionGap)
-
-            if let focus {
-                VStack(spacing: layout.titleGap) {
-                    FocusSectionHeader(
-                        title: "Heute im Fokus",
-                        trailingTitle: nil,
-                        trailingAction: nil
-                    )
-
-                    FocusDailyCard(
-                        title: focus.title,
-                        subtitle: focus.subtitle,
-                        spokenName: focus.spokenName,
-                        showsSubtitle: layout.focusShowsSubtitle,
-                        action: openFocus
-                    )
-                }
-            }
-
-            VStack(spacing: layout.titleGap) {
-                FocusSectionHeader(
-                    title: "Dein heutiges Training",
-                    trailingTitle: plan?.title,
-                    trailingAction: plan?.action,
-                    trailingHint: plan?.hint ?? ""
-                )
-
-                LazyVGrid(columns: columns, spacing: layout.tileGap) {
-                    FocusTrainingTile(
-                        title: "Neuro-Training",
-                        symbol: "brain.head.profile",
-                        detail: neuroDetail,
-                        isAvailable: true,
-                        hint: "Öffnet das Neuro-Training",
-                        titleSize: layout.tileTitleSize,
-                        minHeight: layout.tileMinHeight,
-                        padding: layout.tilePadding,
-                        action: openNeuro
-                    )
-
-                    FocusTrainingTile(
-                        title: "Breathwork",
-                        symbol: "lungs",
-                        detail: breathworkDetail,
-                        isAvailable: true,
-                        hint: "Öffnet Breathwork",
-                        titleSize: layout.tileTitleSize,
-                        minHeight: layout.tileMinHeight,
-                        padding: layout.tilePadding,
-                        action: openBreathwork
-                    )
-
-                }
-                // The preview stays a low row at every text size, never a tile as large as the active areas.
-                protocolsTile()
-            }
-
-            VStack(spacing: layout.titleGap) {
-                FocusSectionHeader(
-                    title: "Deine Fokus-Fähigkeiten",
-                    trailingTitle: "Zur Analyse",
-                    trailingAction: openAnalysis,
-                    trailingHint: "Öffnet den Fortschritt"
-                )
-                .id("skills")
-
-                FocusSkillsGlassCard {
-                    radar()
-                }
-            }
-            .padding(.top, layout.skillsExtra)
-        }
-        .padding(.horizontal, 20)
-        .padding(.bottom, layout.bottom)
-    }
-
-    private func protocolsTile() -> some View {
-        FocusTrainingTile(
-            title: "Protocols",
-            symbol: "square.3.layers.3d",
-            detail: nil,
-            isAvailable: protocolsAvailable,
-            titleSize: layout.tileTitleSize,
-            padding: layout.tilePadding,
-            row: true,
-            action: openProtocols
-        )
-    }
-
-    private var greetingSection: some View {
-        VStack(spacing: 16) {
-            Capsule()
-                .fill(FocusSectionHeader.mint)
-                .frame(width: 48, height: 5)
-                .accessibilityHidden(true)
-
-            Text(greeting)
-                .focusType(30, .regular, .title1)
-                .foregroundStyle(.white)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(.isHeader)
-
-            Text(quote)
-                .italic()
-                .focusType(17, .regular, .body)
-                .foregroundStyle(.white.opacity(0.88))
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: .infinity)
-        .modifier(SummitGlyphShadow())
-        .background { SummitTextBand() }
-    }
-}
 #endif

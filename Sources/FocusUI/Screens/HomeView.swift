@@ -27,10 +27,11 @@ struct HomeView: View {
         // radar shows only validated values (none exist yet: "noch nicht gemessen").
         let data = SummitHomeData(
             greeting: HomeGreeting.lines(HomeClock.period(for: now), name: name).joined(separator: " "),
+            greetingLines: HomeGreeting.lines(HomeClock.period(for: now), name: name),
             line: HomeSayings.homeLine(for: now),
             focus: suggested.map { .init(title: $0.homeTitle,
                                          subtitle: $0.homeDescription ?? FocusDurationLabel.short(seconds: $0.nominalDurationSeconds),
-                                         spokenName: $0.name) },
+                                         spokenName: $0.name, durationSeconds: $0.nominalDurationSeconds) },
             skills: skillProfile,
             skillsAreSample: skillsAreSample)
         let actions = SummitHomeActions(
