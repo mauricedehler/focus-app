@@ -38,7 +38,7 @@ import Testing
 
     @Test func breathworkChangesOnlyTheHistoryCard() throws {
         let breath = try text("Sources/FocusUI/Breathwork/BreathworkHomeView.swift")
-        let history = slice(breath, from: "private struct BreathHistoryCard", to: "private struct BreathDayBars")
+        let history = slice(breath, from: "struct BreathHistoryCard: View {", to: "private struct BreathDayBars")
         #expect(history.contains(".liquidGlass(.tile, cornerRadius: BreathworkHomeView.Metrics.cardRadius, accent: Ref.blue)"))
         #expect(!history.contains(".liquidGlass(.hero"))
         // The photo cards stay photo cards (no glass), the page keeps its navigation.

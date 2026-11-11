@@ -108,7 +108,7 @@ import Testing
         #expect(!p.contains("router.show(.breathSession") && !p.contains("router.show(.boxSession"))
         #expect(p.contains("return BreathworkRecent.lastUsed(model.sessions)"))
         // The sample entry exists only behind the DEBUG QC switch.
-        let debug = try #require(p.range(of: "private var recent: BreathworkRecent.Entry? {\n        #if DEBUG"))
+        let debug = try #require(p.range(of: "var recent: BreathworkRecent.Entry? {\n        #if DEBUG"))
         let sample = try #require(p.range(of: "case \"sample\": return BreathworkRecent.Entry("))
         #expect(debug.lowerBound < sample.lowerBound)
         #expect(p.contains("accessibilityLabel(\"Zuletzt genutzt: \\(title), \\(day)\")")

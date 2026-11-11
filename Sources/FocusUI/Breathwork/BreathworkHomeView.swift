@@ -10,12 +10,12 @@ import FocusCore
 /// play button starts its mode through the existing flow (instructions on first use, otherwise the ready screen); no
 /// protocol, duration or effect is invented. The previous exercise list stays reachable through "Alle anzeigen".
 struct BreathworkHomeView: View {
-    @Environment(AppModel.self) private var model
-    @Environment(AppRouter.self) private var router
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @State private var now = Date()
+    @Environment(AppModel.self) var model
+    @Environment(AppRouter.self) var router
+    @Environment(\.dynamicTypeSize) var dynamicTypeSize
+    @State var now = Date()
     /// Counts the card and shortcut taps that opened a page – the trigger of the soft haptic (never while scrolling).
-    @State private var opened = 0
+    @State var opened = 0
     /// Holds pushes back while the pop to this page is still animating (a push into that transition left a black page).
     @State private var gate = RootNavigationGate()
     /// Reports the real end of the pop back to this page (UIKit's transition coordinator).
@@ -45,6 +45,29 @@ struct BreathworkHomeView: View {
     @MainActor static let header: UIImage? = Bundle.module.path(forResource: "bwk-header", ofType: "jpg").flatMap { UIImage(contentsOfFile: $0) }
 
     var body: some View {
+        page
+            // Only a real back navigation on the Breathwork stack itself (not the selected tab's) arms the gate, so opening
+            // a page stays immediate and switching tabs never holds a tap back. On `body`, so it guards both pages.
+            .onChange(of: router.paths[.breathwork]?.isEmpty ?? true) { wasEmpty, isEmpty in
+                guard let pop = gate.stackChanged(wasEmpty: wasEmpty, isEmpty: isEmpty, at: RootNavigationGate.monotonicNow()) else { return }
+                // Released on the confirmed end of this pop; without a running transition the gate's own fallback applies.
+                transitions.observeRunningTransition(found: { if $0 { gate.confirmationExpected(for: pop) } },
+                                                     finished: { gate.transitionFinished(id: pop) })
+            }
+            .background { NavigationTransitionAnchor(observer: transitions).frame(width: 0, height: 0).accessibilityHidden(true) }
+    }
+
+    @ViewBuilder private var page: some View {
+        #if DEBUG
+        // QC only (`FOCUS_QC_BW_LEGACY=1`): the photo-card page until 11.11.2026, for the side-by-side comparison.
+        if ProcessInfo.processInfo.environment["FOCUS_QC_BW_LEGACY"] == "1" { legacyPage } else { alpinePage }
+        #else
+        alpinePage
+        #endif
+    }
+
+    /// The photo-card page with the waterfall (03.–10.11.2026); replaced by `alpinePage` (11.11.2026), kept for comparison.
+    private var legacyPage: some View {
         GeometryReader { page in
             let width = page.size.width
             let headerHeight = width * Metrics.headerAspect
@@ -100,21 +123,12 @@ struct BreathworkHomeView: View {
             .environment(\.liquidGlassPageWidth, NaturePhoto.screen(page).width)
         }
         .referenceTimeRefresh($now)
-        // Only a real back navigation on the Breathwork stack itself (not the selected tab's) arms the gate, so opening a
-        // page stays immediate and switching tabs never holds a tap back.
-        .onChange(of: router.paths[.breathwork]?.isEmpty ?? true) { wasEmpty, isEmpty in
-            guard let pop = gate.stackChanged(wasEmpty: wasEmpty, isEmpty: isEmpty, at: RootNavigationGate.monotonicNow()) else { return }
-            // Released on the confirmed end of this pop; without a running transition the gate's own fallback applies.
-            transitions.observeRunningTransition(found: { if $0 { gate.confirmationExpected(for: pop) } },
-                                                 finished: { gate.transitionFinished(id: pop) })
-        }
-        .background { NavigationTransitionAnchor(observer: transitions).frame(width: 0, height: 0).accessibilityHidden(true) }
         .sensoryFeedback(.impact(flexibility: .soft, intensity: 0.55), trigger: opened)
         .preferredColorScheme(.dark)
         .toolbar(.hidden, for: .navigationBar)
     }
 
-    private var historySummary: BreathworkHistorySummary {
+    var historySummary: BreathworkHistorySummary {
         #if DEBUG
         // QC only: `FOCUS_QC_BREATH_HISTORY=sample` shows the filled card with sample values (layout check); release
         // builds always use the stored sessions.
@@ -128,7 +142,7 @@ struct BreathworkHomeView: View {
         return BreathworkHistorySummary(sessions: model.sessions, now: now)
     }
 
-    private var recent: BreathworkRecent.Entry? {
+    var recent: BreathworkRecent.Entry? {
         #if DEBUG
         // QC only, with the sample history above: a sample entry (layout check); release builds read the stored sessions.
         switch ProcessInfo.processInfo.environment["FOCUS_QC_BREATH_HISTORY"] {
@@ -153,7 +167,7 @@ struct BreathworkHomeView: View {
     /// the stack no longer empty and does nothing – one tap, one page. A tap while the pop back to this page is still
     /// running is ignored as well (`RootNavigationGate`, released on the pop's confirmed end): the stack is already empty
     /// then, but a push into the running pop broke the navigation (black page, dead back button).
-    private func navigate(haptic: Bool = true, _ show: () -> Void) {
+    func navigate(haptic: Bool = true, _ show: () -> Void) {
         guard gate.allowsPush(stackIsEmpty: router.path.isEmpty, now: RootNavigationGate.monotonicNow()) else { return }
         show()
         if haptic { opened += 1 }
@@ -552,11 +566,13 @@ struct BreathworkHistorySummary: Equatable {
     }
 }
 
-private struct BreathHistoryCard: View {
+struct BreathHistoryCard: View {
     let summary: BreathworkHistorySummary
     /// The exercise last used (stored sessions only); nil hides the shortcut.
     let recent: BreathworkRecent.Entry?
     let now: Date
+    /// The FOCUS glass of the Alpine page (11.11.2026) instead of the photo-page tile glass.
+    var focusGlass = false
     let openRecent: (BreathMode) -> Void
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.colorSchemeContrast) private var contrast
@@ -621,12 +637,27 @@ private struct BreathHistoryCard: View {
             }
         }
         .frame(maxWidth: .infinity)
-        // A quiet dark layer between the glass and the type: the glass shows the bright falls when the card scrolls over
-        // them, the numbers and labels keep their contrast (stronger with Reduce Transparency / Increase Contrast).
-        .background(RoundedRectangle(cornerRadius: BreathworkHomeView.Metrics.cardRadius, style: .continuous)
-            .fill(Color.black.opacity(reduceTransparency || contrast == .increased ? 0.45 : 0.3)))
-        // The glass of the Home area cards (05.11.2026), with Breathwork's faint blue from the lower edge.
-        .liquidGlass(.tile, cornerRadius: BreathworkHomeView.Metrics.cardRadius, accent: Ref.blue)
+        .modifier(HistoryGlass(focusGlass: focusGlass))
+    }
+
+    private struct HistoryGlass: ViewModifier {
+        let focusGlass: Bool
+        @Environment(\.colorSchemeContrast) private var contrast
+        @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+        func body(content: Content) -> some View {
+            if focusGlass {
+                content.focusLiquidGlass(.standard)
+            } else {
+                content
+                    // A quiet dark layer between the glass and the type: the glass shows the bright falls when the card scrolls
+                    // over them, the numbers and labels keep their contrast (stronger with Reduce Transparency / Increase Contrast).
+                    .background(RoundedRectangle(cornerRadius: BreathworkHomeView.Metrics.cardRadius, style: .continuous)
+                        .fill(Color.black.opacity(reduceTransparency || contrast == .increased ? 0.45 : 0.3)))
+                    // The glass of the Home area cards (05.11.2026), with Breathwork's faint blue from the lower edge.
+                    .liquidGlass(.tile, cornerRadius: BreathworkHomeView.Metrics.cardRadius, accent: Ref.blue)
+            }
+        }
     }
 
     /// "Zuletzt genutzt": one quiet line inside the card – it opens the exercise's existing entry, never starts it.
