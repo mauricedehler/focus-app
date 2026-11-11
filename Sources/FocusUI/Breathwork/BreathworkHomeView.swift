@@ -16,6 +16,8 @@ struct BreathworkHomeView: View {
     @State private var now = Date()
     /// Counts the card and shortcut taps that opened a page – the trigger of the soft haptic (never while scrolling).
     @State private var opened = 0
+    /// Holds pushes back while the pop to this page is still animating (a push into that transition left a black page).
+    @State private var gate = RootNavigationGate()
 
     enum Metrics {
         static let margin: CGFloat = 19.5
@@ -96,6 +98,11 @@ struct BreathworkHomeView: View {
             .environment(\.liquidGlassPageWidth, NaturePhoto.screen(page).width)
         }
         .referenceTimeRefresh($now)
+        // Only a real back navigation on the Breathwork stack itself (not the selected tab's) arms the gate, so opening a
+        // page stays immediate and switching tabs never holds a tap back.
+        .onChange(of: router.paths[.breathwork]?.isEmpty ?? true) { wasEmpty, isEmpty in
+            gate.stackChanged(wasEmpty: wasEmpty, isEmpty: isEmpty, at: RootNavigationGate.monotonicNow())
+        }
         .sensoryFeedback(.impact(flexibility: .soft, intensity: 0.55), trigger: opened)
         .preferredColorScheme(.dark)
         .toolbar(.hidden, for: .navigationBar)
@@ -137,9 +144,11 @@ struct BreathworkHomeView: View {
     }
 
     /// Opens a page from the Breathwork root only: a second tap while the first page is being pushed (double tap) finds
-    /// the stack no longer empty and does nothing – one tap, one page.
+    /// the stack no longer empty and does nothing – one tap, one page. A tap during the back animation to this page is
+    /// ignored as well (`RootNavigationGate`): the stack is already empty then, but a push into the running pop broke
+    /// the navigation (black page, dead back button).
     private func navigate(haptic: Bool = true, _ show: () -> Void) {
-        guard router.path.isEmpty else { return }
+        guard gate.allowsPush(stackIsEmpty: router.path.isEmpty, now: RootNavigationGate.monotonicNow()) else { return }
         show()
         if haptic { opened += 1 }
     }

@@ -186,8 +186,9 @@ import Testing
 
     @Test func oneTapOnePageAndHapticsOnlyOnOpening() throws {
         let p = try page
-        // Every page opens from the Breathwork root only: a second tap during the push finds the stack in use.
-        #expect(p.contains("guard router.path.isEmpty else { return }"))
+        // Every page opens from the Breathwork root only: a second tap during the push finds the stack in use, and a tap
+        // during the back animation waits for it to settle (`RootNavigationGate`).
+        #expect(p.contains("guard gate.allowsPush(stackIsEmpty: router.path.isEmpty, now: RootNavigationGate.monotonicNow()) else { return }"))
         for route in ["navigate { router.show(.breathworkCategory(card.category.rawValue)) }",
                       "navigate(haptic: false) { router.show(.breathworkLibrary) }", "navigate(haptic: false) { router.show(.history) }"] {
             #expect(p.contains(route), "\(route)")
