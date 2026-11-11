@@ -18,6 +18,8 @@ struct BreathworkHomeView: View {
     @State private var opened = 0
     /// Holds pushes back while the pop to this page is still animating (a push into that transition left a black page).
     @State private var gate = RootNavigationGate()
+    /// Reports the real end of the pop back to this page (UIKit's transition coordinator).
+    @State private var transitions = NavigationTransitionObserver()
 
     enum Metrics {
         static let margin: CGFloat = 19.5
@@ -101,8 +103,12 @@ struct BreathworkHomeView: View {
         // Only a real back navigation on the Breathwork stack itself (not the selected tab's) arms the gate, so opening a
         // page stays immediate and switching tabs never holds a tap back.
         .onChange(of: router.paths[.breathwork]?.isEmpty ?? true) { wasEmpty, isEmpty in
-            gate.stackChanged(wasEmpty: wasEmpty, isEmpty: isEmpty, at: RootNavigationGate.monotonicNow())
+            guard let pop = gate.stackChanged(wasEmpty: wasEmpty, isEmpty: isEmpty, at: RootNavigationGate.monotonicNow()) else { return }
+            // Released on the confirmed end of this pop; without a running transition the gate's own fallback applies.
+            transitions.observeRunningTransition(found: { if $0 { gate.confirmationExpected(for: pop) } },
+                                                 finished: { gate.transitionFinished(id: pop) })
         }
+        .background { NavigationTransitionAnchor(observer: transitions).frame(width: 0, height: 0).accessibilityHidden(true) }
         .sensoryFeedback(.impact(flexibility: .soft, intensity: 0.55), trigger: opened)
         .preferredColorScheme(.dark)
         .toolbar(.hidden, for: .navigationBar)
@@ -144,9 +150,9 @@ struct BreathworkHomeView: View {
     }
 
     /// Opens a page from the Breathwork root only: a second tap while the first page is being pushed (double tap) finds
-    /// the stack no longer empty and does nothing – one tap, one page. A tap during the back animation to this page is
-    /// ignored as well (`RootNavigationGate`): the stack is already empty then, but a push into the running pop broke
-    /// the navigation (black page, dead back button).
+    /// the stack no longer empty and does nothing – one tap, one page. A tap while the pop back to this page is still
+    /// running is ignored as well (`RootNavigationGate`, released on the pop's confirmed end): the stack is already empty
+    /// then, but a push into the running pop broke the navigation (black page, dead back button).
     private func navigate(haptic: Bool = true, _ show: () -> Void) {
         guard gate.allowsPush(stackIsEmpty: router.path.isEmpty, now: RootNavigationGate.monotonicNow()) else { return }
         show()
