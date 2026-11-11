@@ -60,7 +60,7 @@ struct MountainHomeContent<Notices: View>: View {
     }
 
     private var greeting: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 6) {
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(data.greetingLines.enumerated()), id: \.offset) { _, line in
                     Text(line).focusType(32, .regular, .largeTitle, tracking: -0.3).foregroundStyle(.white)
@@ -135,7 +135,7 @@ struct MountainHomeContent<Notices: View>: View {
 enum MountainHomeMetrics {
     static let margin: CGFloat = 18
     static let greetingTop: CGFloat = 2
-    static let focusTop: CGFloat = 212
+    static let focusTop: CGFloat = 222
     static let gap: CGFloat = 12
     static let sectionTop: CGFloat = 34
     static let bottom: CGFloat = 32
@@ -278,7 +278,7 @@ struct MountainAreaTile: View {
         .frame(maxWidth: .infinity, minHeight: 150, alignment: .topLeading)
         // The drawn landscape sits in the upper right half, beside the mark and above the type.
         .background(alignment: .top) {
-            MountainTileSketch(symbol: area.symbol).frame(height: 62).padding(.top, 30).padding(.horizontal, 4)
+            MountainTileSketch(symbol: area.symbol).frame(height: 72).padding(.top, 22).padding(.horizontal, 1)
         }
         .focusLiquidGlass(.standard)
         .contentShape(Rectangle())
@@ -312,44 +312,85 @@ struct MountainAreaMark: View {
     }
 }
 
-/// A quiet drawn landscape at the foot of an area tile (13.11.2026) – two mountain ridges in fine white lines and a
-/// small motif of the area: Neuro a few connected light points, Breathwork two breath waves, Protocols contour lines.
-/// Decorative only: thin, low-opacity strokes that never carry information and stay off the type.
+/// A small painted landscape in each area tile (13.11.2026): three mountain ranges in atmospheric depth – a pale far range,
+/// a slate middle range with snow on its peaks, a dark near range – a mist band between them, a fine light rim on the
+/// ridges, all fading out towards the type. One small motif per area: Neuro a few connected light points in the sky,
+/// Breathwork two breeze lines, Protocols faint contour lines. Decorative, never behind the type.
 struct MountainTileSketch: View {
     let symbol: String
 
     var body: some View {
         Canvas { ctx, size in
             let w = size.width, h = size.height
-            func ridge(_ pts: [(CGFloat, CGFloat)]) -> Path {
-                var p = Path(); for (i, q) in pts.enumerated() { let pt = CGPoint(x: q.0 * w, y: q.1 * h); i == 0 ? p.move(to: pt) : p.addLine(to: pt) }; return p
+            func pt(_ q: (CGFloat, CGFloat)) -> CGPoint { CGPoint(x: q.0 * w, y: q.1 * h) }
+            func range(_ pts: [(CGFloat, CGFloat)]) -> (fill: Path, ridge: Path) {
+                var ridge = Path(); ridge.move(to: pt(pts[0])); for q in pts.dropFirst() { ridge.addLine(to: pt(q)) }
+                var fill = ridge; fill.addLine(to: CGPoint(x: pts.last!.0 * w, y: h)); fill.addLine(to: CGPoint(x: pts[0].0 * w, y: h)); fill.closeSubpath()
+                return (fill, ridge)
             }
-            let back = ridge([(0.30, 0.78), (0.52, 0.48), (0.62, 0.58), (0.80, 0.30), (1.02, 0.66)])
-            let front = ridge([(0.40, 0.92), (0.60, 0.66), (0.72, 0.76), (0.88, 0.56), (1.02, 0.80)])
-            ctx.stroke(back, with: .color(.white.opacity(0.13)), lineWidth: 0.9)
-            ctx.stroke(front, with: .color(.white.opacity(0.2)), lineWidth: 1.1)
-            // Snow line at the main peak.
-            ctx.stroke(ridge([(0.75, 0.37), (0.80, 0.30), (0.85, 0.38)]), with: .color(.white.opacity(0.35)), lineWidth: 1.2)
+            func down(_ top: CGFloat, _ colors: [Color]) -> GraphicsContext.Shading {
+                .linearGradient(Gradient(colors: colors), startPoint: CGPoint(x: 0, y: top * h), endPoint: CGPoint(x: 0, y: h))
+            }
+
+            // Far range – pale, almost lost in the haze.
+            let far = range([(0.18, 0.62), (0.34, 0.44), (0.46, 0.52), (0.60, 0.30), (0.70, 0.40), (0.86, 0.26), (1.0, 0.42)])
+            ctx.fill(far.fill, with: down(0.26, [.white.opacity(0.14), .white.opacity(0)]))
+
+            // Middle range – slate rock with snow on the upper slopes.
+            let midPts: [(CGFloat, CGFloat)] = [(0.22, 0.86), (0.42, 0.56), (0.52, 0.64), (0.70, 0.30), (0.80, 0.44), (0.90, 0.38), (1.0, 0.58)]
+            let mid = range(midPts)
+            ctx.fill(mid.fill, with: down(0.3, [Color(hex: 0x6E8FA8).opacity(0.55), Color(hex: 0x2B4A62).opacity(0.25), .clear]))
+            var snow = Path()
+            snow.move(to: pt((0.62, 0.42))); snow.addLine(to: pt((0.70, 0.30))); snow.addLine(to: pt((0.76, 0.39)))
+            snow.addLine(to: pt((0.72, 0.37))); snow.addLine(to: pt((0.69, 0.43))); snow.addLine(to: pt((0.66, 0.40))); snow.closeSubpath()
+            ctx.fill(snow, with: down(0.3, [.white.opacity(0.75), .white.opacity(0.2)]))
+            var snow2 = Path()
+            snow2.move(to: pt((0.36, 0.63))); snow2.addLine(to: pt((0.42, 0.56))); snow2.addLine(to: pt((0.47, 0.60))); snow2.addLine(to: pt((0.41, 0.62))); snow2.closeSubpath()
+            ctx.fill(snow2, with: down(0.56, [.white.opacity(0.5), .white.opacity(0.1)]))
+            ctx.stroke(mid.ridge, with: .color(.white.opacity(0.32)), lineWidth: 0.7)
+
+            // Mist band between the ranges.
+            ctx.fill(Path(ellipseIn: CGRect(x: 0.2 * w, y: 0.62 * h, width: 0.95 * w, height: 0.22 * h)),
+                     with: .radialGradient(Gradient(colors: [.white.opacity(0.12), .white.opacity(0)]),
+                                           center: CGPoint(x: 0.68 * w, y: 0.73 * h), startRadius: 0, endRadius: 0.48 * w))
+
+            // Near range – dark, fading into the glass.
+            let near = range([(0.30, 1.0), (0.50, 0.80), (0.62, 0.86), (0.80, 0.68), (0.92, 0.76), (1.0, 0.72)])
+            ctx.fill(near.fill, with: down(0.68, [Color.black.opacity(0.35), .clear]))
+            ctx.stroke(near.ridge, with: .color(.white.opacity(0.12)), lineWidth: 0.6)
+
             switch symbol {
             case "brain.head.profile":
-                let nodes: [(CGFloat, CGFloat)] = [(0.58, 0.16), (0.70, 0.10), (0.84, 0.15), (0.92, 0.06)]
-                ctx.stroke(ridge(nodes), with: .color(Ref.mint.opacity(0.25)), lineWidth: 0.7)
+                let nodes: [(CGFloat, CGFloat)] = [(0.50, 0.20), (0.60, 0.12), (0.71, 0.17), (0.80, 0.09)]
+                var link = Path(); link.move(to: pt(nodes[0])); for n in nodes.dropFirst() { link.addLine(to: pt(n)) }
+                ctx.stroke(link, with: .color(Ref.mint.opacity(0.3)), lineWidth: 0.7)
                 for n in nodes {
-                    let r: CGFloat = 1.8
-                    ctx.fill(Path(ellipseIn: CGRect(x: n.0 * w - r, y: n.1 * h - r, width: 2 * r, height: 2 * r)), with: .color(Ref.mint.opacity(0.6)))
+                    let c = pt(n)
+                    ctx.fill(Path(ellipseIn: CGRect(x: c.x - 5, y: c.y - 5, width: 10, height: 10)),
+                             with: .radialGradient(Gradient(colors: [Ref.mint.opacity(0.45), .clear]), center: c, startRadius: 0, endRadius: 5))
+                    ctx.fill(Path(ellipseIn: CGRect(x: c.x - 1.4, y: c.y - 1.4, width: 2.8, height: 2.8)), with: .color(.white.opacity(0.9)))
                 }
             case "lungs":
-                for (k, y) in [CGFloat(0.12), 0.2].enumerated() {
-                    var p = Path(); p.move(to: CGPoint(x: 0.5 * w, y: y * h))
-                    p.addCurve(to: CGPoint(x: 0.98 * w, y: y * h), control1: CGPoint(x: 0.66 * w, y: (y - 0.07) * h),
-                               control2: CGPoint(x: 0.82 * w, y: (y + 0.07) * h))
-                    ctx.stroke(p, with: .color(Ref.mint.opacity(k == 0 ? 0.35 : 0.2)), lineWidth: 1)
+                for (k, y) in [CGFloat(0.12), 0.21].enumerated() {
+                    var p = Path(); p.move(to: CGPoint(x: 0.46 * w, y: y * h))
+                    p.addCurve(to: CGPoint(x: 1.0 * w, y: (y - 0.02) * h), control1: CGPoint(x: 0.64 * w, y: (y - 0.08) * h),
+                               control2: CGPoint(x: 0.82 * w, y: (y + 0.08) * h))
+                    ctx.stroke(p, with: .linearGradient(Gradient(colors: [Ref.mint.opacity(0), Ref.mint.opacity(k == 0 ? 0.5 : 0.3), .white.opacity(0)]),
+                                                        startPoint: CGPoint(x: 0.46 * w, y: 0), endPoint: CGPoint(x: w, y: 0)), lineWidth: 1.1)
                 }
             default:
-                for (k, y) in [CGFloat(0.84), 0.9, 0.96].enumerated() {
-                    ctx.stroke(ridge([(0.46 + CGFloat(k) * 0.04, y), (1.0, y - 0.06)]), with: .color(.white.opacity(0.1)), lineWidth: 0.7)
+                for (k, y) in [CGFloat(0.5), 0.58, 0.66].enumerated() {
+                    var p = Path(); p.move(to: CGPoint(x: (0.56 + CGFloat(k) * 0.04) * w, y: y * h))
+                    p.addQuadCurve(to: CGPoint(x: 0.98 * w, y: (y - 0.04) * h), control: CGPoint(x: 0.8 * w, y: (y - 0.14) * h))
+                    ctx.stroke(p, with: .color(.white.opacity(0.14)), lineWidth: 0.6)
                 }
             }
+        }
+        // Fades out at the left and towards the type below.
+        .mask {
+            LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .white, location: 0.35)], startPoint: .leading, endPoint: .trailing)
+                .mask(LinearGradient(stops: [.init(color: .white, location: 0), .init(color: .white, location: 0.7), .init(color: .clear, location: 1)],
+                                     startPoint: .top, endPoint: .bottom))
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)

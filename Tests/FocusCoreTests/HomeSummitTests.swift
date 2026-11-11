@@ -194,7 +194,7 @@ import CryptoKit
         #expect(c.components(separatedBy: ".focusLiquidGlass(").count >= 5 && !c.contains(".liquidGlass(")
                 && !c.contains("Ref.gold") && !c.contains("Ref.blue"))
         // The unchanged photograph, only placed lower so the peak stands below the greeting.
-        #expect(p.contains("SummitHomeBackground(screen: screen, safeTop: page.safeAreaInsets.top, peakOffset: dynamicTypeSize.isAccessibilitySize ? 530 : 226)")
+        #expect(p.contains("SummitHomeBackground(screen: screen, safeTop: page.safeAreaInsets.top, peakOffset: dynamicTypeSize.isAccessibilitySize ? 530 : 208)")
                 && p.contains(".offset(y: top)"))
         // Above the picture the sky continues in the picture's own top colour up to the screen edge – no dark band.
         #expect(p.contains("static let skyEdge = Color(hex: 0x154363)") && p.contains("if top > 0 {")
@@ -216,6 +216,9 @@ import CryptoKit
         // The quiet landscape sketch behind each tile – decorative, never hit-testable or spoken.
         let sketch = c.components(separatedBy: "struct MountainTileSketch: View {")[1].components(separatedBy: "// MARK: - Routine")[0]
         #expect(sketch.contains("Canvas {") && sketch.contains(".allowsHitTesting(false)") && sketch.contains(".accessibilityHidden(true)"))
+        // Painted ranges in depth (far, middle with snow, near) that fade out towards the type.
+        #expect(sketch.contains("let far = range(") && sketch.contains("var snow = Path()") && sketch.contains("let near = range(")
+                && sketch.contains(".mask {"))
         #expect(c.contains("MountainTileSketch(symbol: area.symbol)") && c.contains("MountainAreaMark(area: area)"))
         #expect(!c.contains("BreathworkHomeView.lungs"))
     }
