@@ -131,20 +131,37 @@ extension BreathworkHomeView {
 
 // MARK: - Background
 
-/// The unchanged Home photograph, placed higher (the peak beside the title), under a calmer treatment: a light dim at the
-/// top for the header, deepening into the page's ink below the mountain so the cards rest on a quiet ground.
+/// Breathwork's own photograph "Alpine Stillness" (12.11.2026, approved: `BreathworkBackgroundAlpine`, unchanged), placed
+/// like the Home photograph – full screen width, its peak `peakOffset` below the safe-area top – under the calmer
+/// treatment: a light dim at the top for the header, deepening into the page's ink below the mountain so the cards rest
+/// on a quiet ground. Above the picture its own sky tone continues to the screen edge.
 struct BreathAlpineBackground: View {
     let screen: CGSize
     let safeTop: CGFloat
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    @MainActor static let image: UIImage? = UIImage(named: "BreathworkBackgroundAlpine", in: .module, compatibleWith: nil)
+    /// The main peak's height in the picture (measured on the approved file: 455 of 1672 px).
+    static let peak: CGFloat = 0.272
+    /// At accessibility sizes the large title and subtitle reach far down: the peak stands below them (as on Home), so
+    /// the subtitle never lies on the snow.
+    static let accessibilityPeakOffset: CGFloat = 470
+    /// The picture's top row (#184A71) and a slightly deeper tone of the same sky for the screen top.
+    static let skyEdge = Color(hex: 0x184A71)
+    static let skyTop = Color(hex: 0x154266)
 
     var body: some View {
         let strong = contrast == .increased || reduceTransparency
-        SummitHomeBackground(screen: screen, safeTop: safeTop, peakOffset: BreathworkHomeView.Alpine.peakOffset)
+        photo
             .overlay {
+                // The new picture's bright morning clouds sit behind the subtitle: a little more dim in that band only
+                // (0.16–0.27 of the screen), lighter again over the peak, so its light stays visible.
                 LinearGradient(stops: [.init(color: .black.opacity(strong ? 0.3 : 0.16), location: 0),
-                                       .init(color: .black.opacity(strong ? 0.36 : 0.2), location: 0.22),
+                                       .init(color: .black.opacity(strong ? 0.46 : 0.34), location: 0.16),
+                                       .init(color: .black.opacity(strong ? 0.52 : 0.42), location: 0.25),
+                                       .init(color: .black.opacity(strong ? 0.36 : 0.2), location: 0.33),
                                        .init(color: BreathworkHomeView.Alpine.ink.opacity(strong ? 0.7 : 0.5), location: 0.45),
                                        .init(color: BreathworkHomeView.Alpine.ink.opacity(0.94), location: 0.72),
                                        .init(color: BreathworkHomeView.Alpine.ink, location: 1)],
@@ -152,6 +169,27 @@ struct BreathAlpineBackground: View {
             }
             .allowsHitTesting(false)
             .accessibilityHidden(true)
+    }
+
+    /// The picture at full screen width in its own aspect ratio (never distorted), clipped to the screen.
+    private var photo: some View {
+        ZStack(alignment: .top) {
+            BreathworkHomeView.Alpine.ink
+            if let image = Self.image {
+                let height = screen.width * image.size.height / image.size.width
+                let offset = dynamicTypeSize.isAccessibilitySize ? Self.accessibilityPeakOffset : BreathworkHomeView.Alpine.peakOffset
+                let top = safeTop + offset - height * Self.peak
+                if top > 0 {
+                    LinearGradient(colors: [Self.skyTop, Self.skyEdge], startPoint: .top, endPoint: .bottom)
+                        .frame(width: screen.width, height: top + 1)
+                }
+                Image(uiImage: image).resizable().interpolation(.high)
+                    .frame(width: screen.width, height: height)
+                    .offset(y: top)
+            }
+        }
+        .frame(width: screen.width, height: screen.height, alignment: .top)
+        .clipped()
     }
 }
 

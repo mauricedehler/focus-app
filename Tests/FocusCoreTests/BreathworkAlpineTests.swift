@@ -44,12 +44,19 @@ import Testing
         #expect(pushes == 4)
     }
 
-    @Test func itUsesTheUnchangedHomeMountainAndTheSharedGlass() throws {
+    @Test func itUsesItsOwnAlpineStillnessPhotographAndTheSharedGlass() throws {
         let a = try alpine
-        #expect(a.contains("SummitHomeBackground(screen: screen, safeTop: safeTop, peakOffset: BreathworkHomeView.Alpine.peakOffset)"))
+        // Breathwork's own approved photograph (12.11.2026), placed like the Home picture; the Home asset stays as it is.
+        #expect(a.contains("UIImage(named: \"BreathworkBackgroundAlpine\", in: .module, compatibleWith: nil)") && !a.contains("SummitHomeBackground("))
+        #expect(a.contains("let top = safeTop + offset - height * Self.peak") && a.contains("dynamicTypeSize.isAccessibilitySize ? Self.accessibilityPeakOffset : BreathworkHomeView.Alpine.peakOffset")
+                && a.contains(".frame(width: screen.width, height: height)"))
+        let assets = root.appendingPathComponent("Sources/FocusUI/Resources/FocusBackgrounds.xcassets")
+        let contents = try String(contentsOf: assets.appendingPathComponent("BreathworkBackgroundAlpine.imageset/Contents.json"), encoding: .utf8)
+        #expect(contents.contains("\"filename\" : \"BreathworkBackgroundAlpine.png\""))
+        #expect(FileManager.default.fileExists(atPath: assets.appendingPathComponent("FocusHomeMountain.imageset/FocusHomeMountain.png").path))
         // The photograph scrolls with the page, so no heading passes over the snow.
         #expect(a.contains("BreathAlpineBackground(screen: screen, safeTop: page.safeAreaInsets.top)\n                        .frame(width: screen.width, height: screen.height)"))
-        #expect(!a.contains("UIImage(named:") && !a.contains("Image(\""))
+        #expect(!a.contains("Image(\""))
         // One material: the FOCUS glass; no second glass system, no gold, no photo cards.
         #expect(a.contains(".focusLiquidGlass(.prominent)") && a.contains(".focusLiquidGlass(.standard)"))
         #expect(!a.contains(".liquidGlass(") && !a.contains("glassEffect(") && !a.contains("Ref.gold"))
